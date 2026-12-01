@@ -17,7 +17,28 @@
 - `name` 是 C++ 查找键。`class` 是按空格分隔的样式名，必须位于该控件的首个属性。`SetClass` 从左到右应用，先查全局再查窗口局部定义。局部 `Class` 使用独立名称以免与全局冲突，实例自己的属性随后覆盖样式值。[样式读取](../../../../duilib/Core/Control.cpp) · [现成字体、颜色和 Class](../../../../bin/resources/themes/default/global.xml)
 - `width`、`height` 可用整数、`auto`、`stretch`。`auto` 依赖内容测量，`stretch` 由父布局分配剩余空间。`margin` 用于控件外边距，`padding` 用于容器内容区，`textpadding` 用于文字。四边按左、上、右、下写全，如 `padding="12,8,12,8"`。`childmargin` 接受一个整数。`halign`、`valign` 控制子控件摆放，文本对齐参见控件自身属性。[横向布局](../../../../duilib/Box/HBox.cpp) · [纵向布局](../../../../duilib/Box/VBox.cpp) · [容器属性](../../../../duilib/Core/Box.cpp) · [文本属性](../../../../duilib/Control/Label.h)
 - 全局 `TextColor` 以名称引用，用 `#AARRGGBB` 定义颜色。`Font` 用 `id` 定义，用 `font` 引用。普通背景用 `bkcolor` 或 `bkimage`，状态图用 `normalimage`、`hotimage`、`pushedimage` 等。单张图片直接写文件名，九宫格可用 `bkimage="file='../public/bk/bk_shadow.png' corner='30,30,30,30'"`。路径基准见[构建与资源](build-resources.md)。
-- 把已有皮肤作为子树插入时，`Include` 的 `source` 使用相对主题根的路径，其可选 `count` 控制重复次数。复用独立容器也可配 `ChildBox` 的 `xmlfile`。嵌入用的 XML 同样采用包装根和实际子容器。[Include 解析](../../../../duilib/Core/WindowBuilder.cpp) · [ChildBox 实现](../../../../duilib/Box/ChildBox.cpp)
+- 在容器中用 `Include` 插入片段时，`source` 相对于主题根，`count` 控制重复次数。片段可在包装根内放多个同级控件，构建器会逐个加入宿主容器。验证这种片段时传包含它的窗口 XML，校验器会沿引用使用宿主的图片目录、局部样式及控件工厂。[Include 解析](../../../../duilib/Core/WindowBuilder.cpp)
+- `ChildBox` 的 `xmlfile` 也相对于主题根。它通过 `CreateBoxWithCache` 先构造一个独立的容器根，再加入宿主。其控件初始化期间只可依赖全局样式和全局自定义工厂。`ChildBox` 的 `xmlfile` 也可由它应用的样式提供。[ChildBox 实现](../../../../duilib/Box/ChildBox.cpp) · [模板缓存](../../../../duilib/Core/GlobalManager.cpp)
+
+## 在启动窗口前验证皮肤
+
+在仓库根目录使用 Python 3.8 或更高版本。第一条验证默认主题下所有 XML，第二条用于隔离验证一个窗口，第三条给出独立主题调用方式。`--window-dir` 接受实际目录路径，`--custom-tag` 可以重复传入宿主已注册的标签。[校验器](../../../../tools/validate_skin.py) · [回归用例](../../../../tests/test_validate_skin.py)
+
+```powershell
+py -3 tools/validate_skin.py --strict
+py -3 tools/validate_skin.py bin/resources/themes/default/layouts/login.xml
+py -3 tools/validate_skin.py ./MyTheme/parts/row.xml --theme ./MyTheme --window-dir ./MyTheme/settings --custom-tag StatusCard
+```
+
+按 `文件:行号` 定位诊断。校验器从本分支 C++ 工厂与 `StringToEnum` 提取内建标签及 XML 事件名称，检查属性引号、`class` 和事件的属性顺序、容器根和包含关系。它按窗口所在目录解析最终生效的样式图片，并检查字体、颜色、事件接收者和语言 ID。主题位于 `resources/themes/<主题名>` 时，默认语言表位于 `resources/lang/zh_CN/gdstrings.ini`，也可通过 `--lang 路径` 显式指定。
+
+无法静态确认的符号会标为 warning，包括运行时注册的样式、动态创建的事件接收者。可用 `--custom-tag` 说明已注册的应用控件。退出码 0 表示没有错误，1 表示发现错误或严格模式下有警告，2 表示命令参数或工具配置有误。通过校验后仍需在目标窗口确认呈现与实际交互。
+
+## 编辑数值和拖动滑块
+
+`NumberEdit` 通过 `intonly` 与 `allownegative` 控制整数和负号输入。输入与粘贴会考虑当前选区以外的符号。`RichEdit number="true"` 用于仅接受数字的键盘输入。为表单测试替换选区、Ctrl+V、Shift+Insert、撤销、只读字段与长度限制。[数字框实现](../../../../duilib/Control/NumberEdit.cpp) · [输入处理](../../../../duilib/Control/RichEdit.cpp)
+
+`Slider` 通过 `min`、`max`、`value` 定义取值范围和初值，C++ 可通过 `AttachValueChange` 接收用户操作并读取 `GetValue()`。放入可滚动容器时，滚动后验证滑块两端和中点，分别覆盖鼠标和触控的移动与释放路径。[滑块实现](../../../../duilib/Control/Slider.cpp) · [控件回归](../../../../tests/controls.cpp)
 
 ## 重复行、大数据与自定义标签
 

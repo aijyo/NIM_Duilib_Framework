@@ -21,7 +21,9 @@ IDE 可打开 `examples/examples.sln`，设置 `basic` 为启动项目。按默�
 
 在应用工程中按使用的功能加入项目引用，可让 MSBuild 选择同平台、同配置的产物。若手工链接，Win32 在 `libs/`，x64 在 `libs/x64/`。`base`、`duilib` 和 `ui_components` 都由本仓库源码构建。Debug 对应 `base_d.lib`、`duilib_d.lib`、`ui_components_d.lib` 和静态调试 CRT（`/MTd`）。Release 对应 `base.lib`、`duilib.lib`、`ui_components.lib` 和静态发布 CRT（`/MT`）。[基础库配置](../../../../base/base.vcxproj) · [UI 库配置](../../../../duilib/duilib.vcxproj) · [组件库输出](../../../../ui_components/ui_components.vcxproj)
 
-CEF 的 `nim_libcef_d.lib` 和 `nim_libcef.lib` 是仓库按架构附带的导入库，运行时 DLL 与资源在 `bin/cef/` 或 `bin/cef_x64/`。组件工程还会从源码编译 `libcef_dll_wrapper_d.lib` 或 `libcef_dll_wrapper.lib`。浏览器应用另需在初始化前安排 DLL 搜索路径，`cef` 示例配置了 `nim_libcef.dll` 延迟加载。[封装库工程](../../../../third_party/cef_wrapper/libcef_dll_wrapper.vcxproj) · [示例链接配置](../../../../examples/cef/cef.vcxproj) · [运行时初始化](../../../../examples/cef/main.cpp)
+选择现代 CEF 的工具链、运行目录和验收命令时，先按对应的浏览器构建说明操作。[CEF 构建与运行](../../../../docs/CEF.md)
+
+历史工程配置中的 `nim_libcef_d.lib` 和 `nim_libcef.lib` 是仓库按架构附带的导入库，运行时 DLL 与资源在 `bin/cef/` 或 `bin/cef_x64/`。组件工程还会从源码编译 `libcef_dll_wrapper_d.lib` 或 `libcef_dll_wrapper.lib`。浏览器应用另需在初始化前安排 DLL 搜索路径，`cef` 示例配置了 `nim_libcef.dll` 延迟加载。[封装库工程](../../../../third_party/cef_wrapper/libcef_dll_wrapper.vcxproj) · [示例链接配置](../../../../examples/cef/cef.vcxproj) · [运行时初始化](../../../../examples/cef/main.cpp)
 
 ## 窗口如何找到文件
 
@@ -39,6 +41,8 @@ CEF 的 `nim_libcef_d.lib` 和 `nim_libcef.lib` 是仓库按架构附带的导�
 ## 改动怎样进入发布版
 
 `basic` 的 Debug 从 EXE 旁的 `resources\` 读取散文件。Release 先用 `OpenResZip(MAKEINTRESOURCE(IDR_THEME), L"THEME", "")` 打开内嵌 ZIP，再用 `Startup(L"resources\\", ...)` 按包内路径读取。该工程的 `.rc` 指向 `bin/resources.zip`。皮肤变更需要同步进 ZIP，保留顶层 `resources/` 及其下 `themes/default/...`、`lang/...` 路径，重新编译并链接资源后再运行 Release。在其他示例或宿主项目中，以其启动代码选取文件源。[资源声明](../../../../examples/basic/basic.rc) · [启动分支](../../../../examples/basic/main.cpp)
+
+仓库随 `basic` 交付的 `resources.zip` 含基础窗口、全局样式、共享资源和语言表。其他示例可有自己的磁盘皮肤，向某个应用的 Release 资源包新增页面时应显式纳入对应条目。发布前可用 `py -3 -m zipfile -l bin/resources.zip` 核对包内路径，并在磁盘主题上运行 `py -3 tools/validate_skin.py --strict`。[主题校验](skin-controls.md)
 
 ## 从症状找入口
 

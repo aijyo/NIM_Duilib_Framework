@@ -4,6 +4,7 @@
 * [快速上手](GETTING-STARTED.md)
 * [AI 构建 UI 的项目技能与知识库](../.agents/skills/nim-duilib-ui/SKILL.md)
 * [框架审查与回归验证](FRAMEWORK-REVIEW.md)
+* [现代 CEF 构建与旧项目迁移](CEF.md)
 * [全局样式](GLOBAL.md)
 * [容器](Containers/README.md)
   * [Box（自由布局容器）](Containers/Box.md)
