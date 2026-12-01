@@ -2,7 +2,6 @@
 #include "cef_native_control.h"
 #include "include/cef_browser.h"
 #include "include/cef_frame.h"
-#include "include/cef_runnable.h"
 #include "cef_control/handler/browser_handler.h"
 #include "cef_control/manager/cef_manager.h"
 
@@ -15,10 +14,10 @@ CefNativeControl::CefNativeControl(void)
 
 CefNativeControl::~CefNativeControl(void)
 {
-	if (browser_handler_.get() && browser_handler_->GetBrowser().get())
+	if (browser_handler_.get())
 	{
 		// Request that the main browser close.
-		browser_handler_->GetBrowserHost()->CloseBrowser(true);
+		browser_handler_->CloseAllBrowser();
 		browser_handler_->SetHostWindow(NULL);
 		browser_handler_->SetHandlerDelegate(NULL);
 	}
@@ -52,10 +51,15 @@ void CefNativeControl::ReCreateBrowser()
 	{
 		// 使用有窗模式
 		CefWindowInfo window_info;
+#ifdef NIM_CEF_MODERN
+		window_info.SetAsChild(m_pWindow->GetHWND(), CefRect(m_rcItem.left, m_rcItem.top, m_rcItem.GetWidth(), m_rcItem.GetHeight()));
+		window_info.runtime_style = CEF_RUNTIME_STYLE_ALLOY;
+#else
 		window_info.SetAsChild(this->m_pWindow->GetHWND(), m_rcItem);
+#endif
 
 		CefBrowserSettings browser_settings;
-		CefBrowserHost::CreateBrowser(window_info, browser_handler_, L"", browser_settings, NULL);
+		browser_handler_->CreateNativeBrowser(window_info, browser_settings);
 	}
 }
 
@@ -72,7 +76,7 @@ void CefNativeControl::SetPos(UiRect rc)
 
 void CefNativeControl::HandleMessage(EventArgs& event)
 {
-	if (browser_handler_.get() && browser_handler_->GetBrowser().get() == NULL)
+	if (!browser_handler_ || !browser_handler_->GetBrowser())
 		return __super::HandleMessage(event);
 
 	else if (event.Type == kEventInternalSetFocus)
@@ -162,8 +166,12 @@ bool CefNativeControl::AttachDevTools(Control* /*view*/)
 		CefWindowInfo windowInfo;
 		windowInfo.SetAsPopup(NULL, L"cef_devtools");
 		CefBrowserSettings settings;
+#ifdef NIM_CEF_MODERN
+		windowInfo.bounds = CefRect(0, 0, 900, 700);
+#else
 		windowInfo.width = 900;
 		windowInfo.height = 700;
+#endif
 		browser->GetHost()->ShowDevTools(windowInfo, new nim_comp::BrowserHandler, settings, CefPoint());
 		devtool_attached_ = true;
 		if (cb_devtool_visible_change_ != nullptr)

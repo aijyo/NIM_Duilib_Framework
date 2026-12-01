@@ -98,6 +98,12 @@ public:
 	*/
 	HWND GetCefHandle() const;
 
+	// On the UI thread, return true if native window teardown must wait for creation.
+	// The callback retries WM_CLOSE on the UI thread. Bind it to the window lifetime.
+	bool DeferWindowClose(const StdClosure& resume_close) {
+		return browser_handler_ && browser_handler_->DeferWindowClose(resume_close);
+	}
+
 	/**
 	* @brief 获取页面 URL
 	* @return 返回 URL 地址
@@ -152,6 +158,12 @@ public:
 	* @return 返回 true 表示成功调用，false 表示调用失败，方法可能不存在
 	*/
 	bool CallJSFunction(const std::wstring& js_function_name, const std::wstring& params, nim_comp::CallJsFunctionCallback callback, int frame_id);
+
+#ifdef NIM_CEF_MODERN
+	// Invoke a function on a specific CEF frame using its opaque GetIdentifier() value.
+	bool CallJSFunctionByFrameId(const std::wstring& name, const std::wstring& params,
+		nim_comp::CallJsFunctionCallback callback, const CefString& frame_id);
+#endif
 
 	/**
 	* @brief 修复浏览器
@@ -325,37 +337,37 @@ private:
 		const CefRenderHandler::RectList& dirtyRects,
 		const std::string* buffer,
 		int width,
-		int height) OVERRIDE;
+		int height) override;
 
-	virtual void OnPopupShow(CefRefPtr<CefBrowser> browser, bool show) OVERRIDE;
+	virtual void OnPopupShow(CefRefPtr<CefBrowser> browser, bool show) override;
 
-	virtual void OnPopupSize(CefRefPtr<CefBrowser> browser, const CefRect& rect) OVERRIDE;
+	virtual void OnPopupSize(CefRefPtr<CefBrowser> browser, const CefRect& rect) override;
 
-	virtual void UpdateWindowPos() OVERRIDE;
+	virtual void UpdateWindowPos() override;
 
-	virtual void OnBeforeContextMenu(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefContextMenuParams> params, CefRefPtr<CefMenuModel> model) OVERRIDE;
+	virtual void OnBeforeContextMenu(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefContextMenuParams> params, CefRefPtr<CefMenuModel> model) override;
 
 	virtual bool OnContextMenuCommand(CefRefPtr<CefBrowser> browser,
 		CefRefPtr<CefFrame> frame,
 		CefRefPtr<CefContextMenuParams> params,
 		int command_id,
-		CefContextMenuHandler::EventFlags event_flags) OVERRIDE;
+		CefContextMenuHandler::EventFlags event_flags) override;
 
-	virtual void OnAddressChange(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& url) OVERRIDE;
+	virtual void OnAddressChange(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& url) override;
 
-	virtual void OnTitleChange(CefRefPtr<CefBrowser> browser, const CefString& title) OVERRIDE;
+	virtual void OnTitleChange(CefRefPtr<CefBrowser> browser, const CefString& title) override;
 
-	virtual void OnLoadingStateChange(CefRefPtr<CefBrowser> browser, bool isLoading, bool canGoBack, bool canGoForward) OVERRIDE;
+	virtual void OnLoadingStateChange(CefRefPtr<CefBrowser> browser, bool isLoading, bool canGoBack, bool canGoForward) override;
 
-	virtual void OnLoadStart(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) OVERRIDE;
+	virtual void OnLoadStart(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) override;
 
-	virtual void OnLoadEnd(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int httpStatusCode) OVERRIDE;
+	virtual void OnLoadEnd(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, int httpStatusCode) override;
 
 	virtual void OnLoadError(CefRefPtr<CefBrowser> browser,
 		CefRefPtr<CefFrame> frame,
 		CefLoadHandler::ErrorCode errorCode,
 		const CefString& errorText,
-		const CefString& failedUrl) OVERRIDE;
+		const CefString& failedUrl) override;
 
 	// 在非UI线程中被调用
 	virtual bool OnBeforePopup(CefRefPtr<CefBrowser> browser,
@@ -368,36 +380,36 @@ private:
 		CefWindowInfo& windowInfo,
 		CefRefPtr<CefClient>& client,
 		CefBrowserSettings& settings,
-		bool* no_javascript_access) OVERRIDE;
+		bool* no_javascript_access) override;
 
-	virtual bool OnAfterCreated(CefRefPtr<CefBrowser> browser) OVERRIDE;
+	virtual bool OnAfterCreated(CefRefPtr<CefBrowser> browser) override;
 
-	virtual void OnBeforeClose(CefRefPtr<CefBrowser> browser) OVERRIDE;
-
-	// 在非UI线程中被调用
-	virtual bool OnBeforeBrowse(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool is_redirect) OVERRIDE;
-
-	virtual void OnProtocolExecution(CefRefPtr<CefBrowser> browser, const CefString& url, bool& allow_os_execution) OVERRIDE;
+	virtual void OnBeforeClose(CefRefPtr<CefBrowser> browser) override;
 
 	// 在非UI线程中被调用
-	virtual CefRequestHandler::ReturnValue OnBeforeResourceLoad(
+	virtual bool OnBeforeBrowse(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool is_redirect) override;
+
+	virtual void OnProtocolExecution(CefRefPtr<CefBrowser> browser, const CefString& url, bool& allow_os_execution) override;
+
+	// 在非UI线程中被调用
+	virtual cef_return_value_t OnBeforeResourceLoad(
 		CefRefPtr<CefBrowser> browser,
 		CefRefPtr<CefFrame> frame,
 		CefRefPtr<CefRequest> request,
-		CefRefPtr<CefRequestCallback> callback) OVERRIDE;
+		CefRefPtr<nim_comp::ResourceLoadCallback> callback) override;
 
-	virtual void OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser, CefRequestHandler::TerminationStatus status) OVERRIDE;
+	virtual void OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser, CefRequestHandler::TerminationStatus status) override;
 
 	// 下载文件相关
 	virtual void OnBeforeDownload(CefRefPtr<CefBrowser> browser,
 		CefRefPtr<CefDownloadItem> download_item,
 		const CefString& suggested_name,
-		CefRefPtr<CefBeforeDownloadCallback> callback) OVERRIDE;
+		CefRefPtr<CefBeforeDownloadCallback> callback) override;
 
 	virtual void OnDownloadUpdated(
 		CefRefPtr<CefBrowser> browser,
 		CefRefPtr<CefDownloadItem> download_item,
-		CefRefPtr<CefDownloadItemCallback> callback) OVERRIDE;
+		CefRefPtr<CefDownloadItemCallback> callback) override;
 
 	// 打开文件相关
 	virtual bool OnFileDialog(
@@ -407,11 +419,14 @@ private:
 		const CefString& default_file_path,
 		const std::vector<CefString>& accept_filters,
 		int selected_accept_filter,
-		CefRefPtr<CefFileDialogCallback> callback) OVERRIDE;
+		CefRefPtr<CefFileDialogCallback> callback) override;
 
-	virtual bool OnExecuteCppFunc(const CefString& function_name, const CefString& params, int js_callback_id, CefRefPtr<CefBrowser> browser) OVERRIDE;
+	virtual bool OnExecuteCppFunc(const CefString& function_name, const CefString& params, int js_callback_id, CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame) override;
 
-	virtual bool OnExecuteCppCallbackFunc(int cpp_callback_id, const CefString& json_string) OVERRIDE;
+#ifdef NIM_CEF_MODERN
+	void OnBridgeFrameDetached(int browser_id, const CefString& frame_id) override;
+#endif
+	virtual bool OnExecuteCppCallbackFunc(int cpp_callback_id, const CefString& json_string, CefRefPtr<CefFrame> frame) override;
 
 protected:
 	CefRefPtr<nim_comp::BrowserHandler> browser_handler_ = nullptr;
@@ -438,6 +453,5 @@ protected:
 	OnDownloadUpdatedEvent		cb_download_updated_ = nullptr;
 	OnFileDialogEvent			cb_file_dialog_ = nullptr;
 	OnDevToolAttachedStateChangeEvent cb_devtool_visible_change_ = nullptr;
-	int							js_callback_thread_id_ = -1; // 保存接收到 JS 调用 CPP 函数的代码所属线程，以后触发 JS 回调时把回调转到那个线程
 };
 }

@@ -112,6 +112,7 @@ bool CefControlBase::OnAfterCreated(CefRefPtr<CefBrowser> browser)
 
 void CefControlBase::OnBeforeClose(CefRefPtr<CefBrowser> browser)
 {
+	if (js_bridge_) js_bridge_->DiscardPendingCalls(browser->GetIdentifier());
 	if (cb_before_close_)
 		cb_before_close_(browser);
 }
@@ -132,7 +133,7 @@ void CefControlBase::OnProtocolExecution(CefRefPtr<CefBrowser> browser, const Ce
 		cb_protocol_execution_(browser, url, allow_os_execution);
 }
 
-CefRequestHandler::ReturnValue CefControlBase::OnBeforeResourceLoad(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, CefRefPtr<CefRequestCallback> callback)
+cef_return_value_t CefControlBase::OnBeforeResourceLoad(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, CefRefPtr<nim_comp::ResourceLoadCallback> callback)
 {
 	if (cb_before_resource_load_)
 		return cb_before_resource_load_(request, false);
@@ -142,7 +143,7 @@ CefRequestHandler::ReturnValue CefControlBase::OnBeforeResourceLoad(CefRefPtr<Ce
 
 void CefControlBase::OnRenderProcessTerminated(CefRefPtr<CefBrowser> browser, CefRequestHandler::TerminationStatus status)
 {
-	return;
+	if (js_bridge_) js_bridge_->DiscardPendingCalls(browser->GetIdentifier());
 }
 
 void CefControlBase::OnBeforeDownload(CefRefPtr<CefBrowser> browser, CefRefPtr<CefDownloadItem> download_item, const CefString& suggested_name, CefRefPtr<CefBeforeDownloadCallback> callback)
@@ -165,36 +166,21 @@ bool CefControlBase::OnFileDialog(CefRefPtr<CefBrowser> browser, CefDialogHandle
 		return false;
 }
 
-bool CefControlBase::OnExecuteCppFunc(const CefString& function_name, const CefString& params, int js_callback_id, CefRefPtr<CefBrowser> browser)
+bool CefControlBase::OnExecuteCppFunc(const CefString& function_name, const CefString& params, int js_callback_id, CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame)
 {
-	if (js_bridge_.get())
-	{
-		js_callback_thread_id_ = nbase::FrameworkThread::GetManagedThreadId();
-		return js_bridge_->ExecuteCppFunc(function_name, params, js_callback_id, browser);
-	}
-
-	return false;
+	return js_bridge_ && js_bridge_->ExecuteCppFunc(function_name, params, js_callback_id, browser, frame);
 }
 
-bool CefControlBase::OnExecuteCppCallbackFunc(int cpp_callback_id, const CefString& json_string)
+#ifdef NIM_CEF_MODERN
+void CefControlBase::OnBridgeFrameDetached(int browser_id, const CefString& frame_id)
 {
-	if (js_bridge_.get())
-	{
-		if (js_callback_thread_id_ != -1)
-		{
-			nbase::ThreadManager::PostTask(js_callback_thread_id_, [this, cpp_callback_id, json_string]
-			{
-				js_bridge_->ExecuteCppCallbackFunc(cpp_callback_id, json_string);
-			});
-		}
-		else
-		{
-			return js_bridge_->ExecuteCppCallbackFunc(cpp_callback_id, json_string);
-		}
+	if (js_bridge_) js_bridge_->DiscardPendingCalls(browser_id, &frame_id);
+}
+#endif
 
-	}
-
-	return false;
+bool CefControlBase::OnExecuteCppCallbackFunc(int cpp_callback_id, const CefString& json_string, CefRefPtr<CefFrame> frame)
+{
+	return js_bridge_ && js_bridge_->ExecuteCppCallbackFunc(cpp_callback_id, json_string, frame);
 }
 
 }

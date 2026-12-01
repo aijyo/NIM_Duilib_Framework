@@ -1,7 +1,9 @@
 #include "stdafx.h"
 #include "cef_manager.h"
+#ifndef NIM_CEF_MODERN
 #include "include/wrapper/cef_closure_task.h"
 #include "include/base/cef_bind.h"
+#endif
 
 #include "cef_control/app/client_app.h"
 #include "cef_control/handler/browser_handler.h"
@@ -69,29 +71,23 @@ void CefManager::AddCefDllToPath()
 	return;
 #endif
 
-	TCHAR path_envirom[4096] = { 0 };
-	GetEnvironmentVariable(L"path", path_envirom, 4096);
-	
-	std::wstring cef_path = nbase::win32::GetCurrentModuleDirectory();
-#ifdef _DEBUG
-	//cef_path += L"cef_debug"; // 现在即使在debug模式下也使用cef release版本的dll，为了屏蔽掉cef退出时的中断，如果不需要调试cef的功能不需要使用debug版本的dll
-	cef_path += L"cef";
-#else
-	cef_path += L"cef";
+#ifndef NIM_CEF_MODERN
+	std::wstring cef_path = nbase::win32::GetCurrentModuleDirectory() + L"cef";
+#ifdef _WIN64
+	if (nbase::FilePathIsExist(cef_path + L"_x64", true))
+		cef_path += L"_x64";
 #endif
 	if (!nbase::FilePathIsExist(cef_path, true))
 	{
-		MessageBox(NULL, L"请解压Cef.rar压缩包", L"提示", MB_OK);
-		exit(0);
+		MessageBox(NULL, L"CEF runtime directory is missing.", L"CEF", MB_OK);
+		exit(EXIT_FAILURE);
 	}
-	std::wstring new_envirom(cef_path);
-	new_envirom.append(L";").append(path_envirom);
-	SetEnvironmentVariable(L"path", new_envirom.c_str());
-
-	// 解决播放flash弹出黑框的问题
-	// https://blog.csdn.net/zhuhongshu/article/details/77482985
-	std::wstring cmd_path = cef_path + L"\\dummy_cmd.exe";
-	SetEnvironmentVariable(L"ComSpec", cmd_path.c_str());
+	DWORD length = GetEnvironmentVariableW(L"PATH", NULL, 0);
+	std::vector<wchar_t> path(length ? length : 1, 0);
+	GetEnvironmentVariableW(L"PATH", path.data(), static_cast<DWORD>(path.size()));
+	SetEnvironmentVariableW(L"PATH", (cef_path + L";" + path.data()).c_str());
+	SetEnvironmentVariableW(L"ComSpec", (cef_path + L"\\dummy_cmd.exe").c_str());
+#endif
 }
 
 // Cef的初始化接口，同时备注了使用各个版本的Cef时遇到的各种坑
@@ -111,12 +107,19 @@ bool CefManager::Initialize(const std::wstring& app_data_dir, CefSettings &setti
 	
 	// 如果是在子进程中调用，会堵塞直到子进程退出，并且exit_code返回大于等于0
 	// 如果在Browser进程中调用，则立即返回-1
+	#ifndef NIM_CEF_MODERN
 	int exit_code = CefExecuteProcess(main_args, app.get(), NULL);
 	if (exit_code >= 0)
 		return false;
 
+#else
+	if (!sandbox_info_) return false;
+#endif
 	GetCefSetting(app_data_dir, settings);
 
+	#ifdef NIM_CEF_MODERN
+	return CefInitialize(main_args, settings, app.get(), sandbox_info_);
+#else
 	bool bRet = CefInitialize(main_args, settings, app.get(), NULL);
 	
 	if (is_enable_offset_render_)
@@ -126,6 +129,7 @@ bool CefManager::Initialize(const std::wstring& app_data_dir, CefSettings &setti
 	}
 
 	return bRet;
+#endif
 }
 
 void CefManager::UnInitialize()
@@ -175,7 +179,10 @@ void CefManager::PostQuitMessage(int nExitCode)
 	{
 		nbase::ThreadManager::PostTask(kThreadUI, [nExitCode]()
 	 	{
-			::PostQuitMessage(nExitCode);
+			if (CefManager::GetInstance()->GetBrowserCount() == 0)
+				::PostQuitMessage(nExitCode);
+			else
+				CefManager::GetInstance()->PostQuitMessage(nExitCode);
 		});
 	}
 	else
@@ -194,6 +201,15 @@ void CefManager::GetCefSetting(const std::wstring& app_data_dir, CefSettings &se
 	if (false == nbase::FilePathIsExist(app_data_dir, true))
 		nbase::CreateDirectory(app_data_dir);
 
+#ifdef NIM_CEF_MODERN
+	std::wstring profile = app_data_dir;
+	if (!profile.empty() && profile.back() != L'\\' && profile.back() != L'/')
+		profile += L'\\';
+	settings.no_sandbox = false;
+	CefString(&settings.root_cache_path) = profile + L"Cef158";
+	CefString(&settings.cache_path) = profile + L"Cef158\\Default";
+	CefString(&settings.log_file) = profile + L"cef158.log";
+#else
 	settings.no_sandbox = true;
 
 	// 设置localstorage，不要在路径末尾加"\\"，否则运行时会报错
@@ -208,6 +224,7 @@ void CefManager::GetCefSetting(const std::wstring& app_data_dir, CefSettings &se
 	settings.single_process = true;
 #else
 	settings.single_process = false;
+#endif
 #endif
 
 	// cef2623、2526版本debug模式:在使用multi_threaded_message_loop时退出程序会触发中断

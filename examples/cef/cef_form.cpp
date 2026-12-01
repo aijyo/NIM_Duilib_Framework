@@ -3,7 +3,7 @@
 
 const std::wstring CefForm::kClassName = L"CEF_Control_Example";
 
-CefForm::CefForm()
+CefForm::CefForm() : cef_control_(nullptr)
 {
 }
 
@@ -70,6 +70,21 @@ void CefForm::InitWindow()
 
 LRESULT CefForm::OnClose(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled)
 {
+	if (!close_deferred_) {
+		auto resume_close = ToWeakCallback([this, wParam, lParam] {
+			close_deferred_ = false;
+			PostMessage(WM_CLOSE, wParam, lParam);
+		});
+		close_deferred_ = (cef_control_ && cef_control_->DeferWindowClose(resume_close)) ||
+			(cef_control_dev_ && cef_control_dev_->DeferWindowClose(resume_close));
+	}
+	if (close_deferred_) {
+		bHandled = TRUE;
+		return 0;
+	}
+	// Close the DevTools frontend while its inspected browser still has a host window.
+	if (cef_control_)
+		cef_control_->DettachDevTools();
 	nim_comp::CefManager::GetInstance()->PostQuitMessage(0L);
 	return __super::OnClose(uMsg, wParam, lParam, bHandled);
 }

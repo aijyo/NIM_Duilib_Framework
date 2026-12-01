@@ -149,11 +149,11 @@ private:
 		const CefRenderHandler::RectList& dirtyRects,
 		const std::string* buffer,
 		int width,
-		int height) OVERRIDE;
+		int height) override;
 
-	virtual void OnPopupShow(CefRefPtr<CefBrowser> browser, bool show) OVERRIDE;
+	virtual void OnPopupShow(CefRefPtr<CefBrowser> browser, bool show) override;
 
-	virtual void OnPopupSize(CefRefPtr<CefBrowser> browser, const CefRect& rect) OVERRIDE;
+	virtual void OnPopupSize(CefRefPtr<CefBrowser> browser, const CefRect& rect) override;
 
 private:
 	MemoryDC			dc_cef_;		// 内存dc,把cef离屏渲染的数据保存到dc中

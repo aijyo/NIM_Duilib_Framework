@@ -5,6 +5,7 @@
  * @date 2016/7/19
  */
 #pragma once
+#include <atomic>
 #include "include/cef_app.h"
 
 namespace nim_comp
@@ -43,6 +44,9 @@ public:
 	* @return void	无返回值
 	*/
 	void AddCefDllToPath();
+#ifdef NIM_CEF_MODERN
+	void SetSandboxInfo(void* info) { sandbox_info_ = info; }
+#endif
 
 	/**
 	* 初始化cef组件
@@ -90,7 +94,10 @@ private:
 
 private:
 	CefMessageLoopDispatcher message_dispatcher_;
-	int browser_count_;
+	std::atomic<int> browser_count_;
+#ifdef NIM_CEF_MODERN
+	void* sandbox_info_ = nullptr;
+#endif
 	bool is_enable_offset_render_;
 };
 }

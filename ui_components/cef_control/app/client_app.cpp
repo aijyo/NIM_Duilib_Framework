@@ -21,6 +21,7 @@ ClientApp::ClientApp()
 // CefApp methods.
 void ClientApp::OnBeforeCommandLineProcessing(const CefString& process_type, CefRefPtr<CefCommandLine> command_line)
 {
+#ifndef NIM_CEF_MODERN
 	// Pass additional command-line flags to the browser process.
 	if (process_type.empty()) 
 	{
@@ -40,9 +41,11 @@ void ClientApp::OnBeforeCommandLineProcessing(const CefString& process_type, Cef
 			command_line->AppendSwitch("enable-begin-frame-scheduling");
 		}
 	}
+#endif
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////
+#ifndef NIM_CEF_MODERN
 void ClientApp::OnRegisterCustomSchemes(CefRefPtr<CefSchemeRegistrar> registrar)
 {
 	// Default schemes that support cookies.
@@ -50,4 +53,5 @@ void ClientApp::OnRegisterCustomSchemes(CefRefPtr<CefSchemeRegistrar> registrar)
 	cookieable_schemes_.push_back("https");
 }
 
+#endif
 }

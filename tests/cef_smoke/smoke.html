@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<style>html, body { margin: 0; height: 100%; background: rgb(33,146,83); }</style>
+<title>CEF control smoke</title>
+<body>
+<script>
+NimCefWebInstance.register("inspectPage", request => {
+  const expected = "http://127.0.0.1:49205/nim-smoke/page.html";
+  const correctPage = request.seed === 41 &&
+    document.baseURI === expected && location.href === expected &&
+    new URL("child.txt", document.baseURI).pathname === "/nim-smoke/child.txt" &&
+    getComputedStyle(document.body).backgroundColor === "rgb(33, 146, 83)";
+  NimCefWebInstance.call("increment", {value: request.seed}, (error, response) => {
+    const incremented = !error && response.value === 42;
+    NimCefWebInstance.call("unregisteredCppFunction", {}, (missing, reason) => {
+      const ok = incremented && missing === true && typeof reason.message === "string";
+      NimCefWebInstance.call("confirmReply", {ok}, () => {});
+    });
+  });
+  return {ok: correctPage};
+});
+window.addEventListener("load", () => { document.title = "Smoke fixture ready"; });
+</script>
+</body>

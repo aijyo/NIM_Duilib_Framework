@@ -395,6 +395,9 @@ public:
 	 */
 	static bool IsUseZip();
 
+	// Module containing application resources (EXE or modern CEF client DLL).
+	static HMODULE GetResourceModule();
+
 	/**
 	 * @brief 打开一个内存压缩包资源
 	 * @param[in] resource_name 资源名称，由 MAKEINTRESOURCE 宏生成

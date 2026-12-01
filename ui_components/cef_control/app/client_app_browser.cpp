@@ -11,6 +11,7 @@ namespace nim_comp
 {
 //////////////////////////////////////////////////////////////////////////////////////////
 // CefBrowserProcessHandler methods.
+#ifndef NIM_CEF_MODERN
 void ClientApp::OnContextInitialized() 
 {
 	// Register cookieable schemes with the global cookie manager.
@@ -22,12 +23,5 @@ void ClientApp::OnContextInitialized()
 	// manager->DeleteCookies(L"", L"", nullptr);
 }
 
-void ClientApp::OnBeforeChildProcessLaunch(CefRefPtr<CefCommandLine> command_line)
-{
-}
-
-void ClientApp::OnRenderProcessThreadCreated(CefRefPtr<CefListValue> extra_info) 
-{
-}
-
+#endif
 }

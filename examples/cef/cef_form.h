@@ -40,7 +40,8 @@ private:
 
 private:
 	nim_comp::CefControlBase* cef_control_;
-	nim_comp::CefControlBase* cef_control_dev_;
+	nim_comp::CefControlBase* cef_control_dev_ = nullptr;
+	bool close_deferred_ = false;
 	ui::Button*			btn_dev_tool_;
 	ui::RichEdit*		edit_url_;
 };

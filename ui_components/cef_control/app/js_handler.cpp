@@ -18,13 +18,6 @@ bool CefJSHandler::Execute(const CefString& name, CefRefPtr<CefV8Value> object, 
 		return false;
 	}
 
-	CefRefPtr<CefV8Context> context = CefV8Context::GetCurrentContext();
-	CefRefPtr<CefFrame> frame = context->GetFrame();
-	CefRefPtr<CefBrowser> browser = context->GetBrowser();
-
-	int64_t browser_id = browser->GetIdentifier();
-	int64_t frame_id = frame->GetIdentifier();
-
 	if (name == "call")
 	{
 		// 允许没有参数列表的调用，第二个参数为回调
@@ -36,9 +29,20 @@ bool CefJSHandler::Execute(const CefString& name, CefRefPtr<CefV8Value> object, 
 		{
 			callback = arguments[1];
 		}
-		else if (arguments[0]->IsString() && arguments[1]->IsString() && arguments[2]->IsFunction())
+		else if (arguments.size() == 3 && arguments[0]->IsString() && arguments[2]->IsFunction())
 		{
+#ifdef NIM_CEF_MODERN
+			auto context = CefV8Context::GetCurrentContext();
+			auto json = context->GetGlobal()->GetValue("JSON");
+			auto stringify = json && json->IsObject() ? json->GetValue("stringify") : nullptr;
+			if (!stringify || !stringify->IsFunction()) return false;
+			auto serialized = stringify->ExecuteFunction(json, { arguments[1] });
+			if (!serialized || !serialized->IsString()) return false;
+			params = serialized->GetStringValue();
+#else
+			if (!arguments[1]->IsString()) return false;
 			params = arguments[1]->GetStringValue();
+#endif
 			callback = arguments[2];
 		}
 		else
@@ -50,7 +54,7 @@ bool CefJSHandler::Execute(const CefString& name, CefRefPtr<CefV8Value> object, 
 		// 执行 C++ 方法
 		if (!js_bridge_->CallCppFunction(function_name, params, callback))
 		{
-			exception = nbase::StringPrintf("Failed to call function %s.", function_name).c_str();
+			exception = "Failed to call function.";
 			return false;
 		}
 

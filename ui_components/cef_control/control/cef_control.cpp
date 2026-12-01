@@ -6,7 +6,9 @@ namespace nim_comp {
 
 void CefControl::OnPaint(CefRefPtr<CefBrowser> browser, CefRenderHandler::PaintElementType type, const CefRenderHandler::RectList& dirtyRects, const std::string* buffer, int width, int height)
 {
-	if (NULL == buffer)
+	if (!buffer || width <= 0 || height <= 0 ||
+		static_cast<size_t>(width) > SIZE_MAX / 4 / static_cast<size_t>(height) ||
+		buffer->size() != static_cast<size_t>(width) * height * 4)
 		return;
 
 	if (type == PET_VIEW)
@@ -16,7 +18,7 @@ void CefControl::OnPaint(CefRefPtr<CefBrowser> browser, CefRenderHandler::PaintE
 
 		LPBYTE pDst = (LPBYTE)dc_cef_.GetBits();
 		if (pDst)
-			memcpy(pDst, (char*)buffer->c_str(), height * width * 4);
+			memcpy(pDst, buffer->data(), buffer->size());
 	}
 	else if (type == PET_POPUP && dc_cef_.IsValid() && rect_popup_.width > 0 && rect_popup_.height > 0)
 	{
@@ -26,7 +28,7 @@ void CefControl::OnPaint(CefRefPtr<CefBrowser> browser, CefRenderHandler::PaintE
 
 		LPBYTE pDst = (LPBYTE)dc_cef_popup_.GetBits();
 		if (pDst)
-			memcpy(pDst, (char*)buffer->c_str(), width * height * 4);
+			memcpy(pDst, buffer->data(), buffer->size());
 	}
 
 	this->Invalidate();

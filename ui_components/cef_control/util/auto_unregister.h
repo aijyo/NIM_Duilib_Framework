@@ -1,5 +1,6 @@
 #pragma once
-#include <unordered_map>
+#include <cstdint>
+#include <map>
 typedef std::function<void()> UnregisterCallback;
 
 namespace nim_comp {
@@ -40,7 +41,7 @@ public:
 	UnregisterCallback AddCallback(const TCallback& cb)
 	{
 		auto new_cb = std::make_shared<TCallback>(cb);
-		int cb_id = (int)(new_cb.get());
+		const auto cb_id = next_id_++;
 		element_list_.insert(std::make_pair(cb_id, new_cb));
 		return ToWeakCallback([this, cb_id]() {
 			element_list_.erase(cb_id);
@@ -49,7 +50,7 @@ public:
 	UnregisterCallback AddCallback(TCallback&& cb)
 	{
 		auto new_cb = std::make_shared<TCallback>(std::forward<TCallback>(cb));
-		int cb_id = (int)(new_cb.get());
+		const auto cb_id = next_id_++;
 		element_list_.insert(std::make_pair(cb_id, new_cb));
 		return ToWeakCallback([this, cb_id]() {
 			element_list_.erase(cb_id);
@@ -58,13 +59,19 @@ public:
 	template<typename... TParams>
 	void operator ()(const TParams&... params)
 	{
-		for (auto& it : element_list_)
+		const auto end_id = next_id_;
+		auto it = element_list_.begin();
+		while (it != element_list_.end() && it->first < end_id)
 		{
-			(*it.second)(params...);
+			const auto id = it->first;
+			auto callback = it->second;
+			(*callback)(params...);
+			it = element_list_.upper_bound(id);
 		}
 	}	
 private:
-	std::unordered_map<int, std::shared_ptr<TCallback>> element_list_;
+	std::uint64_t next_id_ = 0;
+	std::map<std::uint64_t, std::shared_ptr<TCallback>> element_list_;
 };
 
 }

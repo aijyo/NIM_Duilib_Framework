@@ -2,7 +2,9 @@
 #include "cef_control_base.h"
 #include "include/cef_browser.h"
 #include "include/cef_frame.h"
-#include "include/cef_runnable.h"
+#ifdef NIM_CEF_MODERN
+#include <shlwapi.h>
+#endif
 #include "cef_control/handler/browser_handler.h"
 #include "cef_control/manager/cef_manager.h"
 #include "cef_control/app/cef_js_bridge.h"
@@ -29,6 +31,19 @@ void CefControlBase::LoadURL(const CefString& url)
 		if (!frame)
 			return;
 
+#ifdef NIM_CEF_MODERN
+		// Older applications also pass an absolute Windows path to local HTML.
+		const std::wstring path = url.ToWString();
+		if ((path.size() >= 3 && path[1] == L':' && (path[2] == L'\\' || path[2] == L'/')) ||
+			path.compare(0, 2, L"\\\\") == 0) {
+			DWORD length = static_cast<DWORD>(path.size() * 3 + 16);
+			std::vector<wchar_t> file_url(length);
+			if (SUCCEEDED(UrlCreateFromPathW(path.c_str(), file_url.data(), &length, 0))) {
+				frame->LoadURL(file_url.data());
+				return;
+			}
+		}
+#endif
 		frame->LoadURL(url);
 	}
 	else
@@ -52,7 +67,11 @@ void CefControlBase::LoadString(const CefString& stringW, const CefString& url)
 		if (!frame)
 			return;
 
+#ifdef NIM_CEF_MODERN
+		browser_handler_->LoadHtml(frame, stringW.ToWString(), url.ToWString());
+#else
 		frame->LoadStringW(stringW, url);
+#endif
 	}
 	else
 	{
@@ -154,7 +173,8 @@ CefString CefControlBase::GetURL()
 {
 	if (browser_handler_.get() && browser_handler_->GetBrowser().get())
 	{
-		return browser_handler_->GetBrowser()->GetMainFrame()->GetURL();
+		auto frame = browser_handler_->GetBrowser()->GetMainFrame();
+		if (frame) return frame->GetURL();
 	}
 
 	return CefString();
@@ -164,10 +184,10 @@ std::string CefControlBase::GetUTF8URL()
 {
 	if (browser_handler_.get() && browser_handler_->GetBrowser().get())
 	{
-		return nbase::UTF16ToUTF8(std::wstring(GetURL().c_str()));
+		return GetURL().ToString();
 	}
 
-	return CefString();
+	return std::string();
 }
 
 CefString CefControlBase::GetMainURL(const CefString& url)
@@ -200,7 +220,13 @@ bool CefControlBase::CallJSFunction(const std::wstring& js_function_name, const 
 {
 	if (browser_handler_.get() && browser_handler_->GetBrowser().get() && js_bridge_.get())
 	{
+#ifdef NIM_CEF_MODERN
+		auto browser = browser_handler_->GetBrowser();
+		auto frame = frame_name.empty() ? browser->GetMainFrame() : browser->GetFrameByName(frame_name);
+		if (!frame) return false;
+#else
 		CefRefPtr<CefFrame> frame = frame_name == L"" ? browser_handler_->GetBrowser()->GetMainFrame() : browser_handler_->GetBrowser()->GetFrame(frame_name);
+#endif
 
 		if (!js_bridge_->CallJSFunction(nbase::UTF16ToUTF8(js_function_name).c_str(),
 			nbase::UTF16ToUTF8(params).c_str(), frame, callback))
@@ -218,7 +244,15 @@ bool CefControlBase::CallJSFunction(const std::wstring& js_function_name, const 
 {
 	if (browser_handler_.get() && browser_handler_->GetBrowser().get() && js_bridge_.get())
 	{
+#ifdef NIM_CEF_MODERN
+		auto browser = browser_handler_->GetBrowser();
+		CefRefPtr<CefFrame> frame;
+		if (frame_id == -1) frame = browser->GetMainFrame();
+		else if (frame_id == -2) frame = browser->GetFocusedFrame();
+		if (!frame) return false;
+#else
 		CefRefPtr<CefFrame> frame = browser_handler_->GetBrowser()->GetFrame(frame_id);
+#endif
 
 		if (!js_bridge_->CallJSFunction(nbase::UTF16ToUTF8(js_function_name).c_str(),
 			nbase::UTF16ToUTF8(params).c_str(), frame, callback))
@@ -231,6 +265,16 @@ bool CefControlBase::CallJSFunction(const std::wstring& js_function_name, const 
 
 	return false;
 }
+
+#ifdef NIM_CEF_MODERN
+bool CefControlBase::CallJSFunctionByFrameId(const std::wstring& name, const std::wstring& params,
+	nim_comp::CallJsFunctionCallback callback, const CefString& frame_id)
+{
+	auto browser = browser_handler_ ? browser_handler_->GetBrowser() : nullptr;
+	auto frame = browser ? browser->GetFrameByIdentifier(frame_id) : nullptr;
+	return frame && js_bridge_ && js_bridge_->CallJSFunction(name, params, frame, callback);
+}
+#endif
 
 void CefControlBase::RepairBrowser()
 {

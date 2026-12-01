@@ -29,10 +29,19 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		return 0;
 
 	// 初始化 CEF
+#ifdef NIM_CEF_MODERN
+	const auto profile = nbase::win32::GetLocalAppDataDir() + L"NimDuilib-cef\\";
+#else
+	const auto profile = nbase::win32::GetCurrentModuleDirectory() + L"cef_temp\\";
+#endif
 	CefSettings settings;
-	if (!nim_comp::CefManager::GetInstance()->Initialize(nbase::win32::GetCurrentModuleDirectory() + L"cef_temp\\", settings, kEnableOffsetRender))
+	if (!nim_comp::CefManager::GetInstance()->Initialize(profile, settings, kEnableOffsetRender))
 	{
+#ifdef NIM_CEF_MODERN
+		return CefGetExitCode();
+#else
 		return 0;
+#endif
 	}
 
 	// 创建主线程

@@ -2,7 +2,6 @@
 #include "cef_control.h"
 #include "include/cef_browser.h"
 #include "include/cef_frame.h"
-#include "include/cef_runnable.h"
 #include "cef_control/handler/browser_handler.h"
 #include "cef_control/manager/cef_manager.h"
 #include "cef_control/app/cef_js_bridge.h"
@@ -21,7 +20,7 @@ CefControl::CefControl(void)
 
 CefControl::~CefControl(void)
 {
-	if (browser_handler_.get() && browser_handler_->GetBrowser().get())
+	if (browser_handler_.get())
 	{
 		// Request that the main browser close.
 		browser_handler_->CloseAllBrowser();
@@ -58,11 +57,19 @@ void CefControl::ReCreateBrowser()
 	{
 		// 使用无窗模式，离屏渲染
 		CefWindowInfo window_info;
+#ifdef NIM_CEF_MODERN
+		window_info.SetAsWindowless(m_pWindow->GetHWND());
+#else
 		window_info.SetAsWindowless(m_pWindow->GetHWND(), false);
+#endif
 		CefBrowserSettings browser_settings;
 		//browser_settings.file_access_from_file_urls = STATE_ENABLED;
 		//browser_settings.universal_access_from_file_urls = STATE_ENABLED;
-		CefBrowserHost::CreateBrowser(window_info, browser_handler_, L"", browser_settings, NULL);
+#ifdef NIM_CEF_MODERN
+		browser_handler_->TrackBrowserCreation(CefBrowserHost::CreateBrowser(window_info, browser_handler_, L"", browser_settings, nullptr, nullptr));
+#else
+		browser_handler_->TrackBrowserCreation(CefBrowserHost::CreateBrowser(window_info, browser_handler_, L"", browser_settings, NULL));
+#endif
 	}	
 }
 
@@ -85,14 +92,22 @@ void CefControl::HandleMessage(EventArgs& event)
 	{
 		if (browser_handler_->GetBrowserHost().get())
 		{
+#ifdef NIM_CEF_MODERN
+			browser_handler_->GetBrowserHost()->SetFocus(true);
+#else
 			browser_handler_->GetBrowserHost()->SendFocusEvent(true);
+#endif
 		}
 	}
 	else if (event.Type == kEventInternalKillFocus)
 	{
 		if (browser_handler_->GetBrowserHost().get())
 		{
+#ifdef NIM_CEF_MODERN
+			browser_handler_->GetBrowserHost()->SetFocus(false);
+#else
 			browser_handler_->GetBrowserHost()->SendFocusEvent(false);
+#endif
 		}
 	}
 
@@ -290,7 +305,11 @@ bool CefControl::AttachDevTools(Control* control)
 	else
 	{
 		CefWindowInfo windowInfo;
+#ifdef NIM_CEF_MODERN
+		windowInfo.SetAsWindowless(GetWindow()->GetHWND());
+#else
 		windowInfo.SetAsWindowless(GetWindow()->GetHWND(), false);
+#endif
 		CefBrowserSettings settings;
 		browser->GetHost()->ShowDevTools(windowInfo, view_browser->GetHost()->GetClient(), settings, CefPoint());
 		devtool_attached_ = true;

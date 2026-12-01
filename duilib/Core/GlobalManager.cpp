@@ -3,6 +3,10 @@
 #include <shlwapi.h>
 #include "Utils/UnZip.h"
 
+#ifdef NIM_CEF_MODERN
+extern "C" IMAGE_DOS_HEADER __ImageBase;
+#endif
+
 namespace ui
 {
 
@@ -568,6 +572,15 @@ Control* GlobalManager::CreateControl(const std::wstring& strControlName)
 	return nullptr;
 }
 
+HMODULE GlobalManager::GetResourceModule()
+{
+#ifdef NIM_CEF_MODERN
+	return reinterpret_cast<HMODULE>(&__ImageBase);
+#else
+	return GetModuleHandle(NULL);
+#endif
+}
+
 bool GlobalManager::IsUseZip()
 {
 	return g_hzip != NULL;
@@ -575,20 +588,20 @@ bool GlobalManager::IsUseZip()
 
 bool GlobalManager::OpenResZip(LPCTSTR  resource_name, LPCTSTR  resource_type, const std::string& password)
 {
-	HRSRC   rsc = FindResource(NULL, resource_name, resource_type);
-	HGLOBAL resource = LoadResource(NULL, rsc);
-	DWORD   size = SizeofResource(NULL, rsc);
-	if (resource && size > 0)
-	{
-
-	}
+	HMODULE module = GetResourceModule();
+	HRSRC entry = FindResource(module, resource_name, resource_type);
+	if (!entry) return false;
+	HGLOBAL resource = LoadResource(module, entry);
+	DWORD size = SizeofResource(module, entry);
+	void* data = resource ? LockResource(resource) : NULL;
+	if (!data || !size) return false;
 
 	if (g_hzip)
 	{
 		CloseZip(g_hzip);
 		g_hzip = NULL;
 	}
-	g_hzip = OpenZip(resource, size, password.c_str());
+	g_hzip = OpenZip(data, size, password.c_str());
 	return g_hzip != NULL;
 }
 

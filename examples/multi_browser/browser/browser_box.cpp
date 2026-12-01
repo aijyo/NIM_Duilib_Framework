@@ -154,7 +154,7 @@ bool BrowserBox::OnLinkClick(const std::wstring& url)
 	return true;
 }
 
-CefRequestHandler::ReturnValue BrowserBox::OnBeforeNavigate(CefRefPtr<CefRequest> request, bool is_redirect)
+cef_return_value_t BrowserBox::OnBeforeNavigate(CefRefPtr<CefRequest> request, bool is_redirect)
 {
 	// ·µ»ØRV_CANCEL½Ø¶Ïµ¼º½
 	return RV_CONTINUE;

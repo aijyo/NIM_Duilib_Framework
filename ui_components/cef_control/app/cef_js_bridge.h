@@ -11,9 +11,19 @@ typedef std::function<void(const std::string& result)> CallJsFunctionCallback;
 typedef std::function<void(const std::string& params, ReportResultFunction callback)> CppFunction;
 
 typedef std::map<int/* js_callback_id*/, std::pair<CefRefPtr<CefV8Context>/* context*/, CefRefPtr<CefV8Value>/* callback*/>> RenderCallbackMap;
-typedef std::map<int/* cpp_callback_id*/, CallJsFunctionCallback/* callback*/> BrowserCallbackMap;
+#ifdef NIM_CEF_MODERN
+using BridgeFrameId = CefString;
+#else
+using BridgeFrameId = int64_t;
+#endif
+struct PendingJSCall {
+	int browser_id;
+	BridgeFrameId frame_id;
+	CallJsFunctionCallback callback;
+};
+typedef std::map<int, PendingJSCall> BrowserCallbackMap;
 
-typedef std::map<std::pair<CefString/* function_name*/, int64_t/* frame_id*/>, CefRefPtr<CefV8Value>/* function*/> RenderRegisteredFunction;
+typedef std::map<std::pair<CefString/* function_name*/, BridgeFrameId/* frame_id*/>, CefRefPtr<CefV8Value>/* function*/> RenderRegisteredFunction;
 typedef std::map<std::pair<CefString/* function_name*/, int64_t/* browser_id*/>, CppFunction/* function*/> BrowserRegisteredFunction;
 
 class CefJSBridge
@@ -37,7 +47,7 @@ public:
 	 * 通过判断上下文环境移除指定回调函数（页面刷新会触发该方法）
 	 * param[in] frame		当前运行框架
 	 */
-	void RemoveCallbackFuncWithFrame(CefRefPtr<CefFrame> frame);
+	void RemoveCallbacksForContext(CefRefPtr<CefV8Context> context);
 
 	/**
 	 * 根据 ID 执行指定回调函数
@@ -99,7 +109,8 @@ public:
 	 * param[in] json_string	返回的 json 格式数据
 	 * return 返回 true 执行成功，false 为执行失败，可能回调不存在
 	 */
-	bool ExecuteCppCallbackFunc(int cpp_callback_id, const CefString& json_string);
+	bool ExecuteCppCallbackFunc(int cpp_callback_id, const CefString& json_string, CefRefPtr<CefFrame> frame);
+	void DiscardPendingCalls(int browser_id, const BridgeFrameId* frame_id = nullptr);
 
 	/**
 	 * 注册一个持久的 C++ 函数提供 JS 端调用
@@ -124,11 +135,11 @@ public:
 	 * param[in] browser		browser 实例句柄
 	 * return 返回 true 表示执行成功，返回 false 表示执行失败，函数名可能不存在
 	 */
-	bool ExecuteCppFunc(const CefString& function_name, const CefString& params, int js_callback_id, CefRefPtr<CefBrowser> browser);
+	bool ExecuteCppFunc(const CefString& function_name, const CefString& params, int js_callback_id, CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame);
 
 private:
-	uint32						js_callback_id_ = 0;			// JS 端回调函数的索引计数
-	uint32						cpp_callback_id_ = 0;			// C++ 端回调函数的索引计数
+	uint32_t						js_callback_id_ = 0;			// JS 端回调函数的索引计数
+	uint32_t						cpp_callback_id_ = 0;			// C++ 端回调函数的索引计数
 
 	RenderCallbackMap			render_callback_;				// JS 端回调函数的对应列表
 	BrowserCallbackMap			browser_callback_;				// C++ 端回调函数的对应列表

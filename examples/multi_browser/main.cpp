@@ -34,10 +34,19 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		return 0;
 
 	// 初始化 CEF
+#ifdef NIM_CEF_MODERN
+	const auto profile = nbase::win32::GetLocalAppDataDir() + L"NimDuilib-multi_browser\\";
+#else
+	const auto profile = nbase::win32::GetCurrentModuleDirectory() + L"cef_temp\\";
+#endif
 	CefSettings settings;
-	if (!nim_comp::CefManager::GetInstance()->Initialize(nbase::win32::GetCurrentModuleDirectory() + L"cef_temp\\", settings, true))
+	if (!nim_comp::CefManager::GetInstance()->Initialize(profile, settings, true))
 	{
+#ifdef NIM_CEF_MODERN
+		return CefGetExitCode();
+#else
 		return 0;
+#endif
 	}
 
 	// 创建主线程
