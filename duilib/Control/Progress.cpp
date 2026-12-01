@@ -36,7 +36,7 @@ void Progress::SetAttribute(const std::wstring& srName, const std::wstring& strV
 
 void Progress::PaintStatusImage(IRenderContext* pRender)
 {
-	if (m_nMax <= m_nMin) m_nMax = m_nMin + 1;
+	if (m_nMax <= m_nMin) m_nMax = m_nMin == INT_MAX ? INT_MAX : m_nMin + 1;
 	if (m_nValue > m_nMax) m_nValue = m_nMax;
 	if (m_nValue < m_nMin) m_nValue = m_nMin;
 
@@ -157,15 +157,23 @@ void Progress::SetProgressColor(const std::wstring& strProgressColor)
 	Invalidate();
 }
 
+double Progress::GetValueFraction() const
+{
+	const double range = static_cast<double>(m_nMax) - m_nMin;
+	if (range <= 0 || m_nValue <= m_nMin) return 0;
+	if (m_nValue >= m_nMax) return 1;
+	return (m_nValue - m_nMin) / range;
+}
+
 UiRect Progress::GetProgressPos()
 {
 	UiRect rc;
 	if (m_bHorizontal) {
-		rc.right = int((m_nValue - m_nMin) * (m_rcItem.right - m_rcItem.left) / (m_nMax - m_nMin));
+		rc.right = int(GetValueFraction() * (m_rcItem.right - m_rcItem.left));
 		rc.bottom = m_rcItem.bottom - m_rcItem.top;
 	}
 	else {
-		rc.top = int((m_nMax - m_nValue) * (m_rcItem.bottom - m_rcItem.top) / (m_nMax - m_nMin));
+		rc.top = int((1.0 - GetValueFraction()) * (m_rcItem.bottom - m_rcItem.top));
 		rc.right = m_rcItem.right - m_rcItem.left;
 		rc.bottom = m_rcItem.bottom - m_rcItem.top;
 	}

@@ -2495,6 +2495,16 @@ std::wstring RichEdit::FilterNumberText(const std::wstring& input, bool intOnly,
 	return result;
 }
 
+std::wstring RichEdit::GetUnselectedNumberText(size_t& insertAt) const
+{
+	CHARRANGE selection = {};
+	GetSel(selection);
+	std::wstring remaining = GetText();
+	insertAt = std::min<size_t>(selection.cpMin, remaining.size());
+	remaining.erase(insertAt, selection.cpMax - selection.cpMin);
+	return remaining;
+}
+
 bool RichEdit::HandleNumberPaste(const EventArgs& event, bool intOnly, bool allowNegative)
 {
 	const bool ctrl = ::GetKeyState(VK_CONTROL) < 0;
@@ -2511,11 +2521,8 @@ bool RichEdit::HandleNumberPaste(const EventArgs& event, bool intOnly, bool allo
 	if (clipboardText.empty())
 		return true;
 
-	CHARRANGE selection = {};
-	GetSel(selection);
-	std::wstring remaining = GetText();
-	size_t insertAt = std::min<size_t>(selection.cpMin, remaining.size());
-	remaining.erase(insertAt, selection.cpMax - selection.cpMin);
+	size_t insertAt;
+	std::wstring remaining = GetUnselectedNumberText(insertAt);
 	// EM_REPLACESEL is programmatic and bypasses the user's text-length limit.
 	const size_t limit = GetLimitText() > 0 ? GetLimitText() : cInitTextMax;
 	if (remaining.size() >= limit)

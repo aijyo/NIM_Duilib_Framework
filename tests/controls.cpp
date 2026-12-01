@@ -30,6 +30,116 @@ void CheckNumberFilter()
           "do not place digits before an existing minus");
 }
 
+class InputWindow : public ui::WindowImplBase {
+public:
+    std::wstring GetWindowClassName() const override { return L"NimDuilibInputRegression"; }
+    std::wstring GetSkinFolder() override { return L""; }
+    std::wstring GetSkinFile() override {
+        return L"<Window size=\"200,160\" shadowattached=\"false\"><VBox>"
+               L"<NumberEdit name=\"number\" height=\"24\" allownegative=\"true\"/>"
+               L"<ListBox name=\"scroller\" width=\"110\" height=\"110\" hscrollbar=\"true\" vscrollbar=\"true\">"
+               L"<Slider name=\"slider\" width=\"210\" height=\"210\" thumbsize=\"10,10\"/>"
+               L"</ListBox></VBox></Window>";
+    }
+};
+
+void CheckNumericTyping(InputWindow* window)
+{
+    auto edit = dynamic_cast<ui::NumberEdit*>(window->FindControl(L"number"));
+    Check(edit != nullptr, "create numeric input");
+    edit->SetFocus();
+    auto type = [window](wchar_t ch) { window->SendMessage(WM_CHAR, ch, 1); };
+    edit->SetText(L"-12.34");
+    edit->SetSel(2, 4);  // replace "2."
+    type(L'.');
+    Check(edit->GetText() == L"-1.34", "typing a decimal can replace the selected decimal");
+    Check(edit->Undo() && edit->GetText() == L"-12.34", "typed replacement can be undone");
+    edit->SetSel(0, 2);
+    type(L'-');
+    Check(edit->GetText() == L"-2.34", "typing a sign can replace a selected leading sign");
+    edit->SetSel(0, 0);
+    type(L'9');
+    Check(edit->GetText() == L"-2.34", "a digit must not displace a retained sign");
+    edit->SetSel(2, 2);
+    type(L'.');
+    type(L'-');
+    Check(edit->GetText() == L"-2.34", "keep a retained decimal and leading sign");
+    edit->SetSel(0, -1);
+    type(L'.');
+    Check(edit->GetText() == L"-2.34", "a typed decimal needs an integer");
+    type(L'8');
+    type(L'7');
+    window->SendMessage(WM_KEYDOWN, VK_BACK, 1);
+    type(VK_BACK);
+    window->SendMessage(WM_KEYUP, VK_BACK, 1);
+    Check(edit->GetText() == L"8", "one backspace removes one digit");
+    edit->SetIntOnly(true);
+    edit->SetAllowNegative(false);
+    edit->SetSel(0, -1);
+    type(L'-');
+    type(L'.');
+    Check(edit->GetText() == L"8", "integer mode rejects sign and decimal without erasing selection");
+    edit->SetReadOnly(true);
+    type(L'9');
+    Check(edit->GetText() == L"8", "typed edits respect read-only state");
+}
+
+void CheckScrolledSlider(InputWindow* window)
+{
+    auto slider = dynamic_cast<ui::Slider*>(window->FindControl(L"slider"));
+    auto scroller = dynamic_cast<ui::ListBox*>(window->FindControl(L"scroller"));
+    Check(slider && scroller, "create scrolled slider");
+    scroller->SetPos(ui::UiRect(0, 24, 110, 134));
+    scroller->SetScrollPos(ui::CSize(32, 40));
+    Check(scroller->GetScrollPos().cx == 32 && scroller->GetScrollPos().cy == 40, "scroll both axes");
+    const ui::UiRect rect = slider->GetPosWithScrollOffset();
+    int notifications = 0;
+    slider->AttachValueChange([&notifications](ui::EventArgs*) { ++notifications; return true; });
+    auto send = [slider](ui::EventType type, int x, int y) {
+        ui::EventArgs event;
+        event.Type = type;
+        event.pSender = slider;
+        event.ptMouse = ui::CPoint(x, y);
+        slider->HandleMessageTemplate(event);
+    };
+    slider->SetValue(50);
+    send(ui::kEventMouseButtonDown, rect.left + 105, rect.top + 105);
+    send(ui::kEventMouseMove, rect.left + 125, rect.top + 105);
+    Check(slider->GetValue() == 60 && notifications == 0, "horizontal drag uses content coordinates");
+    send(ui::kEventMouseButtonUp, rect.left + 145, rect.top + 105);
+    Check(slider->GetValue() == 70 && notifications == 1, "horizontal release commits once");
+
+    slider->SetHorizontal(false);
+    slider->SetValue(50);
+    send(ui::kEventPointDown, rect.left + 105, rect.top + 105);
+    send(ui::kEventPointMove, rect.left + 105, rect.top + 85);
+    Check(slider->GetValue() == 60 && notifications == 1, "vertical pointer drag uses content coordinates");
+    send(ui::kEventPointUp, rect.left + 105, rect.top + 65);
+    Check(slider->GetValue() == 70 && notifications == 2, "vertical release commits once");
+    slider->SetHorizontal(true);
+    slider->SetMinValue(INT_MIN);
+    slider->SetMaxValue(INT_MAX);
+    slider->SetValue(0);
+    Check(slider->GetThumbRect().left == slider->GetPos().left + 100, "full integer range has a centered thumb");
+    slider->SetMinValue(INT_MAX);
+    Check(slider->GetThumbRect().left == slider->GetPos().left, "zero-length range has a stable thumb before paint");
+
+}
+
+void CheckInputWindow()
+{
+    Check(SUCCEEDED(::OleInitialize(nullptr)), "initialize text services");
+    ui::GlobalManager::Startup(ui::GlobalManager::GetCurrentPath() + L"\\bin\\resources\\", ui::CreateControlCallback(), false);
+    auto window = new InputWindow;
+    HWND hwnd = window->Create(nullptr, L"", WS_POPUP, 0, false);
+    Check(hwnd != nullptr, "create hidden input window");
+    CheckNumericTyping(window);
+    CheckScrolledSlider(window);
+    DestroyWindow(hwnd);
+    ui::GlobalManager::Shutdown();
+    ::OleUninitialize();
+}
+
 void CheckPages(bool fade)
 {
     ui::Box first, second, inserted;
@@ -170,10 +280,11 @@ void CheckRows()
 void RunControlChecks()
 {
     CheckNumberFilter();
+    CheckInputWindow();
     CheckPages(false);
     CheckPages(true);
     CheckAnimatedMutation();
     CheckRows();
     CheckTiles();
-    std::puts("PASS: tab insertion/removal and fade completion; virtual row layout, scrolling, refresh; mixed-height tiles");
+    std::puts("PASS: numeric selection typing and scrolled sliders; tab insertion/removal and fade completion; virtual row layout, scrolling, refresh; mixed-height tiles");
 }

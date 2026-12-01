@@ -18,11 +18,11 @@ UiRect Slider::GetProgressPos()
 {
 	UiRect rc;
 	if (m_bHorizontal) {
-		rc.right = int((m_nValue - m_nMin) * (m_rcItem.right - m_rcItem.left - m_szThumb.cx) / (m_nMax - m_nMin) + m_szThumb.cx / 2 + 0.5);
+		rc.right = int(GetValueFraction() * (m_rcItem.right - m_rcItem.left - m_szThumb.cx) + m_szThumb.cx / 2 + 0.5);
 		rc.bottom = m_rcItem.bottom - m_rcItem.top;
 	}
 	else {
-		rc.top = int((m_nMax - m_nValue) * (m_rcItem.bottom - m_rcItem.top - m_szThumb.cy) / (m_nMax - m_nMin) + m_szThumb.cy / 2 + 0.5);
+		rc.top = int((1.0 - GetValueFraction()) * (m_rcItem.bottom - m_rcItem.top - m_szThumb.cy) + m_szThumb.cy / 2 + 0.5);
 		rc.right = m_rcItem.right - m_rcItem.left;
 		rc.bottom = m_rcItem.bottom - m_rcItem.top;
 	}
@@ -49,24 +49,30 @@ void Slider::HandleMessage(EventArgs& event)
 		}
 		return;
 	}
-	if (event.Type == kEventMouseButtonUp || event.Type == kEventPointUp) {
-		if(IsMouseFocused()) {
+	const bool released = event.Type == kEventMouseButtonUp || event.Type == kEventPointUp;
+	const bool moved = event.Type == kEventMouseMove || event.Type == kEventPointMove;
+	if (released || moved) {
+		if (released) {
 			SetMouseFocused(false);
+			if (!IsEnabled()) return;
 		}
-		if (IsEnabled()) {
-			if (m_bHorizontal) {
-				if (event.ptMouse.x >= m_rcItem.right - m_szThumb.cx / 2) m_nValue = m_nMax;
-				else if (event.ptMouse.x <= m_rcItem.left + m_szThumb.cx / 2) m_nValue = m_nMin;
-				else m_nValue = m_nMin + double((m_nMax - m_nMin) * (event.ptMouse.x - m_rcItem.left - m_szThumb.cx / 2)) / (m_rcItem.right - m_rcItem.left - m_szThumb.cx);
-			}
-			else {
-				if (event.ptMouse.y >= m_rcItem.bottom - m_szThumb.cy / 2) m_nValue = m_nMin;
-				else if (event.ptMouse.y <= m_rcItem.top + m_szThumb.cy / 2) m_nValue = m_nMax;
-				else m_nValue = m_nMin + double((m_nMax - m_nMin) * (m_rcItem.bottom - event.ptMouse.y - m_szThumb.cy / 2)) / (m_rcItem.bottom - m_rcItem.top - m_szThumb.cy);
-			}
-			m_pWindow->SendNotify(this, kEventValueChange);
-			Invalidate();
+		else if (!IsMouseFocused()) return;
+
+		CPoint pt = event.ptMouse;
+		pt.Offset(GetScrollOffset());
+		const double range = double(m_nMax) - m_nMin;
+		if (m_bHorizontal) {
+			if (pt.x >= m_rcItem.right - m_szThumb.cx / 2) m_nValue = m_nMax;
+			else if (pt.x <= m_rcItem.left + m_szThumb.cx / 2) m_nValue = m_nMin;
+			else m_nValue = m_nMin + range * (pt.x - m_rcItem.left - m_szThumb.cx / 2) / (m_rcItem.GetWidth() - m_szThumb.cx);
 		}
+		else {
+			if (pt.y >= m_rcItem.bottom - m_szThumb.cy / 2) m_nValue = m_nMin;
+			else if (pt.y <= m_rcItem.top + m_szThumb.cy / 2) m_nValue = m_nMax;
+			else m_nValue = m_nMin + range * (m_rcItem.bottom - pt.y - m_szThumb.cy / 2) / (m_rcItem.GetHeight() - m_szThumb.cy);
+		}
+		Invalidate();
+		if (released && m_pWindow) m_pWindow->SendNotify(this, kEventValueChange);
 		return;
 	}
 	if (event.Type == kEventInternalMenu) {
@@ -84,22 +90,6 @@ void Slider::HandleMessage(EventArgs& event)
 			m_pWindow->SendNotify(this, kEventValueChange);
 			return;
 		}
-	}
-	if (event.Type == kEventMouseMove || event.Type == kEventPointMove) {
-		if (IsMouseFocused()) {
-			if (m_bHorizontal) {
-				if (event.ptMouse.x >= m_rcItem.right - m_szThumb.cx / 2) m_nValue = m_nMax;
-				else if (event.ptMouse.x <= m_rcItem.left + m_szThumb.cx / 2) m_nValue = m_nMin;
-				else m_nValue = m_nMin + double((m_nMax - m_nMin) * (event.ptMouse.x - m_rcItem.left - m_szThumb.cx / 2)) / (m_rcItem.right - m_rcItem.left - m_szThumb.cx);
-			}
-			else {
-				if (event.ptMouse.y >= m_rcItem.bottom - m_szThumb.cy / 2) m_nValue = m_nMin;
-				else if (event.ptMouse.y <= m_rcItem.top + m_szThumb.cy / 2) m_nValue = m_nMax;
-				else m_nValue = m_nMin + double((m_nMax - m_nMin) * (m_rcItem.bottom - event.ptMouse.y - m_szThumb.cy / 2)) / (m_rcItem.bottom - m_rcItem.top - m_szThumb.cy);
-			}
-			Invalidate();
-		}
-		return;
 	}
 
 	Progress::HandleMessage(event);
@@ -193,13 +183,13 @@ void Slider::SetThumbSize(CSize szXY)
 UiRect Slider::GetThumbRect() const
 {
 	if( m_bHorizontal ) {
-		int left = int(m_rcItem.left + (m_rcItem.right - m_rcItem.left - m_szThumb.cx) * (m_nValue - m_nMin) / (m_nMax - m_nMin));
+		int left = int(m_rcItem.left + (m_rcItem.right - m_rcItem.left - m_szThumb.cx) * GetValueFraction());
 		int top = (m_rcItem.bottom + m_rcItem.top - m_szThumb.cy) / 2;
 		return UiRect(left, top, left + m_szThumb.cx, top + m_szThumb.cy); 
 	}
 	else {
 		int left = (m_rcItem.right + m_rcItem.left - m_szThumb.cx) / 2;
-		int top = int(m_rcItem.bottom - m_szThumb.cy - (m_rcItem.bottom - m_rcItem.top - m_szThumb.cy) * (m_nValue - m_nMin) / (m_nMax - m_nMin));
+		int top = int(m_rcItem.bottom - m_szThumb.cy - (m_rcItem.bottom - m_rcItem.top - m_szThumb.cy) * GetValueFraction());
 		return UiRect(left, top, left + m_szThumb.cx, top + m_szThumb.cy); 
 	}
 }

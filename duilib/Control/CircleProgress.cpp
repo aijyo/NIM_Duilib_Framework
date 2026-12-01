@@ -83,7 +83,7 @@ void CircleProgress::PaintStatusImage(IRenderContext* pRender)
 			//不使用渐变色，直接用前景色铺满
 			Gdiplus::Pen fgPen(m_dwForegroundColor, m_nCircleWidth);
 			graphics.DrawArc(&bgPen, outer, 270, 360);   //270从最上面开始递增，设为0的话，是最右边开始
-			graphics.DrawArc(&fgPen, outer, 270, direction * 360 * (m_nValue - m_nMin) / (m_nMax - m_nMin));
+			graphics.DrawArc(&fgPen, outer, 270, direction * 360 * GetValueFraction());
 		}
 		else
 		{
@@ -94,7 +94,7 @@ void CircleProgress::PaintStatusImage(IRenderContext* pRender)
 			lgbrush.SetBlend(factors, positions, 4);
 			graphics.DrawArc(&bgPen, outer, 270, 360);
 			Gdiplus::Pen fgPen(&lgbrush, m_nCircleWidth);
-			graphics.DrawArc(&fgPen, outer, 270, direction * 360 * (m_nValue - m_nMin) / (m_nMax - m_nMin));
+			graphics.DrawArc(&fgPen, outer, 270, direction * 360 * GetValueFraction());
 
 		}
 
@@ -102,7 +102,7 @@ void CircleProgress::PaintStatusImage(IRenderContext* pRender)
 		if (m_pIndicator)
 		{
 			Gdiplus::Matrix matrix;
-			matrix.RotateAt(direction * 360 * (m_nValue - m_nMin) / (m_nMax - m_nMin), Gdiplus::PointF(center.x, center.y), Gdiplus::MatrixOrderAppend);
+			matrix.RotateAt(direction * 360 * GetValueFraction(), Gdiplus::PointF(center.x, center.y), Gdiplus::MatrixOrderAppend);
 			graphics.SetTransform(&matrix);
 			Gdiplus::RectF rectf;
 			rectf.X = center.x - m_pIndicator->GetWidth() / 2;

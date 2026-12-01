@@ -114,6 +114,7 @@ public:
 	virtual UiRect GetProgressPos();
 
 protected:
+	double GetValueFraction() const;
 	bool m_bHorizontal;
 	bool m_bStretchForeImage;
 	int m_nMax;

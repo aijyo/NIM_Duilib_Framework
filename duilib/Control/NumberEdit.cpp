@@ -47,52 +47,19 @@ namespace ui {
 			return;
 		}
 
-		if (event.wParam < '0' || event.wParam > '9') //输入的是非数字
-		{
-			if (event.wParam == 46) //输入的是小数点
-			{
-				if (m_bIntOnly) //如果仅支持整数
-				{
-					return;
-				}
-				else
-				{
-					if (GetTextLength() == 0) 
-					{
-						return;
-					}
-					else if (GetText().find('.') != -1) 
-					{
-						return;
-					}
-					else if ((GetTextLength() == 1) && (GetText().find('-') == 0)) 
-					{
-						return;
-					}
-				}
-			}
-			else if (event.wParam == 45) //输入的是减号
-			{
-				if (!m_bAllowNegative) //如果不允许负数
-				{
-					return;
-				}
-				else
-				{
-					if (GetTextLength() > 0) 
-					{
-						return;
-					}
-					else if (GetText().find('-') != -1) 
-					{
-						return;
-					}
-				}
-			}
-			else
-			{
+		if (event.wParam != VK_BACK) {
+			const WPARAM key = event.wParam;
+			if ((key < L'0' || key > L'9') && key != L'.' && key != L'-')
 				return;
-			}
+
+			size_t insertAt;
+			std::wstring remaining = GetUnselectedNumberText(insertAt);
+			// A typed decimal needs an existing integer. Pasting may supply a leading zero.
+			if (key == L'.' && (remaining.empty() || remaining == L"-"))
+				return;
+			std::wstring input(1, static_cast<wchar_t>(key));
+			if (FilterNumberText(input, m_bIntOnly, m_bAllowNegative, remaining, insertAt).empty())
+				return;
 		}
 
 		TxSendMessage(WM_CHAR, event.wParam, event.lParam, NULL);
