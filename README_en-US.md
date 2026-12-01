@@ -35,6 +35,8 @@ Enter the `NIM_Duilib_Framework/examples` directory，Open `examples.sln` with V
 
  - [Getting Started](docs/GETTING-STARTED.md)
  - [Docs](docs/SUMMARY.md)
+ - [Project skill and UI knowledge base (Chinese)](.agents/skills/nim-duilib-ui/SKILL.md)
+ - [Framework review and regression checks (Chinese)](docs/FRAMEWORK-REVIEW.md)
     
 ## Structure
 

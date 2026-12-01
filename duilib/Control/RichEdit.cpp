@@ -1,6 +1,5 @@
 #include "stdafx.h"
 #include "base/win32/path_util.h"
-#include "base/thread/thread_manager.h"
 
 // These constants are for backward compatibility. They are the 
 // sizes used for initialization and reset in RichEdit 1.0
@@ -2461,26 +2460,73 @@ void RichEdit::OnKeyDown(EventArgs& event)
 			return;
 		}
 	}
-	else if (m_bNumberOnly && event.wParam == 'V' && ::GetKeyState(VK_CONTROL) < 0) {
-		std::wstring strClipText;
-		GetClipboardText(strClipText);
-		if (!strClipText.empty()) {
-			std::wstring strNum;
-			for (auto it = strClipText.begin(); it != strClipText.end(); it++)
-			{
-				if ((*it) <= L'9' && (*it) >= L'0') {
-					strNum.push_back((*it));
-				}
-			}
-			if (strNum.empty())
-				return;
-
-			SetClipBoardText(strNum); //修改剪切板内容为纯数字
-			nbase::ThreadManager::PostTask([strClipText]() { SetClipBoardText(strClipText); }); //粘贴完后又把剪切板内容改回来
-		}
+	else if (m_bNumberOnly && HandleNumberPaste(event, true, false)) {
+		return;
 	}
 
 	TxSendMessage(WM_KEYDOWN, event.wParam, event.lParam, NULL);
+}
+
+std::wstring RichEdit::FilterNumberText(const std::wstring& input, bool intOnly, bool allowNegative,
+	const std::wstring& remaining, size_t insertAt)
+{
+	// Inserting before a retained leading minus would move it into the number.
+	if (insertAt == 0 && !remaining.empty() && remaining[0] == L'-')
+		return std::wstring();
+
+	bool hasPoint = remaining.find(L'.') != std::wstring::npos;
+	bool needsInteger = insertAt == 0 || (insertAt == 1 && remaining[0] == L'-');
+	std::wstring result;
+	for (wchar_t ch : input) {
+		if (ch >= L'0' && ch <= L'9') {
+			result.push_back(ch);
+			needsInteger = false;
+		}
+		else if (ch == L'-' && allowNegative && insertAt == 0 && result.empty()) {
+			result.push_back(ch);
+		}
+		else if (ch == L'.' && !intOnly && !hasPoint) {
+			if (needsInteger)
+				result.push_back(L'0');
+			result.push_back(ch);
+			hasPoint = true;
+		}
+	}
+	return result;
+}
+
+bool RichEdit::HandleNumberPaste(const EventArgs& event, bool intOnly, bool allowNegative)
+{
+	const bool ctrl = ::GetKeyState(VK_CONTROL) < 0;
+	const bool pasteKey = (event.wParam == 'V' && ctrl) ||
+		(event.wParam == VK_INSERT && !ctrl && ::GetKeyState(VK_SHIFT) < 0);
+	if (!pasteKey)
+		return false;
+
+	if (!m_bInited || IsReadOnly())
+		return true;
+
+	std::wstring clipboardText;
+	GetClipboardText(clipboardText);
+	if (clipboardText.empty())
+		return true;
+
+	CHARRANGE selection = {};
+	GetSel(selection);
+	std::wstring remaining = GetText();
+	size_t insertAt = std::min<size_t>(selection.cpMin, remaining.size());
+	remaining.erase(insertAt, selection.cpMax - selection.cpMin);
+	// EM_REPLACESEL is programmatic and bypasses the user's text-length limit.
+	const size_t limit = GetLimitText() > 0 ? GetLimitText() : cInitTextMax;
+	if (remaining.size() >= limit)
+		return true;
+	std::wstring replacement = FilterNumberText(clipboardText, intOnly, allowNegative, remaining, insertAt);
+	const size_t available = limit - remaining.size();
+	if (replacement.size() > available)
+		replacement.resize(available);
+	if (!replacement.empty())
+		ReplaceSel(replacement, true);
+	return true;
 }
 
 void RichEdit::OnImeStartComposition(EventArgs& event)
@@ -3120,8 +3166,7 @@ void GetClipboardText( std::wstring &out )
 			if(h != INVALID_HANDLE_VALUE) {
 				wchar_t* buf = (wchar_t*)::GlobalLock(h);
 				if(buf != NULL)	{
-					std::wstring str(buf, GlobalSize(h)/sizeof(wchar_t));
-					out = str;
+					out.assign(buf, std::find(buf, buf + GlobalSize(h) / sizeof(wchar_t), L'\0'));
 					::GlobalUnlock(h);
 				}
 			}
@@ -3131,7 +3176,7 @@ void GetClipboardText( std::wstring &out )
 			if(h != INVALID_HANDLE_VALUE) {
 				char* buf = (char*)::GlobalLock(h);
 				if(buf != NULL)	{
-					std::string str(buf, GlobalSize(h));
+					std::string str(buf, std::find(buf, buf + GlobalSize(h), '\0'));
 					StringHelper::MBCSToUnicode(str, out);
 
 					::GlobalUnlock(h);

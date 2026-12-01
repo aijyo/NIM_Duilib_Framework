@@ -63,12 +63,12 @@ void Provider::SetTotal(int nTotal)
 
 void Provider::RemoveTask(int nIndex)
 {	
-	lock_.Lock();
-
-	auto iter =	m_vTasks.begin() + nIndex;
-	m_vTasks.erase(iter);
-
-	lock_.Unlock();
+	{
+		nbase::NAutoLock auto_lock(&lock_);
+		if (nIndex < 0 || static_cast<size_t>(nIndex) >= m_vTasks.size())
+			return;
+		m_vTasks.erase(m_vTasks.begin() + nIndex);
+	}
 
 	// 通知TileBox数据总数变动
 	EmitCountChanged();
@@ -76,8 +76,10 @@ void Provider::RemoveTask(int nIndex)
 
 void Provider::ChangeTaskName(int nIndex, const std::wstring& sName)
 {
-	if (nIndex > 0 && nIndex < (int)m_vTasks.size())
 	{
+		nbase::NAutoLock auto_lock(&lock_);
+		if (nIndex < 0 || static_cast<size_t>(nIndex) >= m_vTasks.size())
+			return;
 		m_vTasks[nIndex].sName = sName;
 	}
 

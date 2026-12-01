@@ -1,6 +1,6 @@
 # 快速上手
 
-此示例将引导你快速部署一个基于 duilib 的基本应用，此示例与 `samples` 中的 `basic` 项目一致，如果你更喜欢查看代码可以参考示例代码而无需多花费时间。
+此示例将引导你快速部署一个基于 duilib 的基本应用，此示例与 `examples` 中的 `basic` 项目一致，如果你更喜欢查看代码可以参考示例代码而无需多花费时间。
 
 ## 克隆项目
 
@@ -10,7 +10,7 @@ git clone https://github.com/netease-im/NIM_Duilib_Framework
 
 ## 创建基础工程
 
-使用 Visual Studio 打开克隆后目录中 `samples\\samples.sln` 解决方案，
+使用 Visual Studio 打开克隆后目录中 `examples/examples.sln` 解决方案，
 解决方案中包含了一些简单示例作为参考，你可以参考示例或新建一个 Windows 桌面应用，来一步一步完成第一个 duilib 窗口。
 
 当新建一个 Windows 桌面程序（VS2017）后，将生成的代码清理一下只保留 wWinMain 函数。

@@ -43,8 +43,7 @@ void MainForm::InitWindow()
 	m_pRoot->AttachBubbledEvent(ui::kEventClick, nbase::Bind(&MainForm::OnClicked, this, std::placeholders::_1));
 
 	// 设置提供者
-	m_DataProvider = new Provider;
-	m_pTileList->SetDataProvider(m_DataProvider);
+	m_pTileList->SetDataProvider(&m_DataProvider);
 
 
 
@@ -88,17 +87,17 @@ bool MainForm::OnClicked(ui::EventArgs* args)
 
 		int nTotal = _ttoi(m_EditTotal->GetText().c_str());
 		if (nTotal > 0) {
-			m_DataProvider->SetTotal(nTotal);
+			m_DataProvider.SetTotal(nTotal);
 		}
 	}
 	else if (sName == L"btn_update")
 	{
-		m_DataProvider->ChangeTaskName(_ttoi(m_EditUpdate->GetText().c_str())-1, 
+		m_DataProvider.ChangeTaskName(_ttoi(m_EditUpdate->GetText().c_str()) - 1,
 			m_EditTaskName->GetText());
 	}
 	else if (sName == L"btn_delete")
 	{
-		m_DataProvider->RemoveTask(_ttoi(m_EditDelete->GetText().c_str()) - 1); 
+		m_DataProvider.RemoveTask(_ttoi(m_EditDelete->GetText().c_str()) - 1);
 	}
 
 	return true;

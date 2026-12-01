@@ -75,6 +75,10 @@ std::string PlaceHolder::GetUTF8Name() const
 
 void PlaceHolder::SetName(const std::wstring& strName)
 {
+	if (m_sName == strName) return;
+	if (!m_nameIndexWindow.expired()) {
+		m_pWindow->UpdateControlName(static_cast<Control*>(this), m_sName, strName);
+	}
 	m_sName = strName;
 }
 
@@ -82,7 +86,7 @@ void PlaceHolder::SetUTF8Name(const std::string& strName)
 {
 	std::wstring strOut;
 	StringHelper::MBCSToUnicode(strName, strOut, CP_UTF8);
-	m_sName = strOut;
+	SetName(strOut);
 }
 
 Window* PlaceHolder::GetWindow() const
@@ -92,13 +96,16 @@ Window* PlaceHolder::GetWindow() const
 
 void PlaceHolder::SetWindow(Window* pManager, Box* pParent, bool bInit)
 {
-	m_pWindow = pManager;
+	PlaceHolder::SetWindow(pManager);
 	m_pParent = pParent;
 	if (bInit && m_pParent) Init();
 }
 
 void PlaceHolder::SetWindow(Window* pManager)
 {
+	if (pManager != m_pWindow && !m_nameIndexWindow.expired()) {
+		m_pWindow->ReapObjects(static_cast<Control*>(this));
+	}
 	m_pWindow = pManager;
 }
 

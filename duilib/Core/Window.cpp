@@ -444,11 +444,18 @@ void Window::ReapObjects(Control* pControl)
 	if (pControl == m_pEventTouch) m_pEventTouch = NULL;
 	if (pControl == m_pEventPointer) m_pEventPointer = NULL;
 	if (pControl == m_pFocus) m_pFocus = NULL;
-	std::wstring sName = pControl->GetName();
-	if (!sName.empty()) {
-		auto it = m_mNameHash.find(sName);
-		if (it != m_mNameHash.end())
-		{
+	UpdateControlName(pControl, pControl->GetName(), L"");
+	pControl->m_nameIndexWindow.reset();
+}
+
+void Window::UpdateControlName(Control* pControl, const std::wstring& oldName, const std::wstring& newName)
+{
+	if (!newName.empty()) {
+		m_mNameHash[newName] = pControl;
+	}
+	if (!oldName.empty() && oldName != newName) {
+		auto it = m_mNameHash.find(oldName);
+		if (it != m_mNameHash.end() && it->second == pControl) {
 			m_mNameHash.erase(it);
 		}
 	}
@@ -1953,10 +1960,8 @@ void Window::OnInitLayout()
 Control* CALLBACK Window::__FindControlFromNameHash(Control* pThis, LPVOID pData)
 {
 	Window* pManager = static_cast<Window*>(pData);
-	std::wstring sName = pThis->GetName();
-	if( sName.empty() ) return NULL;
-	// Add this control to the hash list
-	pManager->m_mNameHash[sName] = pThis;
+	pManager->UpdateControlName(pThis, L"", pThis->GetName());
+	pThis->m_nameIndexWindow = pManager->GetWeakFlag();
 	return NULL; // Attempt to add all controls
 }
 

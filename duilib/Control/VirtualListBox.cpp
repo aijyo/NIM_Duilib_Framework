@@ -133,34 +133,28 @@ void VirtualListBox::GetDisplayCollection(std::vector<int>& collection)
 {
 	collection.clear();
 
-	if (GetCount() == 0)
+	if (GetCount() == 0 || m_nElementHeight <= 0 || GetHeight() <= 0)
 		return;
 
-	UiRect rcThis = this->GetPos(false);
-
-	int min = GetScrollPos().cy / m_nElementHeight;
-	int max = min + (rcThis.GetHeight() / m_nElementHeight);
-	int nCount = GetElementCount();
-	if (max >= nCount)
-		max = nCount - 1;
-
-	for (auto i = min; i <= max; i++)
+	int scroll = GetScrollPos().cy;
+	int first = scroll / m_nElementHeight;
+	int64_t end = (static_cast<int64_t>(scroll) + GetHeight() - 1) / m_nElementHeight + 1;
+	int count = GetElementCount();
+	for (int i = first; i < end && i < count; ++i)
 		collection.push_back(i);
 }
 
 void VirtualListBox::EnsureVisible(int iIndex, bool bToTop) 
 {
-	if (iIndex < 0 || iIndex >= GetElementCount())
+	if (iIndex < 0 || iIndex >= GetElementCount() || m_nElementHeight <= 0)
 		return;
 
-	int nPos = m_pVerticalScrollBar->GetScrollPos();
+	int nPos = GetScrollPos().cy;
 	int nTopIndex = nPos / m_nElementHeight;
 	int nNewPos = 0;
 
 	if (bToTop) {
 		nNewPos = CalcElementsHeight(iIndex);
-		if (nNewPos >= m_pVerticalScrollBar->GetScrollRange())
-			return;
 	}
 	else {
 		if (IsElementDisplay(iIndex))
@@ -176,74 +170,37 @@ void VirtualListBox::EnsureVisible(int iIndex, bool bToTop)
 			nNewPos = CalcElementsHeight(iIndex);
 		}
 	}
-	CSize sz(0, nNewPos);
-	SetScrollPos(sz);
+	SetScrollPosY(nNewPos);
 }
 
 void VirtualListBox::ReArrangeChild(bool bForce)
 {
+	int itemCount = GetCount();
+	if (itemCount == 0 || m_nElementHeight <= 0)
+		return;
 	ScrollDirection direction = kScrollUp;
 	if (!bForce && !m_bForceArrange) {
 		if (!NeedReArrange(direction))
 			return;
 	}
-	//max( pos ) = range
-	//int range = m_pVerticalScrollBar->GetScrollRange();
-	//int pos = m_pVerticalScrollBar->GetScrollPos();
-
-	int nElementCount = GetElementCount();
-
-	int nTopIndexBottom = 0;
-	int nTopIndex = GetTopElementIndex(nTopIndexBottom);
-
-	if (direction == kScrollDown) {
-		// 向下滚动
-		ui::UiRect rcItem = m_rcItem;
-		rcItem.bottom = rcItem.top + nTopIndexBottom;
-
-		for (int i = 0; i < (int)m_items.size(); i++) {
-			rcItem.top = rcItem.bottom;
-			rcItem.bottom = rcItem.top + m_nElementHeight;
-
-			m_items[i]->SetPos(rcItem);
-
-			int nElementIndex = nTopIndex + i;
-			if (nElementIndex < nElementCount)
-				FillElement(m_items[i], nElementIndex);
-		}
+	int elementCount = GetElementCount();
+	itemCount = min(itemCount, elementCount);
+	int topOffset = 0;
+	int first = GetTopElementIndex(topOffset);
+	if (direction == kScrollUp && GetHeight() > 0) {
+		int64_t lastPixel = static_cast<int64_t>(GetScrollPos().cy - topOffset) + GetHeight() - 1;
+		int visibleCount = static_cast<int>(lastPixel / m_nElementHeight) + 1;
+		first -= max(0, itemCount - visibleCount);
 	}
-	else {
-		// 向上滚动
-		int nDisplayCount = m_rcItem.GetHeight() / m_nElementHeight + 1;
-		int nHideCount = (int)m_items.size() - nDisplayCount;
+	first = max(0, min(first, elementCount - itemCount));
 
-		// 上半部分
-		UiRect rcItem = m_rcItem;
-		rcItem.top = m_rcItem.top + nTopIndexBottom;
-		for (int i = nHideCount - 1; i >= 0; i--) {
-			rcItem.bottom = rcItem.top;
-			rcItem.top = rcItem.bottom - m_nElementHeight;
-
-			m_items[i]->SetPos(rcItem);
-
-			int nElementIndex = nTopIndex - (nHideCount - i);
-			if (nElementIndex >= 0)
-				FillElement(m_items[i], nElementIndex);
-		}
-
-		// 下半部分
-		rcItem = m_rcItem;
-		rcItem.bottom = m_rcItem.top + nTopIndexBottom;
-		for (int i = nHideCount; i < (int)m_items.size(); i++) {
-			rcItem.top = rcItem.bottom;
-			rcItem.bottom = rcItem.top + m_nElementHeight;
-
-			m_items[i]->SetPos(rcItem);
-
-			int nElementIndex = nTopIndex + (i - nHideCount);
-			if (nElementIndex < nElementCount)
-				FillElement(m_items[i], nElementIndex);
-		}
+	UiRect rcItem = m_rcItem;
+	rcItem.bottom = rcItem.top + first * m_nElementHeight;
+	for (int i = 0; i < itemCount; ++i) {
+		rcItem.top = rcItem.bottom;
+		rcItem.bottom += m_nElementHeight;
+		m_items[i]->SetPos(rcItem);
+		FillElement(m_items[i], first + i);
 	}
 }
 
@@ -273,7 +230,7 @@ void VirtualListBox::RemoveElement(int iIndex)
 
 void VirtualListBox::SetScrollPos(ui::CSize szPos) 
 {
-    m_nOldYScrollPos = m_pVerticalScrollBar->GetScrollPos();
+    m_nOldYScrollPos = GetScrollPos().cy;
     ListBox::SetScrollPos(szPos);
 
     if (UseDefaultLayout())
@@ -306,7 +263,7 @@ void VirtualListBox::HandleMessage(ui::EventArgs& event) {
             SetScrollPosY(0);
             return;
         case VK_END: {
-            int range = m_pVerticalScrollBar->GetScrollRange();
+            int range = GetScrollRange().cy;
             SetScrollPosY(range);
             return;
         }
@@ -382,12 +339,9 @@ int VirtualListBox::CalcElementsHeight(int nCount)
 
 int VirtualListBox::GetTopElementIndex(int &bottom)
 {
-    int nPos = m_pVerticalScrollBar->GetScrollPos();
-
-    int iIndex = nPos / m_nElementHeight;
-    bottom = iIndex * m_nElementHeight;
-
-    return iIndex;
+    int index = m_nElementHeight > 0 ? GetScrollPos().cy / m_nElementHeight : 0;
+    bottom = index * m_nElementHeight;
+    return index;
 }
 
 bool VirtualListBox::IsElementDisplay(int iIndex) 
@@ -395,7 +349,7 @@ bool VirtualListBox::IsElementDisplay(int iIndex)
     if (iIndex < 0)
         return false;
 
-    int nPos = m_pVerticalScrollBar->GetScrollPos();
+    int nPos = GetScrollPos().cy;
     int nElementPos = CalcElementsHeight(iIndex);
     if (nElementPos >= nPos) {
         int nHeight = this->GetHeight();
@@ -425,7 +379,7 @@ bool VirtualListBox::NeedReArrange(ScrollDirection &direction)
     if (rcThis.GetWidth() <= 0)
         return false;
 
-	int nPos = m_pVerticalScrollBar->GetScrollPos();
+	int nPos = GetScrollPos().cy;
     UiRect rcItem;
 
     // 补救措施

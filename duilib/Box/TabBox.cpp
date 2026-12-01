@@ -23,11 +23,7 @@ bool TabBox::Add(Control* pControl)
 		if (!IsFadeSwitch()) {
 			pControl->SetVisible(false);
 		}
-		pControl->SetMouseEnabled(false);
-		if (Box* box = dynamic_cast<Box*>(pControl)) {
-			box->SetMouseChildEnabled(false);
-		}
-		pControl->SetAlpha(0);
+		HideTabItem(GetCount() - 1);
 	}
 	return ret;
 }
@@ -41,18 +37,14 @@ bool TabBox::AddAt(Control* pControl, std::size_t iIndex)
 	if(m_iCurSel == -1 && pControl->IsVisible()) {
 		m_iCurSel = GetItemIndex(pControl);
 	}
-	else if( m_iCurSel != -1 && iIndex <= (std::size_t)m_iCurSel ) {
+	else if( m_iCurSel >= 0 && m_iCurSel < GetCount() - 1 && iIndex <= (std::size_t)m_iCurSel ) {
 		m_iCurSel += 1;
 	}
-	else {
+	if (m_iCurSel != (int)iIndex || !pControl->IsVisible()) {
 		if (!IsFadeSwitch()) {
 			pControl->SetVisible(false);
 		}
-		pControl->SetMouseEnabled(false);
-		if (Box* box = dynamic_cast<Box*>(pControl)) {
-			box->SetMouseChildEnabled(false);
-		}
-		pControl->SetAlpha(0);
+		HideTabItem(iIndex);
 	}
 
 	return ret;
@@ -68,16 +60,20 @@ bool TabBox::Remove(Control* pControl)
 
 	if( m_iCurSel == index)	{
 		if( GetCount() > 0 ) {
-			m_iCurSel=0;
-			if (!IsFadeSwitch()) {
-				GetItemAt(m_iCurSel)->SetVisible(true);
+			m_iCurSel = 0;
+			Control* selected = GetItemAt(m_iCurSel);
+			if (IsFadeSwitch()) {
+				auto player = selected->GetAnimationManager().GetAnimationPlayer(kAnimationInoutXFromRight);
+				if (player) {
+					player->Stop();
+					selected->SetRenderOffsetX(0);
+				}
+				selected->SetVisible_(true);
 			}
-
-			pControl->SetMouseEnabled(true);
-			if (Box* box = dynamic_cast<Box*>(pControl)) {
-				box->SetMouseChildEnabled(true);
+			else {
+				selected->SetVisible(true);
 			}
-			pControl->SetAlpha(255);
+			ShowTabItem(m_iCurSel);
 		}
 		else
 			m_iCurSel=-1;
@@ -172,8 +168,11 @@ bool TabBox::SelectItem(int iIndex)
 					player->SetStartValue(startValue);
 					player->SetEndValue(endValue);
 					player->SetSpeedUpfactorA(0.015);
-					CompleteCallback compelteCallback = nbase::Bind(&TabBox::HideTabItem, this, it);
-					player->SetCompleteCallback(compelteCallback);
+					Control* leaving = m_items[it];
+					player->SetCompleteCallback(ToWeakCallback([this, leaving]() {
+						int index = GetItemIndex(leaving);
+						if (index >= 0 && index != m_iCurSel) HideTabItem(index);
+					}));
 					player->Start();
 				}
 			}

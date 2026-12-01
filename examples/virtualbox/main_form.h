@@ -35,7 +35,7 @@ private:
 
 private:
 	VirtualTileBox*	m_pTileList;
-	Provider* m_DataProvider;
+	Provider m_DataProvider;
 
 private:
 	ui::RichEdit* m_EditColumn;

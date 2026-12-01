@@ -3,6 +3,7 @@
 
 #include "stdafx.h"
 #include "main.h"
+#include <clocale>
 #include "browser/multi_browser_manager.h"
 
 #pragma comment(lib, "dbghelp.lib")

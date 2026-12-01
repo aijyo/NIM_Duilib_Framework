@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include "shlwapi.h"
+#include "base/win32/scoped_win_handle.h"
 
 #ifndef TRACE
 #define TRACE
@@ -209,6 +210,7 @@ void CMarkup::SetPreserveWhitespace(bool bPreserve)
 bool CMarkup::Load(LPCTSTR pstrXML)
 {
     Release();
+    if( pstrXML == NULL ) return _Failed(_T("Missing XML document"));
     SIZE_T cchLen = _tcslen(pstrXML) + 1;
     m_pstrXML = static_cast<LPTSTR>(malloc(cchLen * sizeof(TCHAR)));
     ::CopyMemory(m_pstrXML, pstrXML, cchLen * sizeof(TCHAR));
@@ -219,6 +221,29 @@ bool CMarkup::Load(LPCTSTR pstrXML)
 
 bool CMarkup::LoadFromMem(BYTE* pByte, DWORD dwSize, int encoding)
 {
+    Release();
+    if( pByte == NULL || dwSize == 0 ) return _Failed(_T("Empty XML document"));
+    if( encoding == XMLFILE_ENCODING_UNICODE ) {
+        if( dwSize < 2 || dwSize % 2 != 0 ) return _Failed(_T("Invalid UTF-16 length"));
+        bool bigEndian = pByte[0] == 0xFE && pByte[1] == 0xFF;
+        if( !bigEndian && !(pByte[0] == 0xFF && pByte[1] == 0xFE) )
+            return _Failed(_T("Missing UTF-16 byte order mark"));
+
+        std::wstring text((dwSize - 2) / 2, L'\0');
+        for( size_t i = 0; i < text.size(); ++i ) {
+            const BYTE* pair = pByte + 2 + 2 * i;
+            text[i] = bigEndian ? (pair[0] << 8) | pair[1] : (pair[1] << 8) | pair[0];
+        }
+#ifdef _UNICODE
+        return Load(text.c_str());
+#else
+        std::string narrow;
+        StringHelper::UnicodeToMBCS(text, narrow, CP_ACP);
+        return Load(narrow.c_str());
+#endif
+    }
+    if( encoding != XMLFILE_ENCODING_UTF8 && encoding != XMLFILE_ENCODING_ASNI )
+        return _Failed(_T("Invalid XML encoding"));
 #ifdef _UNICODE
     if (encoding == XMLFILE_ENCODING_UTF8)
     {
@@ -240,35 +265,6 @@ bool CMarkup::LoadFromMem(BYTE* pByte, DWORD dwSize, int encoding)
         ::MultiByteToWideChar( CP_ACP, 0, (LPCSTR)pByte, dwSize, m_pstrXML, nWide );
         m_pstrXML[nWide] = _T('\0');
     }
-    else
-    {
-        if ( dwSize >= 2 && ( ( pByte[0] == 0xFE && pByte[1] == 0xFF ) || ( pByte[0] == 0xFF && pByte[1] == 0xFE ) ) )
-        {
-            dwSize = dwSize / 2 - 1;
-
-            if ( pByte[0] == 0xFE && pByte[1] == 0xFF )
-            {
-                pByte += 2;
-
-                for ( DWORD nSwap = 0 ; nSwap < dwSize ; nSwap ++ )
-                {
-                    register CHAR nTemp = pByte[ ( nSwap << 1 ) + 0 ];
-                    pByte[ ( nSwap << 1 ) + 0 ] = pByte[ ( nSwap << 1 ) + 1 ];
-                    pByte[ ( nSwap << 1 ) + 1 ] = nTemp;
-                }
-            }
-            else
-            {
-                pByte += 2;
-            }
-
-            m_pstrXML = static_cast<LPTSTR>(malloc((dwSize + 1)*sizeof(TCHAR)));
-            ::CopyMemory( m_pstrXML, pByte, dwSize * sizeof(TCHAR) );
-            m_pstrXML[dwSize] = _T('\0');
-
-            pByte -= 2;
-        }
-    }
 #else // !_UNICODE
     if (encoding == XMLFILE_ENCODING_UTF8)
     {
@@ -289,36 +285,6 @@ bool CMarkup::LoadFromMem(BYTE* pByte, DWORD dwSize, int encoding)
         m_pstrXML[wide] = _T('\0');
 
         free(w_str);
-    }
-    else if (encoding == XMLFILE_ENCODING_UNICODE)
-    {
-        if ( dwSize >= 2 && ( ( pByte[0] == 0xFE && pByte[1] == 0xFF ) || ( pByte[0] == 0xFF && pByte[1] == 0xFE ) ) )
-        {
-            dwSize = dwSize / 2 - 1;
-
-            if ( pByte[0] == 0xFE && pByte[1] == 0xFF )
-            {
-                pByte += 2;
-
-                for ( DWORD nSwap = 0 ; nSwap < dwSize ; nSwap ++ )
-                {
-                    register CHAR nTemp = pByte[ ( nSwap << 1 ) + 0 ];
-                    pByte[ ( nSwap << 1 ) + 0 ] = pByte[ ( nSwap << 1 ) + 1 ];
-                    pByte[ ( nSwap << 1 ) + 1 ] = nTemp;
-                }
-            }
-            else
-            {
-                pByte += 2;
-            }
-
-            DWORD nWide = ::WideCharToMultiByte(CP_ACP, 0, (LPCWSTR)pByte, dwSize, NULL, 0, NULL, NULL);
-            m_pstrXML = static_cast<LPTSTR>(malloc((nWide + 1)*sizeof(TCHAR)));
-            ::WideCharToMultiByte( CP_ACP, 0, (LPCWSTR)pByte, dwSize, m_pstrXML, nWide, NULL, NULL);
-            m_pstrXML[nWide] = _T('\0');
-
-            pByte -= 2;
-        }
     }
     else
     {
@@ -345,26 +311,17 @@ bool CMarkup::LoadFromFile(LPCTSTR pstrFilename, int encoding)
 	{
 		sFile = pstrFilename;
 	}
-    HANDLE hFile = ::CreateFile(sFile.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    if( hFile == INVALID_HANDLE_VALUE ) return _Failed(_T("Error opening file"));
+    nbase::win32::ScopedWinHandle hFile(::CreateFile(sFile.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL));
+    if( !hFile.Valid() ) return _Failed(_T("Error opening file"));
     DWORD dwSize = ::GetFileSize(hFile, NULL);
     if( dwSize == 0 ) return _Failed(_T("File is empty"));
     if ( dwSize > 4096*1024 ) return _Failed(_T("File too large"));
 
     DWORD dwRead = 0;
-    BYTE* pByte = new BYTE[ dwSize ];
-    ::ReadFile( hFile, pByte, dwSize, &dwRead, NULL );
-    ::CloseHandle( hFile );
-
-    if( dwRead != dwSize ) {
-        delete[] pByte;
-        Release();
+    std::vector<BYTE> data(dwSize);
+    if( !::ReadFile(hFile, data.data(), dwSize, &dwRead, NULL) || dwRead != dwSize )
         return _Failed(_T("Could not read file"));
-    }
-    bool ret = LoadFromMem(pByte, dwSize, encoding);
-    delete[] pByte;
-
-    return ret;
+    return LoadFromMem(data.data(), dwRead, encoding);
     
 }
 
@@ -374,7 +331,7 @@ void CMarkup::Release()
     if( m_pElements != NULL ) free(m_pElements);
     m_pstrXML = NULL;
     m_pElements = NULL;
-    m_nElements;
+    m_nElements = 0;
 }
 
 void CMarkup::GetLastErrorMessage(LPTSTR pstrMessage, SIZE_T cchMax) const
@@ -399,7 +356,9 @@ bool CMarkup::_Parse()
     ::ZeroMemory(m_szErrorMsg, sizeof(m_szErrorMsg));
     ::ZeroMemory(m_szErrorXML, sizeof(m_szErrorXML));
     LPTSTR pstrXML = m_pstrXML;
-    return _Parse(pstrXML, 0);
+    if( !_Parse(pstrXML, 0) ) return false;
+    if( m_nElements < 2 ) return _Failed(_T("Missing root element"));
+    return true;
 }
 
 bool CMarkup::_Parse(LPTSTR& pstrText, ULONG iParent)
@@ -513,7 +472,7 @@ void CMarkup::_SkipIdentifier(LPTSTR& pstr) const
 
 bool CMarkup::_ParseAttributes(LPTSTR& pstrText)
 {   
-    if( *pstrText == _T('>') ) return true;
+    if( *pstrText == _T('>') || (*pstrText == _T('/') && pstrText[1] == _T('>')) ) return true;
     *pstrText++ = _T('\0');
     _SkipWhitespace(pstrText);
     while( *pstrText != _T('\0') && *pstrText != _T('>') && *pstrText != _T('/') ) {

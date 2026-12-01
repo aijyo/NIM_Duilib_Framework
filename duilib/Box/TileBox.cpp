@@ -4,6 +4,22 @@
 namespace ui
 {
 
+namespace
+{
+int MeasureTileHeight(Control* control, int columnWidth, int childMargin)
+{
+	UiRect margin = control->GetMargin();
+	int width = columnWidth - margin.left - margin.right - 2 * (childMargin / 2);
+	width = max(width, control->GetMinWidth());
+	if (control->GetMaxWidth() >= 0) width = min(width, control->GetMaxWidth());
+
+	int height = control->EstimateSize(CSize(width, 9999)).cy;
+	height = max(height, control->GetMinHeight());
+	height = min(height, control->GetMaxHeight());
+	return max(0, height) + margin.top + margin.bottom;
+}
+}
+
 TileLayout::TileLayout() : m_nColumns(1), m_szItem(0, 0)
 {
 
@@ -13,7 +29,7 @@ CSize TileLayout::ArrangeChild(const std::vector<Control*>& items, UiRect rc)
 {
 	// Position the elements
 	if( m_szItem.cx > 0 ) m_nColumns = (rc.right - rc.left) / m_szItem.cx;
-	if( m_nColumns == 0 ) m_nColumns = 1;
+	if( m_nColumns < 1 ) m_nColumns = 1;
 
 	int cyNeeded = 0;
 	int cxWidth = rc.GetWidth() / m_nColumns;
@@ -40,32 +56,15 @@ CSize TileLayout::ArrangeChild(const std::vector<Control*>& items, UiRect rc)
 		}
 		if( (iCount % m_nColumns) == 0 )
 		{
-			int iIndex = iCount;
-			for (auto it2 = it; it2 != items.end(); it2++) {
-				auto pLineControl = *it2;
-				if( !pLineControl->IsVisible() ) continue;
-				if( pLineControl->IsFloat() ) continue;
+			int column = 0;
+			for (auto it2 = it; it2 != items.end() && column < m_nColumns; ++it2) {
+				Control* child = *it2;
+				if (!child->IsVisible() || child->IsFloat()) continue;
 
-				UiRect rcMargin = pLineControl->GetMargin();
-				CSize szAvailable(rcTile.right - rcTile.left - rcMargin.left - rcMargin.right, 9999);
-				if( iIndex == iCount || (iIndex + 1) % m_nColumns == 0 ) {
-					szAvailable.cx -= m_iChildMargin / 2;
-				}
-				else {
-					szAvailable.cx -= m_iChildMargin;
-				}
-
-				if( szAvailable.cx < pControl->GetMinWidth() ) szAvailable.cx = pControl->GetMinWidth();
-				if( pControl->GetMaxWidth() >= 0 && szAvailable.cx > pControl->GetMaxWidth() ) szAvailable.cx = pControl->GetMaxWidth();
-
-				CSize szTile = pLineControl->EstimateSize(szAvailable);
-				if( szTile.cx < pControl->GetMinWidth() ) szTile.cx = pControl->GetMinWidth();
-				if( pControl->GetMaxWidth() >= 0 && szTile.cx > pControl->GetMaxWidth() ) szTile.cx = pControl->GetMaxWidth();
-				if( szTile.cy < pControl->GetMinHeight() ) szTile.cy = pControl->GetMinHeight();
-				if( szTile.cy > pControl->GetMaxHeight() ) szTile.cy = pControl->GetMaxHeight();
-
-				cyHeight = MAX(cyHeight, szTile.cy + rcMargin.top + rcMargin.bottom);
-				if( (++iIndex % m_nColumns) == 0) break;
+				int columnWidth = cxWidth + (column < deviation ? 1 : 0);
+				int height = MeasureTileHeight(child, columnWidth, m_iChildMargin);
+				cyHeight = max(cyHeight, height);
+				++column;
 			}
 		}
 
@@ -76,7 +75,8 @@ CSize TileLayout::ArrangeChild(const std::vector<Control*>& items, UiRect rc)
 			
 		// Set position
 		newRcTile.top = ptTile.y + rcMargin.top;
-		newRcTile.bottom = ptTile.y + cyHeight;
+		newRcTile.bottom = ptTile.y + cyHeight - rcMargin.bottom;
+		cyNeeded = ptTile.y + cyHeight - rc.top;
 
 		CSize szAvailable(newRcTile.right - newRcTile.left, newRcTile.bottom - newRcTile.top);
 		CSize szTile = pControl->EstimateSize(szAvailable);
@@ -99,7 +99,6 @@ CSize TileLayout::ArrangeChild(const std::vector<Control*>& items, UiRect rc)
 		else {
 			ptTile.x += rcTile.GetWidth();
 		}
-		cyNeeded = newRcTile.bottom - rc.top;
 	}
 
 	CSize size(rc.right - rc.left, cyNeeded);
@@ -109,31 +108,29 @@ CSize TileLayout::ArrangeChild(const std::vector<Control*>& items, UiRect rc)
 CSize TileLayout::AjustSizeByChild(const std::vector<Control*>& items, CSize szAvailable)
 {
 	CSize size = m_pOwner->Control::EstimateSize(szAvailable);
-	size.cy = 0;
+	size.cy = m_rcPadding.top + m_rcPadding.bottom;
 
-	if( m_szItem.cx > 0 ) m_nColumns = m_pOwner->GetFixedWidth() / m_szItem.cx;
-	if( m_nColumns == 0 ) m_nColumns = 1;
-	int visibleCount = (int)items.size();
-	for (auto it = items.begin(); it != items.end(); it++) {
-		if (!(*it)->IsVisible()) {
-			visibleCount--;
+	int width = szAvailable.cx;
+	if (m_pOwner->GetFixedWidth() >= 0)
+		width = m_pOwner->GetFixedWidth() - m_rcPadding.left - m_rcPadding.right;
+	width = max(0, width);
+	if (m_szItem.cx > 0) m_nColumns = max(1, width / m_szItem.cx);
+	int columnWidth = width / m_nColumns;
+	int deviation = width % m_nColumns;
+	int rowHeight = 0;
+	int count = 0;
+	for (Control* child : items) {
+		if (!child->IsVisible() || child->IsFloat()) continue;
+		int column = count % m_nColumns;
+		if (column == 0 && count > 0) {
+			size.cy += rowHeight + m_iChildMargin;
+			rowHeight = 0;
 		}
+		int height = MeasureTileHeight(child, columnWidth + (column < deviation ? 1 : 0), m_iChildMargin);
+		rowHeight = max(rowHeight, height);
+		++count;
 	}
-	int rows = visibleCount / m_nColumns;
-	if (visibleCount % m_nColumns != 0) {
-		rows += 1;
-	}
-	if (visibleCount > 0) {
-		int childMarginTotal;
-		if (visibleCount % m_nColumns == 0) {
-			childMarginTotal = (visibleCount / m_nColumns - 1) * m_iChildMargin;
-		}
-		else {
-			childMarginTotal = (visibleCount / m_nColumns) * m_iChildMargin;
-		}
-		Control* pControl = static_cast<Control*>(items[0]);
-		size.cy += pControl->GetFixedHeight() * rows + m_rcPadding.top + m_rcPadding.bottom + childMarginTotal;
-	}
+	size.cy += rowHeight;
 
 	return size;
 }

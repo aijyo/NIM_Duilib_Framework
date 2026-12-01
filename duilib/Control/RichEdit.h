@@ -935,6 +935,10 @@ public:
 	 */
 	void AttachGetNaturalSize(const FunGetNaturalSize& callback) { m_cbGetNaturalSize = callback; };
 protected:
+	bool HandleNumberPaste(const EventArgs& event, bool intOnly, bool allowNegative);
+	static std::wstring FilterNumberText(const std::wstring& input, bool intOnly, bool allowNegative,
+		const std::wstring& remaining, size_t insertAt);
+
     CTxtWinHost* m_pTwh;
     bool m_bVScrollBarFixing;
     bool m_bWantTab;

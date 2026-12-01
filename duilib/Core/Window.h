@@ -844,6 +844,8 @@ public:
 	virtual void OnInitLayout();
 
 private:
+	friend class PlaceHolder;
+	void UpdateControlName(Control* pControl, const std::wstring& oldName, const std::wstring& newName);
 	static Control* CALLBACK __FindControlFromNameHash(Control* pThis, LPVOID pData);
 	static Control* CALLBACK __FindControlFromCount(Control* pThis, LPVOID pData);
 	static Control* CALLBACK __FindControlFromPoint(Control* pThis, LPVOID pData);

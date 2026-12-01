@@ -56,8 +56,6 @@ namespace ui
 		bool m_bIntOnly; //仅支持整数 默认否
 		bool m_bAllowNegative; //允许负数 默认否
 
-	private:
-		std::wstring _ToNumberStr(std::wstring str);
 	};
 	
 

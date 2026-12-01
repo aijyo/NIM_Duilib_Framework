@@ -35,6 +35,8 @@ git clone https://github.com/netease-im/NIM_Duilib_Framework
 
  - [快速上手](docs/GETTING-STARTED.md)
  - [中文文档](docs/SUMMARY.md)
+ - [AI 构建 UI 的项目技能与知识库](.agents/skills/nim-duilib-ui/SKILL.md)
+ - [框架审查与回归验证](docs/FRAMEWORK-REVIEW.md)
 
 ## 目录
 

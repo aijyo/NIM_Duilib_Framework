@@ -338,6 +338,11 @@ protected:
 	bool m_bUseCache;
 	bool m_bCacheDirty;
 	std::unique_ptr<IRenderContext> m_renderContext;
+
+private:
+	friend class Window;
+	// Set by InitControls after the control enters the window's name index.
+	std::weak_ptr<nbase::WeakFlag> m_nameIndexWindow;
 };
 
 } // namespace ui
