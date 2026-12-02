@@ -126,6 +126,73 @@ void CheckScrolledSlider(InputWindow* window)
 
 }
 
+void CheckNestedScroll(InputWindow* window)
+{
+    auto outer = new ui::ListBox;
+    auto inner = new ui::ListBox;
+    auto slider = new ui::Slider;
+    auto overlay = new ui::Button;
+    overlay->SetFloat(true);
+    overlay->SetFixedWidth(18);
+    overlay->SetFixedHeight(16);
+    outer->EnableScrollBar(false, true);
+    inner->EnableScrollBar(false, true);
+    inner->SetFixedWidth(300);
+    inner->SetFixedHeight(130);
+    slider->SetFixedWidth(410);
+    slider->SetFixedHeight(120);
+    inner->Add(slider);
+    inner->Add(overlay);
+    outer->Add(inner);
+    window->AttachDialog(outer);
+    outer->SetPos(ui::UiRect(0, 0, 180, 150));
+    outer->SetScrollPosX(60);
+    inner->SetScrollPosX(20);
+    Check(slider->GetScrollOffset().x == 80 && overlay->GetScrollOffset().x == 60,
+          "nested content accumulates both offsets, floating children skip their own container");
+    slider->SetValue(50);
+    const auto thumb = slider->GetThumbRect();
+    const int x = (thumb.left + thumb.right) / 2 - 80, y = (thumb.top + thumb.bottom) / 2;
+    const LPARAM pos = MAKELPARAM(x, y);
+    Check(window->FindControl(ui::CPoint(x, y)) == slider, "nested slider receives the pointer");
+    window->SendMessage(WM_LBUTTONDOWN, MK_LBUTTON, pos);
+    window->SendMessage(WM_LBUTTONUP, 0, pos);
+    Check(slider->GetValue() == 50, "clicking the nested slider thumb preserves its value");
+}
+
+void CheckGroupOpacity(InputWindow* window)
+{
+    auto* group = new ui::Box;
+    auto* inner = new ui::Box;
+    auto* leaf = new ui::Control;
+    group->SetBkColor(L"black");
+    group->SetAlpha(128);
+    leaf->SetBkColor(L"white");
+    inner->SetFixedWidth(12, false);
+    inner->SetFixedHeight(12, false);
+    inner->Add(leaf);
+    group->Add(inner);
+    auto* root = dynamic_cast<ui::Box*>(window->GetRoot());
+    Check(root && root->Add(group), "attach the alpha group to the test window");
+    group->SetPos(ui::UiRect(8, 8, 40, 36));
+
+    ui::RenderContext_GdiPlus canvas;
+    canvas.Resize(48, 48);
+    const ui::UiRect bounds(0, 0, 48, 48);
+    canvas.DrawColor(bounds, 0xff0000ff);
+    group->AlphaPaint(&canvas, ui::UiRect(10, 10, 36, 30));
+    const COLORREF background = ::GetPixel(canvas.GetDC(), 32, 24);
+    const COLORREF content = ::GetPixel(canvas.GetDC(), 14, 14);
+    Check(GetRValue(background) == 0 && GetGValue(background) == 0 &&
+          GetBValue(background) >= 126 && GetBValue(background) <= 128,
+          "half-opacity group background blends over the blue destination");
+    Check(GetRValue(content) >= 127 && GetRValue(content) <= 129 &&
+          GetGValue(content) == GetRValue(content) && GetBValue(content) >= 254,
+          "opaque grandchild and its parent are composited together before alpha blending");
+    Check(::GetPixel(canvas.GetDC(), 9, 9) == RGB(0, 0, 255),
+          "group opacity leaves pixels outside the requested dirty rectangle intact");
+}
+
 void CheckInputWindow()
 {
     Check(SUCCEEDED(::OleInitialize(nullptr)), "initialize text services");
@@ -135,9 +202,40 @@ void CheckInputWindow()
     Check(hwnd != nullptr, "create hidden input window");
     CheckNumericTyping(window);
     CheckScrolledSlider(window);
+    CheckGroupOpacity(window);
+    CheckNestedScroll(window);
     DestroyWindow(hwnd);
     ui::GlobalManager::Shutdown();
     ::OleUninitialize();
+}
+
+void CheckDetachedTree()
+{
+    ui::TreeNode root;
+    auto child = new ui::TreeNode;
+    auto grandchild = new ui::TreeNode;
+    auto childLife = child->GetWeakFlag();
+    auto grandchildLife = grandchild->GetWeakFlag();
+    Check(child->AddChildNode(grandchild) && root.AddChildNode(child), "build detached tree");
+    Check(!grandchild->AddChildNode(&root) && !root.AddChildNode(child), "reject cycles and duplicate parents");
+    Check(root.RemoveChildNode(child) && childLife.expired() && grandchildLife.expired(),
+          "removing a detached subtree releases its descendants");
+    root.SetAutoDestroy(false);
+    child = new ui::TreeNode;
+    Check(root.AddChildNode(child) && root.RemoveChildNode(child) && !child->GetParentNode(),
+          "detaching a caller-owned node preserves it for reuse");
+    delete child;
+    ui::TreeNode retained;
+    grandchild = new ui::TreeNode;
+    retained.AddChildNode(grandchild);
+    {
+        ui::TreeView tree;
+        tree.SetAutoDestroy(false);
+        Check(tree.GetRootNode()->AddChildNode(&retained), "attach a retained subtree");
+    }
+    Check(!retained.GetTreeView() && !retained.GetParentNode() && retained.GetChildNode(0) == grandchild &&
+          !grandchild->GetTreeView() && grandchild->GetParentNode() == &retained,
+          "a caller-owned subtree survives tree destruction and can be attached again");
 }
 
 void CheckPages(bool fade)
@@ -281,6 +379,7 @@ void RunControlChecks()
 {
     CheckNumberFilter();
     CheckInputWindow();
+    CheckDetachedTree();
     CheckPages(false);
     CheckPages(true);
     CheckAnimatedMutation();

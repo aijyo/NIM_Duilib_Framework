@@ -8,132 +8,92 @@ namespace ui
 
 #define ROOT_NODE_DEPTH  -1
 
+enum class TreeCheckState
+{
+	Unchecked = 0,
+	Checked = 1,
+	Indeterminate = 2
+};
+
 class TreeView;
 class UILIB_API TreeNode : public ListContainerElement
 {
+	friend class TreeView;
 public:
 	TreeNode();
+	~TreeNode() override;
 	TreeNode(const TreeNode& r) = delete;
 	TreeNode& operator=(const TreeNode& r) = delete;
 
-	/// 重写父类方法，提供个性化功能，请参考父类声明
 	virtual bool IsVisible() const override;
 	virtual void SetInternVisible(bool bVisible) override;
 	virtual void SetWindow(Window* pManager, Box* pParent, bool bInit = true) override;
+	virtual bool Add(Control* pControl) override;
+	virtual void SetAttribute(const std::wstring& strName, const std::wstring& strValue) override;
+	virtual void HandleMessage(EventArgs& event) override;
+	virtual void PaintStatusImage(IRenderContext* pRender) override;
+	virtual void PaintText(IRenderContext* pRender) override;
 
-	/**
-	 * @brief 子项被点击时触发
-	 * @param[in] param 消息体
-	 * @return 始终返回 true
-	 */
 	virtual bool OnClickItem(EventArgs* param);
 
-	/**
-	 * @brief 设置子项所属的属性列表容器
-	 * @param[in] pTreeView 容器指针
-	 * @return 无
-	 */
 	void SetTreeView(TreeView* pTreeView);
+	TreeView* GetTreeView() const { return m_pTreeView; }
 
-	/**
-	 * @brief 获取父节点指针
-	 * @return 返回父节点指针
-	 */
 	TreeNode* GetParentNode();
-
-	/**
-	 * @brief 设置父节点
-	 * @param[in] pParentTreeNode 父节点指针
-	 * @return 无
-	 */
 	void SetParentNode(TreeNode* pParentTreeNode);
 
-	/**
-	 * @brief 添加子节点
-	 * @param[in] pTreeNode 子节点指针
-	 * @return 成功返回 true，失败返回 false
-	 */
 	bool AddChildNode(TreeNode* pTreeNode);
-
-	/**
-	 * @brief 在指定位置添加子节点
-	 * @param[in] pTreeNode 子节点指针
-	 * @param[in] iIndex 要插入哪个位置之后
-	 * @return 成功返回 true，失败返回 false
-	 */
 	bool AddChildNodeAt(TreeNode* pTreeNode, std::size_t iIndex);
-
-	/**
-	 * @brief 从指定位置移除一个子节点
-	 * @param[in] index 要移除的子节点索引
-	 * @return 成功返回 true，失败返回 false
-	 */
 	bool RemoveChildNodeAt(std::size_t index);
-
-	/**
-	 * @brief 根据子节点指针移除一个子节点
-	 * @param[in] pTreeNode 子节点指针
-	 * @return 成功返回 true，失败返回 false
-	 */
 	bool RemoveChildNode(TreeNode* pTreeNode);
-
-	/**
-	 * @brief 移除所有子节点
-	 * @return 无
-	 */
 	void RemoveAllChildNode();
 
-	/**
-	 * @brief 递归获取所有子节点个数
-	 * @return 返回所有子节点个数
-	 */
 	int GetDescendantNodeCount();
-
-	/**
-	 * @brief 获取下一级子节点个数
-	 * @return 返回子节点个数
-	 */
 	std::size_t GetChildNodeCount();
-
-	/**
-	 * @brief 获取一个子节点指针
-	 * @param[in] iIndex 要获取的子节点索引
-	 * @return 返回子节点指针
-	 */
 	TreeNode* GetChildNode(std::size_t iIndex);
-
-	/**
-	 * @brief 根据子节点指针获取子节点位置索引
-	 * @param[in] pTreeNode 子节点指针
-	 * @return 返回位置索引
-	 */
 	int	GetChildNodeIndex(TreeNode* pTreeNode);
 
-	/**
-	 * @brief 判断是否展开状态
-	 * @return 返回 true 为展开状态，否则为 false
-	 */
-	bool IsExpand() const; 
-
-	/**
-	 * @brief 设置是否展开显示子节点
-	 * @param[in] bExpand 为 true 时展开，为 false 是不展开
-	 * @return 无
-	 */
+	bool IsExpand() const;
 	void SetExpand(bool bExpand);
 
-	/**
-	 * @brief 获取子项层级
-	 * @return 返回当前层级
-	 */
 	int GetDepth();
 
+	// Tri-state check support
+	TreeCheckState GetCheckState() const { return m_checkState; }
+	void SetCheckState(TreeCheckState state, bool bNotify = true);
+	bool IsChecked() const { return m_checkState == TreeCheckState::Checked; }
+	bool IsIndeterminate() const { return m_checkState == TreeCheckState::Indeterminate; }
+	void SetChecked(bool bChecked, bool bNotify = true);
+	void ToggleCheck(bool bNotify = true);
+
+	bool IsCheckable() const;
+	void SetCheckable(bool bCheckable);
+
+	UiRect GetExpandRect() const;
+	UiRect GetCheckBoxRect() const;
+
+	void AttachCheckChange(const EventCallback& callback) { OnEvent[kEventValueChange] += callback; }
+
 private:
-	/**
-	 * @brief 删除自身
-	 * @return 成功返回 true，失败返回 false
-	 */
+	enum HitPart
+	{
+		kHitNone = 0,
+		kHitExpand = 1,
+		kHitCheckBox = 2
+	};
+
 	bool RemoveSelf();
+	int AttachSubtreeToTreeView(TreeView* pTreeView, int depth, int insertIndex);
+	void UpdateNodeLayoutPadding();
+	int GetContentLeftOffset() const;
+	void SetCheckStateInternal(TreeCheckState state);
+	void PropagateCheckStateDown(TreeCheckState state);
+	void SyncInitialCheckSubtree();
+	bool HasExplicitCheckInSubtree() const;
+	void UpdateCheckStateFromChildren();
+	void UpdateAncestorsCheckState();
+	void NotifyCheckChanged();
+	bool ShouldShowExpandIcon() const;
 
 private:
 	int m_iDepth;
@@ -141,37 +101,62 @@ private:
 	TreeView *m_pTreeView;
 	TreeNode *m_pParentTreeNode;
 	std::vector<TreeNode*> m_aTreeNodes;
+
+	TreeCheckState m_checkState;
+	int m_checkableOverride; // -1 inherit from TreeView, 0 false, 1 true
+	bool m_bExplicitCheckState;
+	bool m_bHasCustomClass;
+	bool m_bClickBound;
+	bool m_bCheckBoxHot;
+	bool m_bExpandHot;
+	HitPart m_pressedPart;
+	int m_iBaseLeftPadding;
+	bool m_bHasBasePadding;
 };
 
 class UILIB_API TreeView : public ListBox
 {
+	friend class TreeNode;
 public:
 	TreeView(void);
+	~TreeView() override;
+	void ClearImageCache() override;
 
-	/// 重写父类方法，提供个性化功能，请参考父类声明
 	virtual void SetAttribute(const std::wstring& strName, const std::wstring& strValue) override;
+	virtual void HandleMessage(EventArgs& event) override;
 
-	/**
-	 * @brief 获取根节点
-	 * @return 返回根节点指针
-	 */
 	TreeNode* GetRootNode()	{ return m_rootNode.get(); }
 
-	/**
-	 * @brief 获取子节点缩进值
-	 * @return 返回子节点缩进值
-	 */
-	int GetIndent() { return m_iIndent;	}
+	int GetIndent() const { return m_iIndent; }
+	void SetIndent(int indent);
 
-	/**
-	 * @brief 设置子节点缩进值
-	 * @param[in] indent 要设置的缩进值
-	 * @return 无
-	 */
-	void SetIndent(int indent) { m_iIndent = indent; }
+	// Checkable & cascade options
+	bool IsCheckable() const { return m_bCheckable; }
+	void SetCheckable(bool bCheckable);
+
+	bool IsCascadeCheck() const { return m_bCascadeCheck; }
+	void SetCascadeCheck(bool bCascade);
+
+	bool IsShowExpandIcon() const { return m_bShowExpandIcon || m_bCheckable; }
+	void SetShowExpandIcon(bool bShow);
+
+	bool IsExpandOnClick() const;
+	void SetExpandOnClick(bool bExpandOnClick);
+
+	std::vector<TreeNode*> GetCheckedNodes(bool leavesOnly = false) const;
+	void SetAllChecked(bool bChecked, bool bNotify = true);
+	void ExpandAll(bool bExpand = true);
+
+	void AttachCheckChange(const EventCallback& callback) { OnEvent[kEventValueChange] += callback; }
+
+	// Style accessors (all configurable via XML)
+	int GetCheckBoxSize() const { return m_iCheckBoxSize; }
+	int GetCheckBoxGap() const { return m_iCheckBoxGap; }
+	int GetCheckBoxRadius() const { return m_iCheckBoxRadius; }
+	int GetExpandIconSize() const { return m_iExpandIconSize; }
+	const std::wstring& GetNodeClass() const { return m_sNodeClass; }
 
 private:
-	//以下函数故意私有化，表明禁止使用；应该使用TreeNode中的相关函数
 	bool Add(Control* pControl) override;
 	bool AddAt(Control* pControl, std::size_t iIndex) override;
 	bool Remove(Control* pControl) override;
@@ -180,9 +165,41 @@ private:
 
 	virtual void SetWindow(Window* pManager, Box* pParent, bool bInit = true) override;
 
+	void RefreshAllNodeLayout();
+	DWORD ResolveColor(const std::wstring& value, DWORD fallback) const;
+	void CollectCheckedNodes(TreeNode* node, bool leavesOnly, std::vector<TreeNode*>& out) const;
+	void ExpandSubtree(TreeNode* node, bool bExpand);
+
 private:
 	int m_iIndent;
+	bool m_bIndentSet;
 	std::unique_ptr<TreeNode> m_rootNode;
+
+	bool m_bCheckable;
+	bool m_bCascadeCheck;
+	bool m_bShowExpandIcon;
+	int m_expandOnClickOverride; // -1 auto, 0 false, 1 true
+
+	int m_iCheckBoxSize;
+	int m_iCheckBoxGap;
+	int m_iCheckBoxRadius;
+	int m_iExpandIconSize;
+
+	std::wstring m_sNodeClass;
+	std::wstring m_sCheckBoxBorderColor;
+	std::wstring m_sCheckBoxBkColor;
+	std::wstring m_sCheckBoxCheckedColor;
+	std::wstring m_sCheckBoxIndeterminateColor;
+	std::wstring m_sCheckBoxMarkColor;
+	std::wstring m_sCheckBoxHotBorderColor;
+	std::wstring m_sCheckBoxDisabledColor;
+	std::wstring m_sExpandIconColor;
+
+	Image m_uncheckedImage;
+	Image m_checkedImage;
+	Image m_indeterminateImage;
+	Image m_expandCollapsedImage;
+	Image m_expandExpandedImage;
 };
 
 }

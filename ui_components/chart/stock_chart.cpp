@@ -1,0 +1,522 @@
+#include "stdafx.h"
+#include "stock_chart_impl.h"
+#include "stock_chart_profile.h"
+#include <algorithm>
+#include <cmath>
+
+namespace ui {
+namespace {
+bool Inside(const UiRect& r, CPoint pt) {
+    return ::PtInRect(&r, pt) != FALSE;
+}
+} // namespace
+
+StockChart::StockChart() : impl_(new Impl) {
+    SetReceivePointerMsg(true);
+}
+StockChart::~StockChart() {}
+
+int StockChart::Impl::Dip(int logical) {
+    return DpiManager::GetInstance()->ScaleInt(logical);
+}
+double StockChart::Impl::Clamp(double x, double low, double high) {
+    return (std::max)(low, (std::min)(high, x));
+}
+float StockChart::Impl::Map(double value, StockRange range, const UiRect& rect) {
+    return range.end > range.begin
+               ? float(rect.left + (value - range.begin) / (range.end - range.begin) * rect.GetWidth())
+               : float(rect.left);
+}
+int64_t StockChart::Impl::Time(size_t index) const {
+    return data.IsMinute() ? data.Minute(index).time : data.Bar(index).time;
+}
+std::wstring StockChart::Impl::FormatTime(int64_t time, bool withDate) const {
+    const int offset = utcOffset * 60;
+    if ((offset > 0 && time > (std::numeric_limits<int64_t>::max)() - offset) ||
+        (offset < 0 && time < (std::numeric_limits<int64_t>::min)() - offset))
+        return std::to_wstring(time);
+    const int64_t t = time + offset, epoch = 11644473600LL, ticks = 10000000;
+    if (t < -epoch || t > (std::numeric_limits<int64_t>::max)() / ticks - epoch)
+        return std::to_wstring(time);
+    ULARGE_INTEGER count;
+    count.QuadPart = static_cast<ULONGLONG>(t + epoch) * ticks;
+    FILETIME file = {count.LowPart, count.HighPart};
+    SYSTEMTIME st = {};
+    wchar_t buf[40] = {};
+    if (!::FileTimeToSystemTime(&file, &st))
+        return std::to_wstring(time);
+    if (data.IsMinute() && withDate)
+        swprintf_s(buf, L"%04u-%02u-%02u %02u:%02u", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute);
+    else if (data.IsMinute())
+        swprintf_s(buf, L"%02u:%02u", st.wHour, st.wMinute);
+    else if (period == StockBarPeriod::Year)
+        swprintf_s(buf, L"%04u", st.wYear);
+    else if (period == StockBarPeriod::Month)
+        swprintf_s(buf, L"%04u-%02u", st.wYear, st.wMonth);
+    else
+        swprintf_s(buf, L"%04u-%02u-%02u", st.wYear, st.wMonth, st.wDay);
+    return buf;
+}
+void StockChart::Impl::ResetSurface() {
+    fullSurface = fullPlot = plotDirty = navDirty = true;
+    firstDirty = navFirstDirty = StockChartData::npos;
+}
+void StockChart::Impl::DirtyView() {
+    plotDirty = fullPlot = true;
+    firstDirty = StockChartData::npos;
+}
+bool StockChart::Impl::View(StockRange range) {
+    const StockRange domain = data.Domain();
+    if (!std::isfinite(range.begin) || !std::isfinite(range.end) || range.end <= range.begin ||
+        domain.end <= domain.begin)
+        return false;
+    const double total = domain.end - domain.begin;
+    const double span = Clamp(range.end - range.begin, (std::min)(1.0, total), total);
+    const double first = Clamp(range.begin, domain.begin, domain.end - span);
+    if (view.begin == first && view.end == first + span)
+        return false;
+    view = StockRange{first, first + span};
+    DirtyView();
+    return true;
+}
+
+const StockChartData& StockChart::GetData() const {
+    return impl_->data;
+}
+StockRange StockChart::GetViewport() const {
+    return impl_->view;
+}
+void StockChart::ResetSeries() {
+    Impl& s = *impl_;
+    s.view = s.data.Domain();
+    if (!s.data.IsMinute() && s.data.Size() > 120)
+        s.view.begin = s.view.end - 120;
+    s.ResetSurface();
+    s.hover = false;
+    s.drag = Impl::None;
+    SetMouseFocused(false);
+    Invalidate();
+}
+bool StockChart::SetBars(std::vector<StockBar> bars) {
+    if (!impl_->data.SetBars(std::move(bars)))
+        return false;
+    ResetSeries();
+    return true;
+}
+bool StockChart::SetIntradayPoints(std::vector<StockMinute> points) {
+    if (!impl_->data.SetMinutes(std::move(points)))
+        return false;
+    ResetSeries();
+    return true;
+}
+bool StockChart::SetSessions(std::vector<StockSession> sessions) {
+    if (!impl_->data.SetSessions(std::move(sessions)))
+        return false;
+    ResetSeries();
+    return true;
+}
+void StockChart::AfterUpsert(StockRange oldDomain, int64_t time) {
+    Impl& s = *impl_;
+    const StockRange domain = s.data.Domain();
+    if (oldDomain.end <= oldDomain.begin || s.view.end <= s.view.begin) {
+        ResetSeries();
+        return;
+    }
+    const StockRange changed = s.data.TimeRange(time, time);
+    const size_t first = s.data.LowerBoundPosition(changed.begin);
+    s.navDirty = true;
+    s.navFirstDirty = (std::min)(s.navFirstDirty, first);
+    // A full-history view grows; a zoomed view attached to the end keeps its span.
+    if (domain.end != oldDomain.end) {
+        const double added = domain.end - oldDomain.end;
+        if (s.view.begin == oldDomain.begin && s.view.end == oldDomain.end) {
+            s.View(domain);
+        } else if (changed.begin <= s.view.begin ||
+                   (first + 1 == s.data.Size() && s.view.end == oldDomain.end)) {
+            // A historical insertion before the first visible bar preserves its time and subpixel offset.
+            s.View(StockRange{s.view.begin + added, s.view.end + added});
+        } else if (changed.begin < s.view.end) {
+            s.View(StockRange{s.view.begin, s.view.end + added});
+        }
+    }
+    if (changed.end > changed.begin && changed.begin < s.view.end) {
+        // An insertion before the window can move index-based bars, including the first displayed bar.
+        s.firstDirty = (std::min)(s.firstDirty, first);
+        s.plotDirty = true;
+    }
+    UiRect local;
+    bool transformed = false;
+    for (Control* p = this; p; p = p->GetParent()) {
+        const CPoint offset = p->GetRenderOffset();
+        transformed = transformed || offset.x != 0 || offset.y != 0;
+        // A translucent ancestor caches its subtree as one composition.
+        if (p == this || p->IsAlpha())
+            p->SetCacheDirty(true);
+    }
+    Window* window = GetWindow();
+    if (!window || !IsVisible())
+        return;
+    if (transformed) {
+        UiRect client;
+        ::GetClientRect(window->GetHWND(), &client);
+        window->Invalidate(client);
+    } else if (s.TailDamage(first, local)) {
+        const UiRect client = GetPosWithScrollOffset();
+        local.Offset(client.left, client.top);
+        window->Invalidate(local);
+        s.incrementalPaintRequested = true;
+    } else {
+        Invalidate();
+        s.incrementalPaintRequested = false;
+    }
+}
+bool StockChart::UpsertBar(const StockBar& bar) {
+    StockRange old = impl_->data.Domain();
+    if (!impl_->data.UpsertBar(bar))
+        return false;
+    AfterUpsert(old, bar.time);
+    return true;
+}
+bool StockChart::UpsertMinute(const StockMinute& point) {
+    StockRange old = impl_->data.Domain();
+    if (!impl_->data.UpsertMinute(point))
+        return false;
+    AfterUpsert(old, point.time);
+    return true;
+}
+
+void StockChart::SetViewport(StockRange range) {
+    if (impl_->View(range))
+        Invalidate();
+}
+void StockChart::SetVisibleRange(size_t first, size_t end) {
+    const size_t count = impl_->data.Size();
+    if (first >= count || first >= end)
+        return;
+    end = (std::min)(end, count);
+    SetViewport(impl_->data.TimeRange(impl_->Time(first), impl_->Time(end - 1)));
+}
+std::pair<size_t, size_t> StockChart::GetVisibleRange() const {
+    return std::make_pair(impl_->data.LowerBoundPosition(impl_->view.begin),
+                          impl_->data.LowerBoundPosition(impl_->view.end));
+}
+bool StockChart::SetTimeRange(int64_t first, int64_t last) {
+    const StockRange range = impl_->data.TimeRange(first, last);
+    if (range.end <= range.begin)
+        return false;
+    SetViewport(range);
+    return true;
+}
+void StockChart::PanBy(int64_t bars) {
+    Impl& s = *impl_;
+    if (!s.data.Size() || !bars)
+        return;
+    const size_t origin = (std::min)(s.data.LowerBoundPosition(s.view.begin), s.data.Size() - 1);
+    const size_t next = static_cast<size_t>(
+        Impl::Clamp(static_cast<double>(origin) + bars, 0, static_cast<double>(s.data.Size() - 1)));
+    const double shift = s.data.Position(next) - s.data.Position(origin);
+    SetViewport(StockRange{s.view.begin + shift, s.view.end + shift});
+}
+void StockChart::ZoomAt(double factor, double anchor) {
+    Impl& s = *impl_;
+    if (!(factor > 0) || !std::isfinite(factor) || !std::isfinite(anchor))
+        return;
+    anchor = Impl::Clamp(anchor, 0, 1);
+    const StockRange d = s.data.Domain();
+    if (d.end <= d.begin)
+        return;
+    const double span = s.view.end - s.view.begin;
+    const double next = Impl::Clamp(span / factor, (std::min)(1.0, d.end - d.begin), d.end - d.begin);
+    const double begin = s.view.begin + anchor * (span - next);
+    SetViewport(StockRange{begin, begin + next});
+}
+void StockChart::SetRenderer(ChartBackend backend) {
+    if (impl_->requested == backend)
+        return;
+    impl_->requested = backend;
+    impl_->ResetSurface();
+    Invalidate();
+}
+ChartBackend StockChart::GetActualRenderer() const {
+    return impl_->renderer.ActualBackend();
+}
+ChartRenderTarget StockChart::GetActualRenderTarget() const {
+    return impl_->renderer.ActualTarget();
+}
+const std::wstring& StockChart::GetRendererAdapterName() const {
+    return impl_->renderer.AdapterName();
+}
+HRESULT StockChart::GetHardwareResult() const {
+    return impl_->renderer.HardwareResult();
+}
+HRESULT StockChart::GetFallbackReason() const {
+    return impl_->renderer.FallbackReason();
+}
+const StockChartDiagnostics& StockChart::GetDiagnostics() const {
+    return impl_->diagnostics;
+}
+const StockChartStyle& StockChart::GetStyle() const {
+    if (impl_->skinColors.Refresh()) impl_->ResetSurface();
+    return impl_->style;
+}
+void StockChart::SetStyle(const StockChartStyle& style) {
+    impl_->skinColors.Clear();
+    impl_->style = style;
+    impl_->ResetSurface();
+    Invalidate();
+}
+void StockChart::SetDisplayUtcOffsetMinutes(int minutes) {
+    impl_->utcOffset = static_cast<int>(Impl::Clamp(minutes, -24 * 60, 24 * 60));
+    Invalidate();
+}
+void StockChart::SetBarPeriod(StockBarPeriod period) {
+    impl_->period = period;
+    Invalidate();
+}
+void StockChart::SetPreviousClose(double price) {
+    impl_->previousClose = std::isfinite(price) && price > 0 ? price : 0;
+    impl_->DirtyView();
+    Invalidate();
+}
+void StockChart::SetMovingAverages(std::vector<StockMaStyle> lines) {
+    impl_->averages.clear();
+    for (const StockMaStyle& s : lines) {
+        if (!s.period)
+            continue;
+        impl_->averages.emplace_back();
+        impl_->averages.back().style = s;
+    }
+    impl_->DirtyView();
+    Invalidate();
+}
+void StockChart::SetEventMarkers(std::vector<StockChartEvent> markers) {
+    std::stable_sort(markers.begin(), markers.end(),
+                     [](const StockChartEvent& a, const StockChartEvent& b) { return a.time < b.time; });
+    impl_->events.swap(markers);
+    impl_->DirtyView();
+    Invalidate();
+}
+void StockChart::SetAttribute(const std::wstring& name, const std::wstring& value) {
+    if (name == L"renderer") {
+        ChartBackend backend = ChartBackend::Auto;
+        if (value == L"cpu") backend = ChartBackend::Cpu;
+        else if (value == L"d2d" || value == L"direct2d") backend = ChartBackend::Direct2D;
+        else if (value == L"d2d-gpu") backend = ChartBackend::Direct2DHardware;
+        SetRenderer(backend);
+        return;
+    }
+    if (name == L"font") {
+        impl_->font = value;
+        Invalidate();
+        return;
+    }
+    if (name == L"utcoffsetminutes") {
+        SetDisplayUtcOffsetMinutes(_wtoi(value.c_str()));
+        return;
+    }
+    if (name == L"previousclose") {
+        SetPreviousClose(_wtof(value.c_str()));
+        return;
+    }
+    if (name == L"period") {
+        SetBarPeriod(value == L"year"    ? StockBarPeriod::Year
+                     : value == L"month" ? StockBarPeriod::Month
+                     : value == L"week"  ? StockBarPeriod::Week
+                                         : StockBarPeriod::Day);
+        return;
+    }
+    StockChartStyle& s = impl_->style;
+    if (name == L"gradient")
+        s.gradient = value == L"true";
+    else if (name == L"dots")
+        s.dots = value == L"true";
+    else if (name == L"connectprices")
+        s.connectPrices = value == L"true";
+    else if (name == L"showaverage")
+        s.showAverage = value == L"true";
+    else if (name == L"chartcolor")
+        impl_->skinColors.Set(s.background, value);
+    else if (name == L"gridcolor")
+        impl_->skinColors.Set(s.grid, value);
+    else if (name == L"textcolor")
+        impl_->skinColors.Set(s.text, value);
+    else if (name == L"risecolor")
+        impl_->skinColors.Set(s.rise, value);
+    else if (name == L"fallcolor")
+        impl_->skinColors.Set(s.fall, value);
+    else if (name == L"linecolor")
+        impl_->skinColors.Set(s.line, value);
+    else if (name == L"averagecolor")
+        impl_->skinColors.Set(s.average, value);
+    else if (name == L"areatopcolor")
+        impl_->skinColors.Set(s.areaTop, value);
+    else if (name == L"areabottomcolor")
+        impl_->skinColors.Set(s.areaBottom, value);
+    else if (name == L"markercolor")
+        impl_->skinColors.Set(s.marker, value);
+    else if (name == L"navigatorcolor")
+        impl_->skinColors.Set(s.navigator, value);
+    else if (name == L"selectioncolor")
+        impl_->skinColors.Set(s.selection, value);
+    else if (name == L"crosshaircolor")
+        impl_->skinColors.Set(s.crosshair, value);
+    else {
+        Control::SetAttribute(name, value);
+        return;
+    }
+    impl_->ResetSurface();
+    Invalidate();
+}
+
+UiRect StockChart::GetPlotRect() const {
+    UiRect r = GetPosWithScrollOffset();
+    UiRect plot = Impl::Measure(r.GetWidth(), r.GetHeight(), DpiManager::GetInstance()->GetScale()).price;
+    plot.Offset(r.left, r.top);
+    return plot;
+}
+UiRect StockChart::GetNavigatorRect() const {
+    UiRect r = GetPosWithScrollOffset();
+    UiRect nav = Impl::Measure(r.GetWidth(), r.GetHeight(), DpiManager::GetInstance()->GetScale()).nav;
+    nav.Offset(r.left, r.top);
+    return nav;
+}
+void StockChart::HandleMessage(EventArgs& event) {
+    Impl& s = *impl_;
+    const bool down = event.Type == kEventMouseButtonDown || event.Type == kEventPointDown;
+    const bool up = event.Type == kEventMouseButtonUp || event.Type == kEventPointUp;
+    const bool move = event.Type == kEventMouseMove || event.Type == kEventPointMove;
+    if (up || event.Type == kEventInternalKillFocus || !IsEnabled()) {
+        const bool handled = up && s.drag != Impl::None;
+        s.drag = Impl::None;
+        SetMouseFocused(false);
+        if (handled)
+            return;
+    }
+    if (event.Type == kEventMouseLeave) {
+        if (s.hover) {
+            s.hover = false;
+            Invalidate();
+        }
+    }
+    if (!IsEnabled() || !IsMouseEnabled() || !s.data.Size()) {
+        Control::HandleMessage(event);
+        return;
+    }
+    if (event.Type == kEventKeyDown && IsKeyboardEnabled()) {
+        switch (event.wParam) {
+        case VK_LEFT:
+            PanBy(-1);
+            return;
+        case VK_RIGHT:
+            PanBy(1);
+            return;
+        case VK_ADD:
+        case VK_UP:
+            ZoomAt(1.25, 0.5);
+            return;
+        case VK_SUBTRACT:
+        case VK_DOWN:
+            ZoomAt(0.8, 0.5);
+            return;
+        case VK_HOME:
+            SetViewport(s.data.Domain());
+            return;
+        }
+    }
+    const UiRect origin = GetPosWithScrollOffset();
+    CPoint pt = event.ptMouse;
+    if (event.Type == kEventMouseScrollWheel && !pt.x && !pt.y && GetWindow())
+        pt = GetWindow()->GetLastMousePos();
+    pt.Offset(-origin.left, -origin.top);
+    const Impl::Layout l =
+        Impl::Measure(origin.GetWidth(), origin.GetHeight(), DpiManager::GetInstance()->GetScale());
+    const bool inPlot = Inside(l.price, pt) || Inside(l.volume, pt);
+    if (event.Type == kEventMouseScrollWheel && inPlot && l.price.GetWidth() > 0) {
+        const double anchor = double(pt.x - l.price.left) / l.price.GetWidth();
+        ZoomAt(std::pow(1.25, static_cast<int>(event.wParam) / double(WHEEL_DELTA)), anchor);
+        return;
+    }
+    const StockRange domain = s.data.Domain();
+    if (down) {
+        if (Inside(l.nav, pt)) {
+            const float a = Impl::Map(s.view.begin, domain, l.nav), b = Impl::Map(s.view.end, domain, l.nav);
+            const float leftDist = std::fabs(pt.x - a), rightDist = std::fabs(pt.x - b);
+            const float margin = float(Impl::Dip(7));
+            const float inner = (std::min)(margin, (b - a) / 3);
+            if (leftDist <= margin && pt.x <= a + inner && leftDist <= rightDist)
+                s.drag = Impl::LeftHandle;
+            else if (rightDist <= margin && pt.x >= b - inner)
+                s.drag = Impl::RightHandle;
+            else if (pt.x >= a && pt.x <= b)
+                s.drag = Impl::Navigator;
+            else {
+                const double center =
+                    domain.begin + double(pt.x - l.nav.left) / l.nav.GetWidth() * (domain.end - domain.begin);
+                const double half = (s.view.end - s.view.begin) / 2;
+                SetViewport(StockRange{center - half, center + half});
+                s.drag = Impl::Navigator;
+            }
+        } else if (inPlot)
+            s.drag = Impl::Plot;
+        if (s.drag != Impl::None) {
+            s.dragX = pt.x;
+            s.dragStart = s.view;
+            s.hover = false;
+            SetMouseFocused(true);
+            Invalidate();
+            return;
+        }
+    }
+    if (move && s.drag != Impl::None) {
+        // Window translates WM_MOUSELEAVE into a synthetic mouse move at (-1,-1).
+        // A captured drag continues at the next actual pointer coordinate.
+        if (event.Type == kEventMouseMove && event.lParam == -1 && !event.wParam)
+            return;
+        const int width = s.drag == Impl::Plot ? l.price.GetWidth() : l.nav.GetWidth();
+        if (width < 1)
+            return;
+        StockRange r = s.dragStart;
+        const double delta = double(pt.x - s.dragX) / width *
+                             (s.drag == Impl::Plot ? r.begin - r.end : domain.end - domain.begin);
+        if (s.drag == Impl::LeftHandle)
+            r.begin = Impl::Clamp(r.begin + delta, domain.begin, r.end - 1);
+        else if (s.drag == Impl::RightHandle)
+            r.end = Impl::Clamp(r.end + delta, r.begin + 1, domain.end);
+        else {
+            r.begin += delta;
+            r.end += delta;
+        }
+        SetViewport(r);
+        return;
+    }
+    if (move) {
+        const bool changed = (s.hover != inPlot) || (inPlot && (pt.x != s.pointer.x || pt.y != s.pointer.y));
+        s.pointer = pt;
+        s.hover = inPlot;
+        if (changed)
+            Invalidate();
+        if (inPlot)
+            return;
+    }
+    Control::HandleMessage(event);
+}
+
+void StockChart::PaintStatusImage(IRenderContext* target) {
+    stock_profile::Scope profile(stock_profile::Stage::Paint);
+    Control::PaintStatusImage(target);
+    Impl& s = *impl_;
+    if (s.skinColors.Refresh()) s.ResetSurface();
+    const UiRect dest = GetPos();
+    if (!target || dest.IsRectEmpty() || !s.UpdateSurface(dest))
+        return;
+    UiRect dirty = m_rcPaint;
+    dirty.Offset(-dest.left, -dest.top);
+    s.renderer.Blit(target, dest, dirty);
+    s.DrawOverlay(target, dest);
+    ++s.diagnostics.paintedFrames;
+    if (s.requestFullAfterPaint) {
+        s.requestFullAfterPaint = false;
+        Invalidate();
+    }
+}
+} // namespace ui

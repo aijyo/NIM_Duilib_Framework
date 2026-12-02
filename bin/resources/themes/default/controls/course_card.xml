@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window>
+  <VBox padding="15,9,15,8" bkcolor="white" bordercolor="workspace_line" bordersize="1" borderround="7,7">
+    <HBox height="28" childmargin="8">
+      <FontIcon name="course_icon" width="28" height="28" bkcolor="workspace_tint" normaltextcolor="workspace_accent" borderround="5,5"/>
+      <Label name="subject" font="system_12" normaltextcolor="workspace_muted" valign="center"/>
+    </HBox>
+    <Label name="title" width="stretch" height="28" margin="0,7,0,0" font="system_bold_16" normaltextcolor="workspace_ink"/>
+    <Label name="duration" font="system_12" normaltextcolor="workspace_muted"/>
+  </VBox>
+</Window>

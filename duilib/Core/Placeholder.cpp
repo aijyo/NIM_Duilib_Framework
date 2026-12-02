@@ -350,7 +350,7 @@ void PlaceHolder::ArrangeAncestor()
 		{
 			parent->ArrangeSelf();
 		}
-		else	//ËµÃ÷root¾ßÓÐAutoAdjustSizeÊôÐÔ
+		else	//è¯´æ˜Žrootå…·æœ‰AutoAdjustSizeå±žæ€§
 		{
 			m_pWindow->GetRoot()->ArrangeSelf();
 		}
@@ -403,23 +403,19 @@ UiRect PlaceHolder::GetPosWithScrollOffset() const
 CPoint PlaceHolder::GetScrollOffset() const
 {
 	CPoint scrollPos;
-	Control* parent = GetParent();
-	ScrollableBox* lbParent = dynamic_cast<ScrollableBox*>(parent);
-	if (lbParent && lbParent->IsVScrollBarValid() && IsFloat()) {
-		return scrollPos;
+	const PlaceHolder* child = this;
+	for (Control* parent = GetParent(); parent; parent = parent->GetParent()) {
+		if (!child->IsFloat()) {
+			if (auto* box = dynamic_cast<ScrollableBox*>(parent)) {
+				// Scrollbars are painted outside the scrolling content.
+				if (child != box->GetVerticalScrollBar() && child != box->GetHorizontalScrollBar()) {
+					CSize pos = box->GetScrollPos();
+					scrollPos.Offset(pos.cx, pos.cy);
+				}
+			}
+		}
+		child = parent;
 	}
-    while (parent && (!dynamic_cast<ScrollableBox*>(parent) || (!dynamic_cast<ScrollableBox*>(parent)->IsVScrollBarValid() && !dynamic_cast<ScrollableBox*>(parent)->IsHScrollBarValid())))
-	{
-		parent = parent->GetParent();
-	}
-
-	if (parent) {
-		//ËµÃ÷¿Ø¼þÔÚListboxÄÚ²¿
-		ScrollableBox* listbox = (ScrollableBox*)parent;
-		scrollPos.x = listbox->GetScrollPos().cx;
-		scrollPos.y = listbox->GetScrollPos().cy;
-	}
-
 	return scrollPos;
 }
 

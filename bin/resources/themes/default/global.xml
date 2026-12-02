@@ -7,6 +7,7 @@
     <Font id="system_18" name="system" size="18"/>
     <Font id="system_20" name="system" size="20"/>
     <Font id="system_22" name="system" size="22"/>
+    <Font id="symbol_20" name="Segoe MDL2 Assets" size="20"/>
     <Font id="system_bold_12" name="system" size="12" bold="true"/>
     <Font id="system_bold_14" name="system" size="14" bold="true"/>
     <Font id="system_bold_16" name="system" size="16" bold="true"/>
@@ -33,6 +34,22 @@
     <Font id="system_underline_22" name="system" size="22" underline="true"/>
 
     <!--一些常规固定颜色-->
+    <TextColor name="workspace_forest" value="#ff143F35"/>
+    <TextColor name="workspace_ink" value="#ff213832"/>
+    <TextColor name="workspace_accent" value="#ff186653"/>
+    <TextColor name="workspace_muted" value="#ff657771"/>
+    <TextColor name="workspace_line" value="#ffDFE7E2"/>
+    <TextColor name="workspace_panel" value="#ffF5F8F5"/>
+    <TextColor name="workspace_tint" value="#ffE4F1E9"/>
+    <TextColor name="workspace_mint" value="#ffC4E8D3"/>
+
+    <TextColor name="preset_info_bg" value="#FFEAF2FC"/>
+    <TextColor name="preset_info_ink" value="#FF25598B"/>
+    <TextColor name="preset_warning_bg" value="#FFFFF2D9"/>
+    <TextColor name="preset_warning_ink" value="#FF855413"/>
+    <TextColor name="preset_error_bg" value="#FFFBEAE7"/>
+    <TextColor name="preset_error_ink" value="#FF973D31"/>
+
     <TextColor name="white" value="#ffffffff"/>
     <TextColor name="black" value="#ff000000"/>
     <TextColor name="darkcolor" value="#ff333333"/>
@@ -156,6 +173,28 @@
     <Class name="prompt" promptmode="true" promptcolor="light_gray"/>
     <Class name="edit" hotimage="file='../public/edit/edit1.png' corner='10,10,10,10'" focusedimage="file='../public/edit/edit2.png' corner='10,10,10,10'"/>
     <Class name="input" normalimage="file='../public/edit/edit0.png' corner='10,10,10,10'" hotimage="file='../public/edit/edit0.png' corner='10,10,10,10'" focusedimage="file='../public/edit/edit0.png' corner='10,10,10,10'" disabledimage="file='../public/edit/edit0.png' corner='10,10,10,10' fade='80'"/>
+
+    <!-- Empty state, inline feedback and native command bar parts -->
+    <Class name="preset_empty_title" font="system_bold_16" normaltextcolor="workspace_ink"/>
+    <Class name="preset_empty_description" font="system_14" normaltextcolor="workspace_muted"/>
+    <Class name="preset_feedback_action" font="system_bold_14" normaltextcolor="workspace_accent" hotcolor="workspace_tint" pushedcolor="workspace_mint" borderround="5,5" cursortype="hand"/>
+    <Class name="preset_info_message" font="system_14" normaltextcolor="workspace_ink"/>
+    <Class name="preset_info_close" font="system_18" normaltextcolor="workspace_muted" hotcolor="white" pushedcolor="workspace_line" borderround="5,5" cursortype="hand"/>
+    <Class name="preset_info" bkcolor="preset_info_bg"/>
+    <Class name="preset_success" bkcolor="workspace_tint"/>
+    <Class name="preset_warning" bkcolor="preset_warning_bg"/>
+    <Class name="preset_error" bkcolor="preset_error_bg"/>
+    <Class name="preset_badge_info" font="system_bold_14" normaltextcolor="preset_info_ink"/>
+    <Class name="advanced_badge" font="system_bold_12" normaltextcolor="white" bkcolor="workspace_accent"/>
+    <Class name="advanced_font_icon" font="symbol_20"/>
+    <Class name="preset_badge_success" font="system_bold_14" normaltextcolor="workspace_accent"/>
+    <Class name="preset_badge_warning" font="system_bold_14" normaltextcolor="preset_warning_ink"/>
+    <Class name="preset_badge_error" font="system_bold_14" normaltextcolor="preset_error_ink"/>
+    <Class name="preset_command_bar" bkcolor="workspace_panel" borderround="6,6"/>
+    <Class name="preset_command" height="30" width="auto" valign="center" textpadding="10,0,10,0" font="system_14" normaltextcolor="workspace_ink" disabledtextcolor="workspace_muted" hotcolor="workspace_tint" pushedcolor="workspace_mint" borderround="5,5" cursortype="hand"/>
+    <Class name="preset_command_icon" height="30" width="30" valign="center" font="system_16" normaltextcolor="workspace_ink" disabledtextcolor="workspace_muted" hotcolor="workspace_tint" pushedcolor="workspace_mint" borderround="5,5" cursortype="hand"/>
+    <Class name="preset_command_separator" width="1" height="18" valign="center" bkcolor="workspace_line" mouse="false"/>
+    <Class name="preset_command_spacer" width="stretch" mouse="false"/>
 
    <!--头像蒙版-->
     <Class name="icon_headimage_mask_40x40" width="40" height="40" borderround="40,40"/>

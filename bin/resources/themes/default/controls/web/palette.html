@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>主题色样本</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #233831; background: #fff;
+      font: 15px/1.6 "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+    main { max-width: 860px; padding: clamp(22px, 5vw, 48px); margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: clamp(26px, 4.6vw, 38px); line-height: 1.25; }
+    p { margin: 0; color: #536761; }
+    .sample { --ink: #186653; --mid: #68a58d; --pale: #e4f1e9;
+      display: grid; grid-template-columns: 6fr 2fr 1fr; overflow: hidden;
+      border-radius: 10px; margin: 22px 0 16px; color: white; background: var(--ink); }
+    .sample > div { padding: 22px; min-height: 120px; display: grid; align-content: end; }
+    .sample strong { font-size: 24px; }
+    .sample output { font: 14px Consolas, monospace; margin-top: 3px; }
+    .sample::before, .sample::after { content: ""; grid-row: 1; }
+    .sample > div { grid-row: 1; grid-column: 1; }
+    .sample::before { grid-column: 2; background: var(--mid); }
+    .sample::after { grid-column: 3; background: var(--pale); }
+    .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font: inherit; background: #fff; color: #233831; cursor: pointer;
+      border-radius: 6px; border: 1px solid #cbd7d1; padding: 5px 15px; }
+    button[aria-pressed="true"] { color: white; background: #243e35; border-color: #243e35; }
+    button:focus-visible { outline: 2px solid #317762; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>主题色样本</h1>
+    <p>选择一组配色，预览主色与两档浅色。</p>
+    <div class="sample" aria-live="polite">
+      <div><strong>松绿</strong><output>#186653</output></div>
+    </div>
+    <div class="choices" role="group" aria-label="选择配色">
+      <button aria-pressed="true" data-ink="#186653" data-mid="#68A58D" data-pale="#E4F1E9">松绿</button>
+      <button aria-pressed="false" data-ink="#285489" data-mid="#80A8CE" data-pale="#E0EDF7">靛蓝</button>
+      <button aria-pressed="false" data-ink="#91492C" data-mid="#D29972" data-pale="#F7E9DF">陶土</button>
+    </div>
+  </main>
+  <script>
+    const sample = document.querySelector(".sample");
+    const buttons = document.querySelectorAll("button");
+    for (const button of buttons) {
+      button.addEventListener("click", () => {
+        for (const choice of buttons)
+          choice.setAttribute("aria-pressed", String(choice === button));
+        for (const tone of ["ink", "mid", "pale"])
+          sample.style.setProperty("--" + tone, button.dataset[tone]);
+        sample.querySelector("strong").textContent = button.textContent;
+        sample.querySelector("output").textContent = button.dataset.ink;
+      });
+    }
+  </script>
+</body>
+</html>

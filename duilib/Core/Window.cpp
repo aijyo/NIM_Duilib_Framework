@@ -4,6 +4,13 @@
 namespace ui 
 {
 
+// Mouse and touch dispatch can still focus a control within a nonactivating
+// popup, but its owner must keep the native keyboard focus and IME context.
+static void FocusNativeWindow(HWND hwnd)
+{
+    if (!(::GetWindowLongPtr(hwnd, GWL_EXSTYLE) & WS_EX_NOACTIVATE)) ::SetFocus(hwnd);
+}
+
 typedef struct tagFINDTABINFO
 {
 	Control* pFocus;
@@ -88,6 +95,9 @@ Window::Window() :
 
 Window::~Window()
 {
+	auto& windows = GlobalManager::m_windows;
+	auto it = std::find(windows.begin(), windows.end(), this);
+	if (it != windows.end()) windows.erase(it);
 	// Delete the control-tree structures
 	for (auto it = m_aDelayedCleanup.begin(); it != m_aDelayedCleanup.end(); it++) delete *it;
 
@@ -414,6 +424,10 @@ bool Window::AttachDialog(Box* pRoot)
 		AddDelayedCleanup(m_pRoot);
 	}
 	// Set the dialog root element
+	if (!m_pRoot && pRoot) {
+		auto& windows = GlobalManager::m_windows;
+		if (std::find(windows.begin(), windows.end(), this) == windows.end()) windows.push_back(this);
+	}
 	m_pRoot = pRoot;
 	// Go ahead...
 	m_bIsArranged = true;
@@ -428,7 +442,10 @@ bool Window::InitControls(Control* pControl, Box* pParent /*= NULL*/)
 	ASSERT(pControl);
 	if (pControl == NULL) return false;
 	pControl->SetWindow(this, pParent != NULL ? pParent : pControl->GetParent(), true);
-	pControl->FindControl(__FindControlFromNameHash, this, UIFIND_ALL);
+	// A detached template can already use this window's resources. Its local
+	// names enter the window index only if the tree is actually attached.
+	if (!pParent || !pParent->m_nameIndexWindow.expired())
+		pControl->FindControl(__FindControlFromNameHash, this, UIFIND_ALL);
 	return true;
 }
 
@@ -1048,7 +1065,7 @@ LRESULT Window::DoHandlMessage(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& ha
 		// We alway set focus back to our app (this helps
 		// when Win32 child windows are placed on the dialog
 		// and we need to remove them on focus change).
-		::SetFocus(m_hWnd);
+		FocusNativeWindow(m_hWnd);
 		POINT pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
 		m_ptLastMousePos = pt;
 		Control* pControl = FindControl(pt);
@@ -1066,7 +1083,7 @@ LRESULT Window::DoHandlMessage(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& ha
 		if (m_pEventTouch != NULL || m_pEventPointer != NULL)
 			break;
 
-		::SetFocus(m_hWnd);
+		FocusNativeWindow(m_hWnd);
 		POINT pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
 		m_ptLastMousePos = pt;
 		Control* pControl = FindControl(pt);
@@ -1084,7 +1101,7 @@ LRESULT Window::DoHandlMessage(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& ha
 		if (m_pEventTouch != NULL || m_pEventPointer != NULL)
 			break;
 
-		::SetFocus(m_hWnd);
+		FocusNativeWindow(m_hWnd);
 		POINT pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
 		m_ptLastMousePos = pt;
 		Control* pControl = FindControl(pt);
@@ -1163,7 +1180,7 @@ LRESULT Window::DoHandlMessage(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& ha
 					if (m_pEventClick != NULL || m_pEventPointer != NULL)
 						break;
 
-					::SetFocus(m_hWnd);
+					FocusNativeWindow(m_hWnd);
 					m_ptLastTouchPos = pt;
 					Control *pControl = FindControl(pt);
 					if (pControl == NULL) break;
@@ -1265,7 +1282,7 @@ LRESULT Window::DoHandlMessage(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& ha
 				break;
 			}
 
-			::SetFocus(m_hWnd);
+			FocusNativeWindow(m_hWnd);
 			m_ptLastMousePos = pt;
 			Control *pControl = FindControl(pt);
 			if (pControl == NULL) break;
@@ -1474,7 +1491,7 @@ void Window::SetFocus(Control* pControl)
 {
 	// Paint manager window has focus?
 	HWND hFocusWnd = ::GetFocus();
-	if (hFocusWnd != m_hWnd && pControl != m_pFocus && pControl != NULL) ::SetFocus(m_hWnd);
+	if (hFocusWnd != m_hWnd && pControl != m_pFocus && pControl != NULL) FocusNativeWindow(m_hWnd);
 	// Already has focus?
 	if (pControl == m_pFocus) return;
 	// Remove focus from old control
@@ -1504,7 +1521,7 @@ void Window::SetFocus(Control* pControl)
 
 void Window::SetFocusNeeded(Control* pControl)
 {
-	::SetFocus(m_hWnd);
+	FocusNativeWindow(m_hWnd);
 	if (pControl == NULL) return;
 	if (m_pFocus != NULL) {
 		m_pFocus->HandleMessageTemplate(kEventInternalKillFocus);

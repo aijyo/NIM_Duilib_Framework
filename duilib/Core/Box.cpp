@@ -449,7 +449,7 @@ Control* Box::FindControl(FINDCONTROLPROC Proc, LPVOID pData, UINT uFlags, CPoin
 			Control* pControl;
 			if ((uFlags & UIFIND_HITTEST) != 0) {
 				CPoint newPoint = *(static_cast<LPPOINT>(pData));
-				newPoint.Offset(scrollPos);
+				if (!m_items[it]->IsFloat()) newPoint.Offset(scrollPos);
 				pControl = m_items[it]->FindControl(Proc, &newPoint, uFlags);
 			}
 			else {
@@ -468,7 +468,7 @@ Control* Box::FindControl(FINDCONTROLPROC Proc, LPVOID pData, UINT uFlags, CPoin
 			Control* pControl;
 			if ((uFlags & UIFIND_HITTEST) != 0) {
 				CPoint newPoint = *(static_cast<LPPOINT>(pData));
-				newPoint.Offset(scrollPos);
+				if (!(*it)->IsFloat()) newPoint.Offset(scrollPos);
 				pControl = (*it)->FindControl(Proc, &newPoint, uFlags);
 			}
 			else {

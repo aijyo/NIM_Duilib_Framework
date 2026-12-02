@@ -8,6 +8,11 @@ WindowBuilder::WindowBuilder()
 
 }
 
+WindowBuilder::WindowBuilder(Window* pTemplateWindow) :
+	m_pTemplateWindow(pTemplateWindow)
+{
+}
+
 Box* WindowBuilder::Create(STRINGorID xml, CreateControlCallback pCallback, 
 	Window* pManager, Box* pParent, Box* pUserDefinedBox)
 {
@@ -374,7 +379,8 @@ Control* WindowBuilder::_Parse(CMarkupNode* pRoot, Control* pParent, Window* pMa
             cchLen = lengthof(szValue) - 1;
             if ( !node.GetAttributeValue(_T("source"), szValue, cchLen) ) continue;
             for ( int i = 0; i < nCount; i++ ) {
-                WindowBuilder builder;
+                WindowBuilder builder(m_pTemplateWindow);
+                builder.m_pTreeView = m_pTreeView;
                 pControl = builder.Create((LPCTSTR)szValue, m_createControlCallback, pManager, (Box*)pParent);
             }
             continue;
@@ -404,7 +410,19 @@ Control* WindowBuilder::_Parse(CMarkupNode* pRoot, Control* pParent, Window* pMa
 			continue;
 		}
 
-		pControl->SetWindow(pManager);
+		TreeView* pNodeTree = m_pTreeView;
+		if (!pNodeTree && pParent && strClass == DUI_CTR_TREENODE) {
+			// Create can append an XML fragment directly to an existing tree or branch.
+			pNodeTree = dynamic_cast<TreeView*>(pParent);
+			if (auto* pNode = dynamic_cast<TreeNode*>(pParent)) pNodeTree = pNode->GetTreeView();
+		}
+		Window* pStyleWindow = pManager ? pManager : m_pTemplateWindow;
+		if (!pStyleWindow && pNodeTree) pStyleWindow = pNodeTree->GetWindow();
+		pControl->SetWindow(pStyleWindow);
+		if (pNodeTree && strClass == DUI_CTR_TREENODE && !pNodeTree->GetNodeClass().empty() &&
+			(!node.HasAttributes() || _tcscmp(node.GetAttributeName(0), _T("class")) != 0)) {
+			pControl->SetAttribute(_T("class"), pNodeTree->GetNodeClass());
+		}
 		// Process attributes
 		if( node.HasAttributes() ) {
 			// Set ordinary attributes
@@ -417,7 +435,11 @@ Control* WindowBuilder::_Parse(CMarkupNode* pRoot, Control* pParent, Window* pMa
 
         // Add children
         if( node.HasChildren() ) {
-            _Parse(&node, (Box*)pControl, pManager);
+            TreeView* pPreviousTree = m_pTreeView;
+            if (strClass == DUI_CTR_TREEVIEW) m_pTreeView = static_cast<TreeView*>(pControl);
+            else m_pTreeView = strClass == DUI_CTR_TREENODE ? pNodeTree : nullptr;
+            _Parse(&node, (Box*)pControl, m_pTemplateWindow ? pManager : pStyleWindow);
+            m_pTreeView = pPreviousTree;
         }
 
 		// Attach to parent

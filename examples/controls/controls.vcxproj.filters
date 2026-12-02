@@ -27,12 +27,69 @@
     <ClInclude Include="main.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="advanced_form.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="interactive_form.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="catalog_form.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="motion_form.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="settings_gallery.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="course_gallery.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="task_wizard.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="presets_form.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="..\flash\lesson_window.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="controls_form.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="advanced_form.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="interactive_form.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="catalog_form.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="motion_form.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="settings_gallery.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="course_gallery.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="web_gallery.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="task_wizard.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="presets_form.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="..\flash\lesson_window.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="controls_form.cpp">

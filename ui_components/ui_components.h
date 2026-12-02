@@ -1,5 +1,7 @@
 #pragma once
 
+#include "advanced_controls.h"
+
 #include "msgbox/msgbox.h"
 #include "menu/ui_menu.h"
 #include "modal_wnd/async_do_modal.h"

@@ -150,7 +150,6 @@ std::wstring Progress::GetProgressColor() const
 
 void Progress::SetProgressColor(const std::wstring& strProgressColor)
 {
-	ASSERT(GlobalManager::GetTextColor(strProgressColor) != 0);
 	if( m_sProgressColor == strProgressColor ) return;
 
 	m_sProgressColor = strProgressColor;

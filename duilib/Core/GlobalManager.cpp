@@ -11,12 +11,14 @@ namespace ui
 {
 
 std::wstring GlobalManager::m_pStrResourcePath;
-std::vector<Window*> GlobalManager::m_aPreMessages;
+uint64_t GlobalManager::m_skinVersion = 0;
+std::vector<Window*> GlobalManager::m_windows;
 std::map<std::wstring, std::unique_ptr<WindowBuilder>> GlobalManager::m_builderMap;
 CreateControlCallback GlobalManager::m_createControlCallback;
 
 GlobalManager::MapStringToImagePtr GlobalManager::m_mImageHash;
 std::map<std::wstring, DWORD> GlobalManager::m_mapTextColor;
+std::map<std::wstring, DWORD> GlobalManager::m_defaultTextColors;
 std::map<std::wstring, std::wstring> GlobalManager::m_mGlobalClass;
 std::map<std::wstring, TFontInfo*> GlobalManager::m_mCustomFonts;
 std::wstring GlobalManager::m_sDefaultFontId;
@@ -52,6 +54,7 @@ void GlobalManager::Startup(const std::wstring& strResourcePath, const CreateCon
 
 	// 解析全局资源信息
 	LoadGlobalResource();
+	++m_skinVersion;
 
 	// 加载多语言文件，如果使用了资源压缩包则从内存中加载语言文件
 	if (g_hzip) {
@@ -114,18 +117,34 @@ void GlobalManager::LoadGlobalResource()
 	dialog_builder.Create(L"global.xml", CreateControlCallback(), &paint_manager);
 }
 
+UINT GlobalManager::GetSkinChangedMessage()
+{
+	static const UINT message = ::RegisterWindowMessageW(L"NIM_Duilib_Framework.SkinChanged");
+	return message;
+}
+
 void GlobalManager::ReloadSkin(const std::wstring& resourcePath)
 {
 	RemoveAllFonts();
 	RemoveAllTextColors();
 	RemoveAllClasss();
 	RemoveAllImages();
+	m_builderMap.clear();
 
 	SetResourcePath(resourcePath);
 	LoadGlobalResource();
+	++m_skinVersion;
 
-	for (auto it = m_aPreMessages.begin(); it != m_aPreMessages.end(); it++) {
-		(*it)->GetRoot()->Invalidate();
+	for (auto window : m_windows) {
+		// A stack-owned Window can outlive its native HWND.
+		if (!window->GetHWND() || reinterpret_cast<Window*>(::GetWindowLongPtr(
+			window->GetHWND(), GWLP_USERDATA)) != window) continue;
+		if (auto root = window->GetRoot()) {
+			root->Arrange();
+			root->Invalidate();
+			if (const UINT message = GetSkinChangedMessage())
+				::PostMessage(window->GetHWND(), message, 0, 0);
+		}
 	}
 }
 
@@ -202,9 +221,29 @@ void GlobalManager::AddTextColor(const std::wstring& strName, const std::wstring
 
 DWORD GlobalManager::GetTextColor(const std::wstring& strName)
 {
-	// 必须在global.xml中提前定义到颜色值
-	ASSERT(m_mapTextColor[strName] != 0);
-	return m_mapTextColor[strName];
+	if ((strName.size() == 7 || strName.size() == 9) && strName[0] == L'#') {
+		DWORD color = strName.size() == 7 ? 0xff : 0;
+		for (size_t i = 1; i < strName.size(); ++i) {
+			const wchar_t ch = strName[i];
+			unsigned digit;
+			if (ch >= L'0' && ch <= L'9') digit = ch - L'0';
+			else if (ch >= L'a' && ch <= L'f') digit = ch - L'a' + 10;
+			else if (ch >= L'A' && ch <= L'F') digit = ch - L'A' + 10;
+			else break;
+			color = (color << 4) | digit;
+			if (i + 1 == strName.size()) return color;
+		}
+	}
+	auto it = m_mapTextColor.find(strName);
+	if (it != m_mapTextColor.end()) return it->second;
+	auto fallback = m_defaultTextColors.find(strName);
+	ASSERT(fallback != m_defaultTextColors.end());
+	return fallback == m_defaultTextColors.end() ? 0 : fallback->second;
+}
+
+void GlobalManager::AddDefaultTextColor(const std::wstring& strName, DWORD color)
+{
+	m_defaultTextColors.emplace(strName, color);
 }
 
 void GlobalManager::RemoveAllTextColors()
@@ -292,10 +331,15 @@ std::wstring GlobalManager::GetDefaultFontName()
 
 void GlobalManager::RemoveAllImages()
 {
-	for (auto it = m_aPreMessages.begin(); it != m_aPreMessages.end(); it++) {
-		(*it)->GetRoot()->ClearImageCache();
+	for (auto it = m_windows.begin(); it != m_windows.end(); it++) {
+		if (auto root = (*it)->GetRoot()) root->ClearImageCache();
 	}
 
+	// External image handles can outlive a theme change. Their deleters must not
+	// erase a replacement loaded under the same file name.
+	for (auto& entry : m_mImageHash) {
+		if (auto image = entry.second.lock()) image->SetCached(false);
+	}
 	m_mImageHash.clear();
 }
 
@@ -346,18 +390,10 @@ HFONT GlobalManager::AddFont(const std::wstring& strFontId, const std::wstring& 
 
 TFontInfo* GlobalManager::GetTFontInfo(const std::wstring& strFontId)
 {
-	std::wstring strFindId = strFontId;
-	if (strFindId.empty())
-	{
-		ASSERT(!m_sDefaultFontId.empty());
-		strFindId = m_sDefaultFontId;
-	}
-
-	auto iter = m_mCustomFonts.find(strFindId);
-	ASSERT(iter != m_mCustomFonts.end());
-
-	TFontInfo* pFontInfo = static_cast<TFontInfo*>(iter->second);
-	return pFontInfo;
+	auto it = m_mCustomFonts.find(strFontId.empty() ? m_sDefaultFontId : strFontId);
+	if (it == m_mCustomFonts.end()) it = m_mCustomFonts.find(m_sDefaultFontId);
+	ASSERT(it != m_mCustomFonts.end());
+	return it == m_mCustomFonts.end() ? nullptr : it->second;
 }
 
 HFONT GlobalManager::GetFont(const std::wstring& strFontId)
@@ -382,7 +418,7 @@ HFONT GlobalManager::GetFont(const std::wstring& strFontName, int nSize, bool bB
 TFontInfo* GlobalManager::GetFontInfo(const std::wstring& strFontId, HDC hDcPaint)
 {
 	TFontInfo* pFontInfo = GetTFontInfo(strFontId);
-	if (pFontInfo->tm.tmHeight == 0) {
+	if (pFontInfo && pFontInfo->tm.tmHeight == 0) {
 		HFONT hOldFont = (HFONT) ::SelectObject(hDcPaint, pFontInfo->hFont);
 		::GetTextMetrics(hDcPaint, &pFontInfo->tm);
 		::SelectObject(hDcPaint, hOldFont);

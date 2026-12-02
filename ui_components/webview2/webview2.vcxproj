@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32"><Configuration>Debug</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32"><Configuration>Release</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{C26B62C4-6274-4B8C-A2D6-882B5E6377C5}</ProjectGuid>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props"/>
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props"/>
+  <PropertyGroup>
+    <RootDir>$(MSBuildThisFileDirectory)..\..\</RootDir>
+    <OutDir>$(RootDir)libs\</OutDir>
+    <OutDir Condition="'$(Platform)'=='x64'">$(RootDir)libs\x64\</OutDir>
+    <IntDir>$(RootDir)tmp\$(Platform)\webview2\$(Configuration)\</IntDir>
+    <TargetName Condition="'$(Configuration)'=='Debug'">webview2_d</TargetName>
+    <SdkPackage>Microsoft.Web.WebView2.1.0.3179.45</SdkPackage>
+    <WebView2SdkDir Condition="'$(WebView2SdkDir)'=='' And Exists('$(SolutionDir)packages\$(SdkPackage)')">$(SolutionDir)packages\$(SdkPackage)</WebView2SdkDir>
+    <WebView2SdkDir Condition="'$(WebView2SdkDir)'=='' And Exists('$(RootDir)examples\packages\$(SdkPackage)')">$(RootDir)examples\packages\$(SdkPackage)</WebView2SdkDir>
+    <WebView2SdkDir Condition="'$(WebView2SdkDir)'=='' And '$(NuGetPackageRoot)'!=''">$(NuGetPackageRoot)\microsoft.web.webview2\1.0.3179.45</WebView2SdkDir>
+    <WebView2SdkDir Condition="'$(WebView2SdkDir)'==''">$(USERPROFILE)\.nuget\packages\microsoft.web.webview2\1.0.3179.45</WebView2SdkDir>
+    <SdkArch Condition="'$(Platform)'=='Win32'">x86</SdkArch>
+    <SdkArch Condition="'$(Platform)'=='x64'">x64</SdkArch>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalIncludeDirectories>$(RootDir);$(WebView2SdkDir)\build\native\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>NTDDI_VERSION=0x0A000000;_WIN32_WINNT=0x0A00;WINVER=0x0A00;NOMINMAX;UNICODE;_UNICODE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary Condition="'$(Configuration)'=='Debug'">MultiThreadedDebug</RuntimeLibrary>
+      <RuntimeLibrary Condition="'$(Configuration)'!='Debug'">MultiThreaded</RuntimeLibrary>
+    </ClCompile>
+    <Lib><AdditionalDependencies>$(WebView2SdkDir)\build\native\$(SdkArch)\WebView2LoaderStatic.lib;%(AdditionalDependencies)</AdditionalDependencies></Lib>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="webview2.cpp"/>
+    <ClInclude Include="webview2.h"/>
+    <None Include="packages.config"/>
+  </ItemGroup>
+  <Target Name="CheckWebView2Sdk" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(WebView2SdkDir)\build\native\include\WebView2.h')" Text="Restore Microsoft.Web.WebView2 1.0.3179.45 or pass /p:WebView2SdkDir=PATH to its extracted NuGet package."/>
+  </Target>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets"/>
+</Project>

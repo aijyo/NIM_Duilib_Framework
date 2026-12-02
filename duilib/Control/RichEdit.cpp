@@ -457,7 +457,7 @@ void CTxtWinHost::TxImmReleaseContext(HIMC himc)
 
 HDC CTxtWinHost::TxGetDC()
 {
-    return m_re->GetWindow()->GetPaintDC();
+    return m_re->GetWindow() ? m_re->GetWindow()->GetPaintDC() : NULL;
 }
 
 int CTxtWinHost::TxReleaseDC(HDC hdc)
@@ -559,6 +559,7 @@ BOOL CTxtWinHost::TxSetScrollPos (INT fnBar, INT nPos, BOOL fRedraw)
 
 void CTxtWinHost::TxInvalidateRect(LPCRECT prc, BOOL fMode)
 {
+    if (!m_re->GetWindow()) return;
 	CPoint scrollOffset = m_re->GetScrollOffset();
     if( prc == NULL ) {
 		UiRect newRcClient = rcClient;
@@ -611,6 +612,7 @@ void CTxtWinHost::TxScrollWindowEx (INT dx, INT dy, LPCRECT lprcScroll,	LPCRECT 
 
 void CTxtWinHost::TxSetCapture(BOOL fCapture)
 {
+    if (!m_re->GetWindow()) return;
     if (fCapture) m_re->GetWindow()->SetCapture();
     else m_re->GetWindow()->ReleaseCapture();
     fCaptured = fCapture;
@@ -628,11 +630,13 @@ void CTxtWinHost::TxSetCursor(HCURSOR hcur,	BOOL fText)
 
 BOOL CTxtWinHost::TxScreenToClient(LPPOINT lppt)
 {
+    if (!m_re->GetWindow()) return FALSE;
     return ::ScreenToClient(m_re->GetWindow()->GetHWND(), lppt);	
 }
 
 BOOL CTxtWinHost::TxClientToScreen(LPPOINT lppt)
 {
+    if (!m_re->GetWindow()) return FALSE;
     return ::ClientToScreen(m_re->GetWindow()->GetHWND(), lppt);
 }
 
@@ -778,6 +782,7 @@ HRESULT CTxtWinHost::TxGetPropertyBits(DWORD dwMask, DWORD *pdwBits)
 
 HRESULT CTxtWinHost::TxNotify(DWORD iNotify, void *pv)
 {
+    if (!m_re->GetWindow()) return S_OK;
     if( iNotify == EN_REQUESTRESIZE ) {
         UiRect rc;
         REQRESIZE *preqsz = (REQRESIZE *)pv;
@@ -853,10 +858,11 @@ void CTxtWinHost::SetFont(HFONT hFont)
     if( hFont == NULL ) return;
     LOGFONT lf;
     ::GetObject(hFont, sizeof(LOGFONT), &lf);
-    LONG yPixPerInch = ::GetDeviceCaps(m_re->GetWindow()->GetPaintDC(), LOGPIXELSY);
+    LONG yPixPerInch = ::GetDeviceCaps(TxGetDC(), LOGPIXELSY);
 	if (yPixPerInch == 0)
 		yPixPerInch = 96;
     cf.yHeight = -lf.lfHeight * LY_PER_INCH / yPixPerInch;
+    cf.dwEffects &= ~(CFE_BOLD | CFE_ITALIC | CFE_UNDERLINE);
     if(lf.lfWeight >= FW_BOLD)
         cf.dwEffects |= CFE_BOLD;
     if(lf.lfItalic)
@@ -961,8 +967,8 @@ void CTxtWinHost::SetClientRect(UiRect *prc)
 {
     rcClient = *prc;
 
-    LONG xPerInch = ::GetDeviceCaps(m_re->GetWindow()->GetPaintDC(), LOGPIXELSX); 
-    LONG yPerInch =	::GetDeviceCaps(m_re->GetWindow()->GetPaintDC(), LOGPIXELSY); 
+    LONG xPerInch = ::GetDeviceCaps(TxGetDC(), LOGPIXELSX);
+    LONG yPerInch = ::GetDeviceCaps(TxGetDC(), LOGPIXELSY);
 	if (xPerInch == 0)
 		xPerInch = 96;
 	if (yPerInch == 0)
@@ -1035,7 +1041,7 @@ void CTxtWinHost::GetControlRect(LPRECT prc)
 {
 	UiRect rc = rcClient;
 	VerAlignType alignType = m_re->GetTextVerAlignType();
-	if (alignType != kVerAlignTop) {
+	if (alignType != kVerAlignTop && m_re->GetWindow()) {
 		LONG iWidth = rc.right - rc.left;
 		LONG iHeight = 0;
 		SIZEL szExtent = { -1, -1 };
@@ -1281,6 +1287,7 @@ std::wstring RichEdit::GetFont() const
 
 void RichEdit::SetFont(const std::wstring& strFontId)
 {
+    m_bThemeFont = true;
     m_sFontId = strFontId;
     if( m_pTwh ) {
 		m_pTwh->SetFont(GlobalManager::GetFont(m_sFontId));
@@ -1300,6 +1307,7 @@ void RichEdit::SetFont(const std::wstring& pStrFontName, int nSize, bool bBold, 
         if( bItalic ) lf.lfItalic = TRUE;
         HFONT hFont = ::CreateFontIndirect(&lf);
         if( hFont == NULL ) return;
+        m_bThemeFont = false;
         m_pTwh->SetFont(hFont);
         ::DeleteObject(hFont);
     }
@@ -1308,6 +1316,7 @@ void RichEdit::SetFont(const std::wstring& pStrFontName, int nSize, bool bBold, 
 void RichEdit::SetFont(HFONT font)
 {
 	if (m_pTwh)	{
+		m_bThemeFont = false;
 		m_pTwh->SetFont(font);
 	}
 }
@@ -1329,8 +1338,8 @@ ui::VerAlignType RichEdit::GetTextVerAlignType()
 
 void RichEdit::SetTextColor(const std::wstring& dwTextColor)
 {
-	if(m_sCurrentColor == dwTextColor)
-		return;
+	if (m_bThemeTextColor && m_sCurrentColor == dwTextColor) return;
+	m_bThemeTextColor = true;
 	m_sCurrentColor = dwTextColor;
 
 	DWORD dwTextColor2 = GlobalManager::GetTextColor(dwTextColor);
@@ -1342,6 +1351,7 @@ void RichEdit::SetTextColor(const std::wstring& dwTextColor)
 void RichEdit::SetTextColor(DWORD color)
 {
 	if (m_pTwh) {
+		m_bThemeTextColor = false;
 		m_pTwh->SetColor(color);
 	}
 }
@@ -1637,6 +1647,9 @@ bool RichEdit::SetDefaultCharFormat(CHARFORMAT2 &cf)
     LRESULT lResult;
     TxSendMessage(EM_SETCHARFORMAT, 0, (LPARAM)&cf, &lResult);
     if( (BOOL)lResult == TRUE ) {
+        if (cf.dwMask & CFM_COLOR) m_bThemeTextColor = false;
+        if (cf.dwMask & (CFM_FACE | CFM_SIZE | CFM_BOLD | CFM_ITALIC | CFM_UNDERLINE))
+            m_bThemeFont = false;
         CHARFORMAT2W cfw;
         cfw.cbSize = sizeof(CHARFORMAT2W);
         TxSendMessage(EM_GETCHARFORMAT, 1, (LPARAM)&cfw, 0);
@@ -2144,6 +2157,7 @@ void RichEdit::DoInit()
 		}
 	}
 
+	m_skinVersion = GlobalManager::GetSkinVersion();
 	m_bInited = true;
 }
 
@@ -2576,6 +2590,11 @@ void RichEdit::OnMouseMessage(UINT uMsg, EventArgs& event)
 
 void RichEdit::Paint(IRenderContext* pRender, const UiRect& rcPaint)
 {
+	if (m_pTwh && m_skinVersion != GlobalManager::GetSkinVersion()) {
+		m_skinVersion = GlobalManager::GetSkinVersion();
+		if (m_bThemeFont) m_pTwh->SetFont(GlobalManager::GetFont(m_sFontId));
+		if (m_bThemeTextColor) m_pTwh->SetColor(GlobalManager::GetTextColor(m_sCurrentColor));
+	}
     UiRect rcTemp;
     if( !::IntersectRect(&rcTemp, &rcPaint, &m_rcItem) ) return;
 

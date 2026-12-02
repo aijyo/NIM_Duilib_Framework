@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="808,498" mininfo="480,440" caption="0,0,0,44" sizebox="5,5,5,5" shadowattached="false">
+  <Class name="gallery_title" height="40" font="system_bold_22" normaltextcolor="workspace_ink"/>
+  <Class name="gallery_note" height="26" font="system_14" normaltextcolor="workspace_muted"/>
+  <Class name="gallery_action" width="128" height="34" font="system_bold_14" normalcolor="workspace_tint"
+         normaltextcolor="workspace_accent" hotcolor="workspace_mint" pushedcolor="workspace_line" borderround="5,5" cursortype="hand"/>
+  <Class name="gallery_switch" width="stretch" height="36" trackwidth="40" trackheight="22" thumbgap="3" labelgap="12"
+         oncolor="workspace_accent" offcolor="workspace_muted" thumbcolor="white" font="system_bold_14" normaltextcolor="workspace_ink"/>
+  <Class name="gallery_field" height="36" width="stretch" bkcolor="white" bordercolor="workspace_line"
+         bordersize="1" borderround="5,5"/>
+  <Class name="gallery_field_label" height="24" font="system_bold_14" normaltextcolor="workspace_ink"/>
+  <Class name="gallery_editor" font="system_14" normaltextcolor="workspace_ink" promptcolor="workspace_muted"/>
+  <Class name="gallery_pane" bkcolor="workspace_panel"/>
+  <Class name="gallery_crumb" height="32" valign="center" font="system_14" normaltextcolor="workspace_accent" hotcolor="workspace_tint" borderround="4,4"/>
+  <Class name="gallery_current" height="32" valign="center" font="system_bold_14" normaltextcolor="workspace_ink"/>
+  <Class name="gallery_separator" height="32" valign="center" font="system_14" normaltextcolor="workspace_muted"/>
+  <Class name="gallery_dialog_title" font="system_bold_18" normaltextcolor="workspace_ink"/>
+  <Class name="gallery_confirm" normalcolor="workspace_accent" hotcolor="workspace_forest" pushedcolor="workspace_forest" normaltextcolor="white"/>
+  <Box bkcolor="white">
+    <VBox>
+      <HBox height="44" padding="18,0,12,0" bkcolor="workspace_forest">
+        <Label text="导航与设置" valign="center" font="system_bold_16" normaltextcolor="white"/>
+        <Control/>
+        <Button class="btn_wnd_white_min" name="minbtn" valign="center" margin="0,0,10,0" tooltiptext="最小化"/>
+        <Button class="btn_wnd_white_close" name="closebtn" valign="center" tooltiptext="关闭"/>
+      </HBox>
+      <BreadcrumbBar name="path" height="48" padding="16,4,16,4" itemclass="gallery_crumb" currentclass="gallery_current" separatorclass="gallery_separator" separator="›"
+                     items="workspace=课程空间|preferences=学习偏好|playback=播放设置"/>
+      <Control height="1" bkcolor="workspace_line"/>
+      <NavigationView name="navigation" panewidth="158" compactwidth="54" compactthreshold="630" paneclass="gallery_pane"
+                      selectedindex="2" transition="fade-slide" transitionduration="200">
+        <NavigationPage title="课程空间" icon="⌂">
+          <VBox padding="26,18,26,18">
+            <Label class="gallery_title" text="课程空间"/>
+            <Label class="gallery_note" text="当前学习偏好" margin="0,12,0,0"/>
+            <Label name="summary" height="36" font="system_bold_16" normaltextcolor="workspace_ink"/>
+            <Button class="gallery_action" name="open_preferences" text="管理学习偏好" margin="0,12,0,0"/>
+          </VBox>
+        </NavigationPage>
+        <NavigationPage title="学习偏好" icon="☷">
+          <VBox padding="26,18,26,18">
+            <Label class="gallery_title" text="学习偏好"/>
+            <Label class="gallery_field_label" text="打开播放设置的快捷键" margin="0,8,0,0"/>
+            <HotKeyBox class="gallery_field" name="playback_shortcut" value="Ctrl+Shift+P" focusbordercolor="workspace_accent"
+                       prompttext="按下快捷键" font="system_14" normaltextcolor="workspace_ink"
+                       tooltiptext="按组合键录入，Delete 清除，Tab 离开"/>
+            <Label class="gallery_field_label" text="课程访问密码" margin="0,14,0,0"/>
+            <HBox height="36" childmargin="8">
+              <PasswordBox class="gallery_field" name="course_password" prompttext="仅在本窗口试填" maxlength="128"
+                           editclass="gallery_editor" buttonwidth="54"/>
+              <Button class="gallery_action" name="clear_password" text="清空" width="60" height="36" enabled="false"/>
+            </HBox>
+            <Button class="gallery_action" name="open_playback" text="进入播放设置" margin="0,18,0,0"/>
+          </VBox>
+        </NavigationPage>
+        <NavigationPage title="播放设置" icon="▷">
+          <VBox padding="26,18,26,18">
+            <Label class="gallery_title" text="播放设置"/>
+            <Label class="gallery_note" name="playback_summary"/>
+            <VBox height="105" margin="0,16,0,16" padding="14,10,14,10" childmargin="6"
+                  bkcolor="workspace_panel" bordercolor="workspace_line" bordersize="1" borderround="8,8">
+              <ToggleSwitch class="gallery_switch" name="autoplay" text="自动播放下一节" selected="false"/>
+              <ToggleSwitch class="gallery_switch" name="captions" text="显示字幕" selected="true"/>
+            </VBox>
+            <HBox height="34" childmargin="8">
+              <Button class="gallery_action" name="restore" text="恢复默认设置"/>
+              <Button class="gallery_action" name="open_input_settings" text="快捷键与密码"/>
+            </HBox>
+          </VBox>
+        </NavigationPage>
+      </NavigationView>
+    </VBox>
+    <ContentDialogHost name="reset_dialog" title="恢复播放设置？" primarytext="恢复默认" closetext="取消"
+                       panelwidth="366" panelheight="192" titleclass="gallery_dialog_title" primarybuttonclass="gallery_confirm">
+      <Label text="将关闭自动连播，并开启字幕。" font="system_14" normaltextcolor="workspace_ink" align="left,vcenter"/>
+    </ContentDialogHost>
+  </Box>
+</Window>

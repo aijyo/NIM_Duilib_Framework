@@ -8,12 +8,15 @@ namespace ui
 
 class Box;
 class Window;
+class TreeView;
 typedef std::function<Control* (const std::wstring&)> CreateControlCallback;
 
 class UILIB_API WindowBuilder
 {
 public:
     WindowBuilder();
+	// Detached template parts may resolve local styles in this window.
+	explicit WindowBuilder(Window* pTemplateWindow);
 
 	Box* Create(STRINGorID xml, CreateControlCallback pCallback = CreateControlCallback(),
 		Window* pManager = nullptr, Box* pParent = nullptr, Box* pUserDefinedBox = nullptr);
@@ -31,6 +34,8 @@ private:
 	void AttachXmlEvent(bool bBubbled, CMarkupNode& node, Control* pParent);
 
 private:
+	Window* m_pTemplateWindow = nullptr;
+	TreeView* m_pTreeView = nullptr;
     CMarkup m_xml;
 	CreateControlCallback m_createControlCallback;
 };

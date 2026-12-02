@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="1090,680" mininfo="760,460" caption="0,0,0,44" sizebox="4,4,4,4" shadowattached="false">
+  <Class name="chart_choice" width="68" height="30" valign="center" font="system_14"
+         normaltextcolor="workspace_ink" hotcolor="workspace_tint" selectednormalcolor="workspace_tint"
+         borderround="4,4" cursortype="hand"/>
+  <VBox bkcolor="white">
+    <HBox height="44" padding="16,0,12,0">
+      <Label text="行情图表" font="system_bold_18" valign="center" width="94"/>
+      <Label name="chart_status" text="模拟行情 · CPU" font="system_12" normaltextcolor="workspace_muted" valign="center"/>
+      <Control/>
+      <Button class="btn_wnd_close" name="closebtn" width="30" height="28" valign="center"/>
+    </HBox>
+    <HBox height="44" padding="14,0,14,0" childmargin="4" bkcolor="workspace_panel">
+      <Option class="chart_choice" name="minutes" group="period" text="分时"/>
+      <Option class="chart_choice" name="days" group="period" text="日 K" selected="true"/>
+      <Option class="chart_choice" name="years" group="period" text="年 K"/>
+      <Control width="16"/>
+      <Option class="chart_choice" name="cpu" group="renderer" width="48" text="CPU" selected="true"/>
+      <Option class="chart_choice" name="d2d" group="renderer" width="76" text="D2D 位图"/>
+      <Option class="chart_choice" name="d2d_gpu" group="renderer" width="76" text="D2D GPU"/>
+      <Control/>
+      <DateRangePicker name="dates" width="204" height="30" valign="center" font="system_12"
+                       bkcolor="white" bordercolor="workspace_line" bordersize="1" prompttext="选择 K 线日期范围"/>
+      <Button class="chart_choice" name="latest" text="回到最新"/>
+    </HBox>
+    <StockChart name="chart" renderer="cpu" width="stretch" height="stretch"/>
+  </VBox>
+</Window>

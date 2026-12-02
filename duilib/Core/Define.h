@@ -162,6 +162,7 @@ enum EventType
 
 #define	EVENTSTR_BUTTONDOWN			(_T("buttondown"))
 #define	EVENTSTR_BUTTONUP			(_T("buttonup"))
+#define EVENTSTR_CLICK				(_T("click"))
 #define	EVENTSTR_RBUTTONDOWN		(_T("rbuttondown"))
 #define	EVENTSTR_DOUBLECLICK		(_T("doubleclick"))
 

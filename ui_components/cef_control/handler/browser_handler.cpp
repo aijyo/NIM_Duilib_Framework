@@ -408,6 +408,8 @@ bool BrowserHandler::DoClose(CefRefPtr<CefBrowser> browser)
 
 void BrowserHandler::OnBeforeClose(CefRefPtr<CefBrowser> browser)
 {
+	DiscardPaint(browser, PET_VIEW);
+	DiscardPaint(browser, PET_POPUP);
 #ifdef NIM_CEF_MODERN
 	{
 		std::lock_guard<std::mutex> guard(html_mutex_);
@@ -486,33 +488,105 @@ bool BrowserHandler::GetScreenPoint(CefRefPtr<CefBrowser> browser, int viewX, in
 	return true;
 }
 
+bool BrowserHandler::DiscardPaint(CefRefPtr<CefBrowser> browser, PaintElementType type)
+{
+	std::lock_guard<std::mutex> guard(paint_mutex_);
+	return pending_paints_.erase(PaintKey(browser->GetIdentifier(), type)) != 0;
+}
+
 void BrowserHandler::OnPopupShow(CefRefPtr<CefBrowser> browser, bool show)
 {
-	if (handle_delegate_)
-		nbase::ThreadManager::PostTask(kThreadUI, nbase::Bind(&HandlerDelegate::OnPopupShow, handle_delegate_, browser, show));
+	if (!show) DiscardPaint(browser, PET_POPUP);
+	CefRefPtr<BrowserHandler> self(this);
+	nbase::ThreadManager::PostTask(kThreadUI, [self, browser, show]() {
+		if (self->handle_delegate_)
+			self->handle_delegate_->OnPopupShow(browser, show);
+	});
 }
 
 void BrowserHandler::OnPopupSize(CefRefPtr<CefBrowser> browser, const CefRect& rect)
 {
-	if (handle_delegate_)
-		nbase::ThreadManager::PostTask(kThreadUI, nbase::Bind(&HandlerDelegate::OnPopupSize, handle_delegate_, browser, rect));
+	// A paint queued before the new geometry must never consume a later popup frame.
+	bool repaint = DiscardPaint(browser, PET_POPUP);
+	CefRefPtr<BrowserHandler> self(this);
+	nbase::ThreadManager::PostTask(kThreadUI, [self, browser, rect]() {
+		if (self->handle_delegate_)
+			self->handle_delegate_->OnPopupSize(browser, rect);
+	});
+	if (repaint) browser->GetHost()->Invalidate(PET_POPUP);
 }
 
-void BrowserHandler::OnPaint(CefRefPtr<CefBrowser> browser,
-	PaintElementType type,
-	const RectList& dirtyRects,
-	const void* buffer,
-	int width,
-	int height)
+namespace {
+RECT PaintDamage(const CefRenderHandler::RectList& dirtyRects, int width, int height)
+{
+	RECT bounds = { 0, 0, width, height };
+	RECT damage = {};
+	for (const auto& rect : dirtyRects) {
+		if (rect.width <= 0 || rect.height <= 0 || rect.x < 0 || rect.y < 0 ||
+			rect.x > width - rect.width || rect.y > height - rect.height)
+			return bounds;
+		RECT part = { rect.x, rect.y, rect.x + rect.width, rect.y + rect.height };
+		::UnionRect(&damage, &damage, &part);
+	}
+	return ::IsRectEmpty(&damage) ? bounds : damage;
+}
+}
+
+void BrowserHandler::OnPaint(CefRefPtr<CefBrowser> browser, PaintElementType type,
+	const RectList& dirtyRects, const void* buffer, int width, int height)
 {
 	if (!buffer || width <= 0 || height <= 0 || width > INT_MAX / 4 / height) return;
-	auto pixels = std::make_shared<const std::string>(static_cast<const char*>(buffer),
-		static_cast<size_t>(width) * height * 4);
-	CefRefPtr<BrowserHandler> self(this);
-	nbase::ThreadManager::PostTask(kThreadUI, [self, browser, type, dirtyRects, pixels, width, height]() {
-		if (self->handle_delegate_)
-			self->handle_delegate_->OnPaint(browser, type, dirtyRects, pixels.get(), width, height);
-	});
+	const char* src = static_cast<const char*>(buffer);
+	const size_t stride = static_cast<size_t>(width) * 4;
+	RECT damage = PaintDamage(dirtyRects, width, height);
+	const PaintKey key(browser->GetIdentifier(), type);
+	std::lock_guard<std::mutex> guard(paint_mutex_);
+	if (detached_) return;
+	auto& paint = pending_paints_[key];
+	const bool enqueue = paint.sequence == 0;
+	if (enqueue || paint.width != width || paint.height != height) {
+		// CEF owns the source until OnPaint returns. Keep one complete snapshot per surface.
+		paint.pixels.assign(src, stride * height);
+		if (!enqueue) ::SetRect(&damage, 0, 0, width, height);
+		paint.width = width;
+		paint.height = height;
+	}
+	else {
+		const size_t bytes = static_cast<size_t>(damage.right - damage.left) * 4;
+		size_t offset = static_cast<size_t>(damage.top) * stride + damage.left * 4;
+		if (bytes == stride)
+			memcpy(&paint.pixels[offset], src + offset, bytes * (damage.bottom - damage.top));
+		else {
+			for (LONG y = damage.top; y < damage.bottom; ++y, offset += stride)
+				memcpy(&paint.pixels[offset], src + offset, bytes);
+		}
+		RECT previous = { paint.dirty.x, paint.dirty.y,
+			paint.dirty.x + paint.dirty.width, paint.dirty.y + paint.dirty.height };
+		::UnionRect(&damage, &damage, &previous);
+	}
+	paint.dirty.Set(damage.left, damage.top, damage.right - damage.left, damage.bottom - damage.top);
+	if (enqueue) {
+		const uint64_t sequence = paint.sequence = ++paint_sequence_;
+		CefRefPtr<BrowserHandler> self(this);
+		if (!nbase::ThreadManager::PostTask(kThreadUI, [self, browser, type, sequence]() {
+			self->DeliverPaint(browser, type, sequence);
+		}))
+			pending_paints_.erase(key);
+	}
+}
+
+void BrowserHandler::DeliverPaint(CefRefPtr<CefBrowser> browser, PaintElementType type, uint64_t sequence)
+{
+	PendingPaint paint;
+	{
+		std::lock_guard<std::mutex> guard(paint_mutex_);
+		auto it = pending_paints_.find(PaintKey(browser->GetIdentifier(), type));
+		if (it == pending_paints_.end() || it->second.sequence != sequence) return;
+		paint = std::move(it->second);
+		pending_paints_.erase(it);
+	}
+	if (handle_delegate_)
+		handle_delegate_->OnPaint(browser, type, RectList(1, paint.dirty), &paint.pixels, paint.width, paint.height);
 }
 
 #ifdef NIM_CEF_MODERN

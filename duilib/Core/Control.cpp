@@ -114,7 +114,6 @@ std::wstring Control::GetBkColor() const
 
 void Control::SetBkColor(const std::wstring& strColor)
 {
-	ASSERT(strColor.empty() || GlobalManager::GetTextColor(strColor) != 0);
 	if( m_strBkColor == strColor ) return;
 
 	m_strBkColor = strColor;
@@ -128,7 +127,6 @@ std::wstring Control::GetStateColor(ControlStateType stateType)
 
 void Control::SetStateColor(ControlStateType stateType, const std::wstring& strColor)
 {
-	ASSERT(GlobalManager::GetTextColor(strColor) != 0);
 	if( m_colorMap[stateType] == strColor ) return;
 
 	if (stateType == kControlStateHot) {
@@ -1316,13 +1314,13 @@ void Control::AlphaPaint(IRenderContext* pRender, const UiRect& rcPaint)
 				AutoClip alphaClip(pCacheRender, rcClip, m_bClip);
 				AutoClip roundAlphaClip(pCacheRender, rcClip, m_cxyBorderRound.cx, m_cxyBorderRound.cy, bRoundClip);
 
-				bool bOldCanvasTrans = m_pWindow->SetRenderTransparent(true);
+				bool bOldCanvasTrans = pCacheRender->SetRenderTransparent(true);
 				CPoint ptOffset(m_rcItem.left + m_renderOffset.x, m_rcItem.top + m_renderOffset.y);
 				CPoint ptOldOrg = pCacheRender->OffsetWindowOrg(ptOffset);
 				Paint(pCacheRender, m_rcItem);
-				PaintChild(pRender, rcPaint);
+				PaintChild(pCacheRender, m_rcItem);
 				pCacheRender->SetWindowOrg(ptOldOrg);
-				m_pWindow->SetRenderTransparent(bOldCanvasTrans);
+				pCacheRender->SetRenderTransparent(bOldCanvasTrans);
 				SetCacheDirty(false);
 			}
 
@@ -1677,6 +1675,8 @@ void Control::UnLoadImageCache()
 
 void Control::ClearImageCache()
 {
+	SetReEstimateSize(true);
+	SetCacheDirty(true);
 	m_imageMap.ClearCache();
 	m_bkImage.ClearCache();
 }

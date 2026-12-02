@@ -1,5 +1,6 @@
 #include "base/base.h"
 #include "duilib/UIlib.h"
+#include "ui_components/advanced_controls.h"
 #include "ui_components/windows_manager/windows_manager.h"
 #include "examples/virtualbox/provider.h"
 #include <cstdio>
@@ -57,11 +58,67 @@ bool CheckProvider()
 }
 }
 
+void RunAdvancedInputTests();
+void RunAdvancedWorkspaceTests();
+void RunDataGridTests();
+void RunAdvancedLayoutTests();
+void RunPresetInputTests();
+void RunPresetFeedbackTests();
+void RunInteractiveControlTests();
+void RunExtendedSearchTests();
+void RunExtendedFlyoutRangeTests();
+void RunExtendedPropertyTests();
+void RunMotionTests();
+void RunPagingTests();
+void RunSplitButtonTests();
+void RunWizardTests();
+void RunNavigationDialogTests();
+void RunToggleBreadcrumbTests();
+void RunBadgeFontIconTests();
+void RunTimePickerTests();
+void RunAutoSuggestBoxTests();
+void RunVirtualizingGridViewTests();
+void RunRangeSliderTests();
+void RunDialogServiceTests();
+void RunDateTimePickerTests();
+void RunColorPickerTests();
+void RunTagTests();
+void RunHotKeyBoxTests();
+void RunPasswordBoxTests();
 int RunComponentChecks(const std::wstring& resourcePath)
 {
-    ui::GlobalManager::Startup(resourcePath, ui::CreateControlCallback(), false);
+    if (FAILED(::OleInitialize(nullptr))) return 1;
+    ui::GlobalManager::Startup(resourcePath, nim_comp::CreateAdvancedControl, false);
+    RunAdvancedLayoutTests();
+    RunDataGridTests();
+    RunAdvancedWorkspaceTests();
+    RunAdvancedInputTests();
+    RunPresetInputTests();
+    RunPresetFeedbackTests();
+    RunInteractiveControlTests();
+    RunExtendedSearchTests();
+    RunExtendedFlyoutRangeTests();
+    RunExtendedPropertyTests();
+    RunMotionTests();
+    RunPagingTests();
+    RunSplitButtonTests();
+    RunWizardTests();
+    RunNavigationDialogTests();
+    RunToggleBreadcrumbTests();
+    RunBadgeFontIconTests();
+    RunTimePickerTests();
+    RunAutoSuggestBoxTests();
+    RunVirtualizingGridViewTests();
+    RunRangeSliderTests();
+    RunDialogServiceTests();
+    RunDateTimePickerTests();
+    RunColorPickerTests();
+    RunTagTests();
+    RunHotKeyBoxTests();
+    RunPasswordBoxTests();
     bool registry = CheckWindowRegistry();
     ui::GlobalManager::Shutdown();
+    ::OleUninitialize();
     bool provider = CheckProvider();
     if (!registry) std::fputs("Window registry regression failed.\n", stderr);
     if (!provider) std::fputs("Virtual tile provider regression failed.\n", stderr);

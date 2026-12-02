@@ -163,8 +163,11 @@ public:
 	// 设置委托类指针，浏览器对象的一些事件会交给此指针对象来处理
 	// 当指针所指的对象不需要处理事件时，应该给参数传入NULL
 	void SetHandlerDelegate(HandlerDelegate *handler) {
+		std::lock_guard<std::mutex> guard(paint_mutex_);
 		detached_ = handler == nullptr;
 		handle_delegate_ = handler;
+		if (detached_)
+			pending_paints_.clear();
 	}
 
 	// 设置Cef渲染内容的大小
@@ -449,6 +452,19 @@ public:
 #endif
 
 protected:
+	typedef std::pair<int, PaintElementType> PaintKey;
+	struct PendingPaint {
+		std::string pixels;
+		CefRect dirty;
+		int width = 0;
+		int height = 0;
+		uint64_t sequence = 0;
+	};
+	std::mutex paint_mutex_;
+	std::map<PaintKey, PendingPaint> pending_paints_;
+	uint64_t paint_sequence_ = 0;
+	void DeliverPaint(CefRefPtr<CefBrowser> browser, PaintElementType type, uint64_t sequence);
+	bool DiscardPaint(CefRefPtr<CefBrowser> browser, PaintElementType type);
 #ifdef NIM_CEF_MODERN
 	std::mutex html_mutex_;
 	struct PendingHtml {

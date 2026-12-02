@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="1040,630" mininfo="908,590" caption="0,0,0,48" sizebox="4,4,4,4" roundcorner="8,8">
+  <Class name="catalog_title" font="system_bold_18" normaltextcolor="workspace_ink" valign="center"/>
+  <Class name="catalog_label" font="system_12" normaltextcolor="workspace_muted" height="20"/>
+  <Class name="catalog_filter" height="36" bkcolor="white" bordercolor="workspace_line" bordersize="1" borderround="6,6"/>
+  <Class name="catalog_action" width="76" height="32" valign="center" font="system_14" normaltextcolor="workspace_accent"
+         hotcolor="workspace_tint" pushedcolor="workspace_mint" borderround="5,5" cursortype="hand"/>
+  <VBox bkcolor="white">
+    <HBox height="48" bkcolor="workspace_forest" padding="20,0,14,0">
+      <Label text="课程目录" font="system_bold_18" normaltextcolor="white" valign="center"/>
+      <Control/>
+      <Button class="btn_wnd_white_min" name="minbtn" valign="center" margin="0,0,12,0" tooltiptext="最小化"/>
+      <Button class="btn_wnd_white_close" name="closebtn" valign="center" tooltiptext="关闭"/>
+    </HBox>
+    <HBox height="90" padding="22,12,22,14" childmargin="14" bkcolor="workspace_panel">
+      <VBox><Label class="catalog_label" text="课程名称"/><SearchBox class="catalog_filter" name="catalog_query" prompttext="搜索课程名称"/></VBox>
+      <VBox width="154"><Label class="catalog_label" text="学科"/><MultiSelectComboBox class="catalog_filter" name="subjects" showtags="true" tagwidth="80"
+            items="math=数学|science=自然科学|design=设计" prompttext="全部学科" searchprompt="搜索学科" cleartext="清空选择" emptytext="没有匹配的学科"/></VBox>
+      <VBox width="208"><Label class="catalog_label" text="开课日期"/><DateRangePicker class="catalog_filter" name="dates" width="stretch" prompttext="不限日期"/></VBox>
+      <VBox width="192"><Label class="catalog_label" text="最晚开课时间"/>
+        <DateTimePicker class="catalog_filter" name="course_cutoff" prompttext="不限截止时间"
+                        mindatetime="2026-12-01 08:00" maxdatetime="2026-12-31 20:00"/>
+      </VBox>
+      <Button class="catalog_action" name="open_options" text="显示选项" margin="0,16,0,0" normalcolor="workspace_tint"/>
+    </HBox>
+    <Control height="1" bkcolor="workspace_line"/>
+    <HBox>
+      <VBox padding="22,18,18,18">
+        <HBox height="32" margin="0,0,0,10">
+          <Label class="catalog_title" text="课程列表"/>
+          <Label name="course_count" font="system_12" normaltextcolor="workspace_muted" valign="center" margin="10,0,0,0"/>
+          <Control/><Button class="catalog_action" name="reset_filters" text="重置筛选"/>
+        </HBox>
+        <HBox height="32" childmargin="10" margin="0,0,0,8">
+          <Label class="catalog_label" text="课程时长" width="64" valign="center"/>
+          <RangeSlider name="duration" min="0" max="120" lower="0" upper="120" step="5"
+                       height="28" valign="center" trackcolor="workspace_line" selectedcolor="workspace_accent"
+                       tooltiptext="拖动两端筛选时长，空格切换端点，方向键微调"/>
+          <Label class="catalog_label" name="duration_label" width="100" valign="center"/>
+        </HBox>
+        <Box>
+          <DataGrid name="courses" columns="课程名称,158;学科,72;开课时间,142;状态,74;分钟,55" stretchcolumn="0"
+                    rowheight="39" headerheight="32" cellpadding="8" font="system_14" headerfont="system_bold_12"
+                    headertextcolor="workspace_muted" headercolor="workspace_panel" textcolor="workspace_ink"
+                    selectioncolor="workspace_tint" gridlinecolor="workspace_line" verticalgridlines="false"/>
+          <EmptyState name="no_courses" kind="nomatch" title="没有匹配的课程" actiontext="清除筛选" visible="false"/>
+          <BusyIndicator name="course_busy" busy="false" blockinput="true" ringsize="30"
+                         ringcolor="workspace_accent" bkcolor="workspace_panel" tooltiptext="正在筛选课程"/>
+        </Box>
+      </VBox>
+      <Control width="1" bkcolor="workspace_line"/>
+      <VBox width="348" padding="16,18,16,16" bkcolor="workspace_panel">
+        <Label class="catalog_title" text="课程按钮预览" height="30"/>
+        <HBox height="64" bkcolor="white" padding="12,0,12,0" margin="0,6,0,4" bordercolor="workspace_line" bordersize="1" borderround="7,7">
+          <CatalogPreviewButton name="preview" width="stretch" height="36" valign="center" font="system_bold_14" normaltextcolor="white"
+                  disabledcolor="workspace_line" disabledtextcolor="workspace_muted" borderround="5,5"/>
+        </HBox>
+        <Label class="catalog_label" name="preview_status" height="22"/>
+        <VListBox vscrollbar="true">
+          <Expander name="appearance" title="按钮属性" expanded="true" headerheight="35" height="auto">
+            <PropertyGrid name="properties" labelwidth="78">
+              <PropertyItem key="title" group="外观" label="文字" type="text" value="查看课程" defaultvalue="查看课程" required="true"/>
+              <PropertyItem key="height" group="外观" label="高度" type="number" min="28" max="56" step="2" value="36" defaultvalue="36"/>
+              <PropertyItem key="theme" group="外观" label="配色" type="enum" items="松绿|海蓝|琥珀" value="松绿" defaultvalue="松绿"/>
+              <PropertyItem key="foreground" group="外观" label="文字颜色" type="color" value="#FFFFFFFF" defaultvalue="#FFFFFFFF"/>
+              <PropertyItem key="enabled" group="交互" label="启用" type="bool" value="true" defaultvalue="true"/>
+              <PropertyItem key="id" group="交互" label="标识" type="text" value="course.open" readonly="true"/>
+            </PropertyGrid>
+          </Expander>
+        </VListBox>
+      </VBox>
+    </HBox>
+    <Flyout name="view_options" popupwidth="234" popupheight="122">
+      <VBox bkcolor="white" padding="14,10,14,10" childmargin="6">
+        <Label text="课程显示选项" font="system_bold_14" height="22" normaltextcolor="workspace_ink"/>
+        <CheckBox class="checkbox_font12" name="published_only" text="仅显示已发布课程" height="26"
+                  normalimage="file='../public/CheckBox/check_no.png' dest='0,5,16,21'"
+                  disabledimage="file='../public/CheckBox/check_no.png' dest='0,5,16,21' fade='80'"
+                  selectednormalimage="file='../public/CheckBox/check_yes.png' dest='0,5,16,21'"
+                  selecteddisabledimage="file='../public/CheckBox/check_yes.png' dest='0,5,16,21' fade='80'"/>
+        <Button class="catalog_action" name="apply_options" text="应用" halign="right" normalcolor="workspace_tint"/>
+      </VBox>
+    </Flyout>
+  </VBox>
+</Window>

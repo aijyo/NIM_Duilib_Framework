@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include "Image.h"
 #include "Window.h"
 
@@ -64,6 +65,9 @@ public:
 	 * @return 无
 	 */
 	static void ReloadSkin(const std::wstring& resourcePath);
+	static uint64_t GetSkinVersion() { return m_skinVersion; }
+	// Posted to live duilib windows after colors, fonts and images have changed.
+	static UINT GetSkinChangedMessage();
 
 	/**
 	 * @brief 获取绘制接口类对象
@@ -139,6 +143,8 @@ public:
 	 * @return 返回 DWORD 格式的颜色描述值
 	 */
 	static DWORD GetTextColor(const std::wstring& strName);
+	// A component default is used only when the active theme omits the name.
+	static void AddDefaultTextColor(const std::wstring& strName, DWORD color);
 
 	/**
 	 * @brief 删除所有全局颜色属性
@@ -449,12 +455,15 @@ private:
 	typedef std::map<std::wstring, std::weak_ptr<ImageInfo>, ImageCacheKeyCompare> MapStringToImagePtr;
 
 	static std::wstring m_pStrResourcePath; //全局的资源路径，换肤的时候修改这个变量
-	static std::vector<Window*> m_aPreMessages;
+	friend class Window;
+	static uint64_t m_skinVersion;
+	static std::vector<Window*> m_windows;
 	static std::map<std::wstring, std::unique_ptr<WindowBuilder>> m_builderMap;
 	static CreateControlCallback m_createControlCallback;
 
 	static MapStringToImagePtr m_mImageHash;
 	static std::map<std::wstring, DWORD> m_mapTextColor;
+	static std::map<std::wstring, DWORD> m_defaultTextColors;
 	static std::map<std::wstring, std::wstring> m_mGlobalClass;
 	static std::map<std::wstring, TFontInfo*> m_mCustomFonts;
 

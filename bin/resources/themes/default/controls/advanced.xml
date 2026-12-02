@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="1032,644" mininfo="780,550" caption="0,0,0,52" sizebox="4,4,4,4" roundcorner="8,8">
+  <Class name="work_section" font="system_bold_16" normaltextcolor="workspace_ink" height="24" align="left,vcenter"/>
+  <Class name="work_field_label" font="system_14" normaltextcolor="workspace_muted" align="left,vcenter"/>
+  <Class name="work_field" height="38" font="system_14"/>
+  <VBox bkcolor="white">
+    <HBox height="52" padding="20,0,12,0" bkcolor="workspace_forest">
+      <VBox width="28" height="28" valign="center" bkcolor="workspace_mint" borderround="6,6" padding="6,7,6,7" childmargin="3" mouse="false">
+        <Control height="2" width="16" bkcolor="workspace_forest"/>
+        <Control height="2" width="11" bkcolor="workspace_forest"/>
+        <Control height="2" width="14" bkcolor="workspace_forest"/>
+      </VBox>
+      <Label text="任务工作台" font="system_bold_16" normaltextcolor="white" margin="12,0,0,0" valign="center"/>
+      <Control/>
+      <Button class="btn_wnd_white_min" name="minbtn" margin="6,0,6,0" valign="center" tooltiptext="最小化"/>
+      <Button class="btn_wnd_white_close" name="closebtn" margin="6,0,0,0" valign="center" tooltiptext="关闭"/>
+    </HBox>
+    <SplitView name="split" position="278" firstmin="236" secondmin="426" dividerwidth="7">
+      <VBox bkcolor="workspace_panel" padding="20,22,17,16">
+        <HBox height="28">
+          <Label class="work_section" text="筛选条件" valign="center"/>
+          <Control/>
+          <Button name="reset_filters" text="重置" font="system_12" normaltextcolor="workspace_accent" disabledtextcolor="workspace_muted" hotcolor="workspace_tint" borderround="5,5" width="44" height="26" valign="center"/>
+        </HBox>
+        <FormGrid name="form" columns="*" rows="20,38,20,38" childmargin="7" height="137" margin="0,18,0,0">
+          <GridCell><Label class="work_field_label" text="项目"/></GridCell>
+          <GridCell row="1"><SearchComboBox class="work_field" name="project" items="全部项目|桌面客户端|移动客户端|管理工具" selectedindex="0" prompttext="查找项目" emptytext="无匹配结果"/></GridCell>
+          <GridCell row="2"><Label class="work_field_label" text="截止日期"/></GridCell>
+          <GridCell row="3"><DatePicker class="work_field" name="deadline" prompttext="不限日期"/></GridCell>
+        </FormGrid>
+        <Control height="1" bkcolor="workspace_line" margin="0,22,0,18"/>
+        <Calendar name="calendar" height="232" width="stretch"/>
+      </VBox>
+      <VBox padding="22,18,22,18" bkcolor="white">
+        <HBox height="40" margin="0,0,0,9">
+          <Label name="project_title" text="全部项目" font="system_bold_22" normaltextcolor="workspace_ink" valign="center"/>
+          <Control/>
+          <Label name="task_count" font="system_14" normaltextcolor="workspace_muted" valign="center"/>
+        </HBox>
+        <TabView name="tabs" headerheight="42" tabwidth="98" tabfont="system_14" activefont="system_bold_14"
+                 transition="fade-slide" transitionduration="200">
+          <TabPage title="任务列表" closable="false">
+            <Box margin="0,12,0,0">
+              <DataGrid name="tasks" columns="编号,100;任务名称,194;截止日期,116;状态,104" stretchcolumn="1" verticalgridlines="false"
+                        font="system_14" headerfont="system_bold_12" headertextcolor="workspace_muted" headercolor="workspace_panel" textcolor="workspace_ink"
+                        selectioncolor="workspace_tint" gridlinecolor="workspace_line" rowheight="43" headerheight="34" cellpadding="12"/>
+              <Label name="empty_tasks" text="没有符合条件的任务" font="system_14" normaltextcolor="workspace_muted" halign="center" valign="center" visible="false" mouse="false"/>
+            </Box>
+          </TabPage>
+          <TabPage title="提醒">
+            <VBox padding="0,22,0,0" childmargin="10">
+              <Label class="work_section" text="提醒时间"/>
+              <DatePicker class="work_field" name="reminder" width="244" showtime="true"/>
+            </VBox>
+          </TabPage>
+        </TabView>
+      </VBox>
+    </SplitView>
+  </VBox>
+</Window>

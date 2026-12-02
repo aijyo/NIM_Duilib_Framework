@@ -70,6 +70,11 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="!$(PlatformToolset.EndsWith('_xp'))">
+    <NimControlsWithWebView2 Condition="'$(NimControlsWithWebView2)'==''">true</NimControlsWithWebView2>
+    <NimControlsWithFlash>true</NimControlsWithFlash>
+    <OnlyReferenceAndBuildProjectsEnabledInSolutionConfiguration>false</OnlyReferenceAndBuildProjectsEnabledInSolutionConfiguration>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <LinkIncremental>true</LinkIncremental>
     <IntDir>$(ProjectDir)..\..\tmp\$(PlatformName)\$(ProjectName)\$(Configuration)\</IntDir>
@@ -147,6 +152,7 @@
       <SubSystem>Windows</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
@@ -166,18 +172,45 @@
       <SubSystem>Windows</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(NimControlsWithWebView2)'=='true'">
+    <ClCompile><PreprocessorDefinitions>NIM_CONTROLS_WITH_WEBVIEW2;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
+  </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="main.h" />
+    <ClInclude Include="advanced_form.h" />
+    <ClInclude Include="interactive_form.h" />
+    <ClInclude Include="catalog_form.h" />
+    <ClInclude Include="motion_form.h" />
+    <ClInclude Include="settings_gallery.h" />
+    <ClInclude Include="course_gallery.h" />
+    <ClInclude Include="task_wizard.h" />
+    <ClInclude Include="presets_form.h" />
+    <ClInclude Include="..\flash\lesson_window.h" />
     <ClInclude Include="controls_form.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="targetver.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="controls_form.cpp" />
+    <ClCompile Include="..\flash\lesson_window.cpp" Condition="'$(NimControlsWithFlash)'=='true'">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="advanced_form.cpp" />
+    <ClCompile Include="interactive_form.cpp" />
+    <ClCompile Include="catalog_form.cpp" />
+    <ClCompile Include="motion_form.cpp" />
+    <ClCompile Include="settings_gallery.cpp" />
+    <ClCompile Include="course_gallery.cpp" />
+    <ClCompile Include="web_gallery.cpp" Condition="'$(NimControlsWithWebView2)'=='true'" />
+    <ClCompile Include="task_wizard.cpp" />
+    <ClCompile Include="presets_form.cpp" />
+    <ClCompile Include="controls_form.cpp">
+      <PreprocessorDefinitions Condition="'$(NimControlsWithFlash)'=='true'">NIM_CONTROLS_WITH_FLASH;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
@@ -202,6 +235,12 @@
     </ProjectReference>
     <ProjectReference Include="..\..\ui_components\ui_components.vcxproj">
       <Project>{0149ba6e-3c0a-426d-aa0a-0b9ec7742f19}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ui_components\webview2\webview2.vcxproj" Condition="'$(NimControlsWithWebView2)'=='true'">
+      <Project>{C26B62C4-6274-4B8C-A2D6-882B5E6377C5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\ui_components\flash_player\flash_player.vcxproj" Condition="'$(NimControlsWithFlash)'=='true'">
+      <Project>{7BC90982-F572-472A-9039-EF924D39BF8D}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

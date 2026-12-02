@@ -1,7 +1,17 @@
 #include "stdafx.h"
 #include "controls_form.h"
+#include "advanced_form.h"
+#include "interactive_form.h"
+#include "catalog_form.h"
+#include "motion_form.h"
+#include "settings_gallery.h"
+#include "course_gallery.h"
+#include "presets_form.h"
+#ifdef NIM_CONTROLS_WITH_FLASH
+#include "../flash/lesson_window.h"
+#endif
 
-#include <fstream>
+#include "base/file/file_util.h"
 
 const std::wstring ControlForm::kClassName = L"Controls";
 
@@ -32,9 +42,9 @@ std::wstring ControlForm::GetWindowClassName() const
 void ControlForm::InitWindow()
 {
 	/**
-	 * ÎªÁËÈÃ´úÂë¿´ÆğÀ´Ïà¶ÔÈİÒ×Àí½â£¬²»ĞèÒªÆµ·±¸ú½ø²ÅÄÜ¿´Ã÷°×Ê¾Àı´úÂë
-	 * ÎÒÃÇ½«Ò»Ğ©¿Ø¼ş´¢´æÎª¾Ö²¿±äÁ¿£¬ÕıÈ·µÄÊ¹ÓÃÓ¦¸ÃÊÇ½«ËûÃÇ×÷Îª³ÉÔ±±äÁ¿
-	 * ²»ÒªÔÚÃ¿´ÎÊ¹ÓÃµÄÊ±ºò¶¼ĞèÒª FindControl£¬·ñÔò»áÓ°ÏìĞÔÄÜ´úÂë²»Ò×¶Á
+	 * ä¸ºäº†è®©ä»£ç çœ‹èµ·æ¥ç›¸å¯¹å®¹æ˜“ç†è§£ï¼Œä¸éœ€è¦é¢‘ç¹è·Ÿè¿›æ‰èƒ½çœ‹æ˜ç™½ç¤ºä¾‹ä»£ç 
+	 * æˆ‘ä»¬å°†ä¸€äº›æ§ä»¶å‚¨å­˜ä¸ºå±€éƒ¨å˜é‡ï¼Œæ­£ç¡®çš„ä½¿ç”¨åº”è¯¥æ˜¯å°†ä»–ä»¬ä½œä¸ºæˆå‘˜å˜é‡
+	 * ä¸è¦åœ¨æ¯æ¬¡ä½¿ç”¨çš„æ—¶å€™éƒ½éœ€è¦ FindControlï¼Œå¦åˆ™ä¼šå½±å“æ€§èƒ½ä»£ç ä¸æ˜“è¯»
 	 */
 
 	/* Initialize ListBox data */
@@ -85,22 +95,10 @@ void ControlForm::InitWindow()
 
 	/* Load xml file content in global misc thread, and post update RichEdit task to UI thread */
 	StdClosure closure = [this]() {
-		std::streamoff length = 0;
-		std::wstring xml;
-		std::wstring controls_xml = ui::GlobalManager::GetResourcePath() + GetWindowResourcePath() + GetSkinFile();
-
-		std::wifstream ifs(controls_xml.c_str());
-		if (ifs.is_open())
-		{
-			ifs.seekg(0, std::ios_base::end);
-			length = ifs.tellg();
-			ifs.seekg(0, std::ios_base::beg);
-
-			xml.resize(static_cast<unsigned int>(length) + 1);
-			ifs.read(&xml[0], length);
-
-			ifs.close();
-		}
+		std::wstring path = ui::GlobalManager::GetResourcePath() + GetWindowResourcePath() + GetSkinFile();
+		std::string bytes;
+		if (!nbase::ReadFileToString(path, bytes)) return;
+		std::wstring xml = nbase::UTF8ToUTF16(bytes);
 
 		// Post task to UI thread
 		nbase::ThreadManager::PostTask(kThreadUI, nbase::Bind(&ControlForm::OnLoadedResourceFile, this, xml)); // or Post2UI(nbase::Bind(&ControlForm::OnLoadedResourceFile, this, xml));
@@ -114,6 +112,64 @@ void ControlForm::InitWindow()
 		nbase::ThreadManager::PostTask(kThreadUI, nbase::Bind(&ControlForm::OnProgressValueChagned, this, time_delta.ToMilliseconds() % 100));
 	};
 	nbase::ThreadManager::PostRepeatedTask(kThreadGlobalMisc, ToWeakCallback(repeat_task), nbase::TimeDelta::FromMilliseconds(200));
+
+#ifdef NIM_CONTROLS_WITH_FLASH
+    if (auto* flash = dynamic_cast<ui::Button*>(FindControl(L"flash_lesson"))) {
+        flash->SetVisible_(true);
+        flash->AttachClick([this](ui::EventArgs*) {
+            ShowFlashLessonWindow(m_hWnd);
+            return true;
+        });
+    }
+#endif
+
+    static_cast<ui::Button*>(FindControl(L"settings_gallery"))->AttachClick([this](ui::EventArgs*) {
+        ShowSettingsGallery(m_hWnd);
+        return true;
+    });
+    static_cast<ui::Button*>(FindControl(L"course_gallery"))->AttachClick([this](ui::EventArgs*) {
+        ShowCourseGallery(m_hWnd);
+        return true;
+    });
+#ifdef NIM_CONTROLS_WITH_WEBVIEW2
+    auto* web = static_cast<ui::Button*>(FindControl(L"web_gallery"));
+    web->SetVisible(true);
+    web->AttachClick([this](ui::EventArgs*) {
+        ShowWebGallery(m_hWnd);
+        return true;
+    });
+#endif
+
+    static_cast<ui::Button*>(FindControl(L"motion"))->AttachClick([this](ui::EventArgs*) {
+        ShowMotionForm(m_hWnd);
+        return true;
+    });
+
+    if (auto* catalog = dynamic_cast<ui::Button*>(FindControl(L"catalog"))) {
+        catalog->AttachClick([this](ui::EventArgs*) {
+            ShowCatalogForm(m_hWnd);
+            return true;
+        });
+    }
+
+    if (auto* presets = dynamic_cast<ui::Button*>(FindControl(L"presets"))) {
+        presets->AttachClick([this](ui::EventArgs*) {
+            ShowPresetsForm(m_hWnd);
+            return true;
+        });
+    }
+
+    if (auto* interactive = dynamic_cast<ui::Button*>(FindControl(L"interactive"))) {
+        interactive->AttachClick([this](ui::EventArgs*) {
+            ShowInteractiveForm(m_hWnd);
+            return true;
+        });
+    }
+
+    static_cast<ui::Button*>(FindControl(L"advanced"))->AttachClick([this](ui::EventArgs*) {
+        ShowAdvancedForm(m_hWnd);
+        return true;
+    });
 
 	/* Show settings menu */
 	ui::Button* settings = dynamic_cast<ui::Button*>(FindControl(L"settings"));

@@ -19,6 +19,7 @@
     <Filter Include="toast">
       <UniqueIdentifier>{58d06459-bf5d-48b5-b653-9461e77b1773}</UniqueIdentifier>
     </Filter>
+    <Filter Include="advanced_controls"/>
     <Filter Include="menu">
       <UniqueIdentifier>{b12ecb80-abc3-46d1-960d-de7aa972379d}</UniqueIdentifier>
     </Filter>
@@ -60,6 +61,54 @@
     <ClInclude Include="msgbox\msgbox.h">
       <Filter>msgbox</Filter>
     </ClInclude>
+    <ClInclude Include="advanced_controls.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="presets\feedback.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="presets\path_picker.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="presets\validation_field.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="data_grid\data_grid.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="date_picker\date_picker.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="form_grid\form_grid.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="search_combo\search_combo.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="spin_box\spin_box.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="date_range_picker\date_range_picker.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="expander\expander.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="date_time_picker\date_time_picker.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="color_picker\color_picker.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="dialog_service\dialog_service.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="tag\tag.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="hot_key_box\hot_key_box.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="password_box\password_box.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="range_slider\range_slider.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="chart\stock_chart.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="chart\stock_chart_impl.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="chart\stock_chart_ma.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="chart\stock_chart_profile.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="chart\stock_chart_gpu.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="chart\stock_chart_data.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="chart\stock_chart_renderer.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="busy_indicator\busy_indicator.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="drawer\drawer.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="notification_host\notification_host.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="motion\motion.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="pager\pager.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="split_button\split_button.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="wizard\wizard.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="toggle_switch\toggle_switch.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="breadcrumb_bar\breadcrumb_bar.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="navigation_view\navigation_view.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="badge\badge.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="font_icon\font_icon.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="time_picker\time_picker.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="auto_suggest_box\auto_suggest_box.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="virtualizing_grid_view\virtualizing_grid_view.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="content_dialog\content_dialog.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="flyout\flyout.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="property_grid\property_grid.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="search_fields\search_fields.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="split_view\split_view.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="tab_view\tab_view.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="input_popup.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="skin_color_bindings.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="menu\ui_menu.h">
       <Filter>menu</Filter>
     </ClInclude>
@@ -143,6 +192,49 @@
     <ClCompile Include="msgbox\msgbox.cpp">
       <Filter>msgbox</Filter>
     </ClCompile>
+    <ClCompile Include="advanced_controls.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="presets\feedback.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="presets\path_picker.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="presets\validation_field.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="data_grid\data_grid.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="date_picker\date_picker.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="form_grid\form_grid.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="search_combo\search_combo.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="spin_box\spin_box.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="date_range_picker\date_range_picker.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="expander\expander.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="date_time_picker\date_time_picker.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="color_picker\color_picker.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="dialog_service\dialog_service.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="tag\tag.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="hot_key_box\hot_key_box.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="password_box\password_box.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="range_slider\range_slider.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="chart\stock_chart.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="chart\stock_chart_scene.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="chart\stock_chart_data.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="chart\stock_chart_renderer.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="busy_indicator\busy_indicator.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="drawer\drawer.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="notification_host\notification_host.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="motion\motion.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="pager\pager.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="split_button\split_button.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="wizard\wizard.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="toggle_switch\toggle_switch.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="breadcrumb_bar\breadcrumb_bar.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="navigation_view\navigation_view.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="badge\badge.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="font_icon\font_icon.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="time_picker\time_picker.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="auto_suggest_box\auto_suggest_box.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="virtualizing_grid_view\virtualizing_grid_view.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="content_dialog\content_dialog.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="flyout\flyout.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="property_grid\property_grid.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="search_fields\search_fields.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="split_view\split_view.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="tab_view\tab_view.cpp"><Filter>advanced_controls</Filter></ClCompile>
     <ClCompile Include="menu\ui_menu.cpp">
       <Filter>menu</Filter>
     </ClCompile>

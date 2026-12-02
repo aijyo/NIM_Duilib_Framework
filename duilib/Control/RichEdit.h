@@ -951,6 +951,9 @@ protected:
     bool m_bWordWrap;
 	bool m_bNumberOnly;
 	bool m_bInited;
+	uint64_t m_skinVersion = 0;
+	bool m_bThemeFont = true;
+	bool m_bThemeTextColor = true;
 	bool m_bAllowPrompt;
 	bool m_bSelAllEver;			//只在第一次时全选
 	bool m_bNoSelOnKillFocus;	//针对 m_bEnabled && m_bReadOnly

@@ -113,13 +113,24 @@ class SkinValidationTests(unittest.TestCase):
     def test_language_font_and_color_references(self):
         lang = self.write("gdstrings.ini", "; ignore=test\nID=Hello\n")
         self.write("global.xml", '<Global><Font id="body" name="system"/><TextColor name="fg" value="#ff004488"/></Global>')
-        xml = '<Window><Box><Label textid="ID" font="body" normaltextcolor="fg"/></Box></Window>'
+        xml = '<Window><Box><Label textid="ID" font="body" normaltextcolor="fg" hotcolor="#abcdef" pushedcolor="#00000000"/></Box></Window>'
         self.write("main/page.xml", xml)
         self.assertEqual(self.cli(self.skin, "--lang", lang, "--strict").returncode, 0)
         self.write("main/page.xml", xml.replace("ID", "missing").replace('"body"', '"absent"').replace('"fg"', '"unknown"'))
         result = self.cli(self.skin, "--lang", lang)
         for rule in ("string", "font", "color"):
             self.assertIn(f"warning [{rule}]", result.stdout)
+
+    def test_advanced_control_color_references(self):
+        self.write("global.xml", '<Global><TextColor name="header" value="#ff112233"/></Global>')
+        xml = '<Window><Box><DataGrid headercolor="header" gridlinecolor="#00000000"/></Box></Window>'
+        self.write("main/page.xml", xml)
+        result = self.cli(self.skin, "--custom-tag", "DataGrid", "--strict")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.write("main/page.xml", xml.replace('="header"', '="typo"').replace("#00000000", "#12zz34"))
+        result = self.cli(self.skin, "--custom-tag", "DataGrid", "--strict")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout.count("[color]"), 2, result.stdout)
 
     def test_included_skin_uses_host_images(self):
         self.write("main/page.xml", '<Window><Box><Include source="parts/row.xml"/></Box></Window>')

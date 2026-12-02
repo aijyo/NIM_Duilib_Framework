@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="850,600" mininfo="630,450" caption="0,0,0,48" sizebox="5,5,5,5" shadowattached="false">
+  <Class name="course_field" height="36" bkcolor="white" bordercolor="workspace_line" bordersize="1" borderround="6,6"/>
+  <Class name="course_field_label" height="22" font="system_12" normaltextcolor="workspace_muted"/>
+  <Class name="course_entry_text" font="system_14" normaltextcolor="workspace_ink"/>
+  <Class name="course_option" font="system_14" normaltextcolor="workspace_ink" hotcolor="workspace_tint"/>
+  <Class name="course_action" height="32" font="system_bold_14" normaltextcolor="white" normalcolor="workspace_accent"
+         hotcolor="workspace_forest" pushedcolor="workspace_forest" borderround="6,6" cursortype="hand"/>
+  <VBox bkcolor="white">
+    <HBox height="48" padding="20,0,14,0" bkcolor="workspace_forest">
+      <FontIcon codepoint="E8B7" width="26" height="26" valign="center" normaltextcolor="workspace_mint"/>
+      <Label text="课程资源库" font="system_bold_18" normaltextcolor="white" valign="center" margin="10,0,0,0"/>
+      <Control/>
+      <Button class="btn_wnd_white_min" name="minbtn" valign="center" margin="0,0,12,0" tooltiptext="最小化"/>
+      <Button class="btn_wnd_white_close" name="closebtn" valign="center" tooltiptext="关闭"/>
+    </HBox>
+    <HBox height="90" padding="22,13,22,15" childmargin="18">
+      <VBox>
+        <Label class="course_field_label" text="查找课程"/>
+        <AutoSuggestBox class="course_field" name="search" prompttext="输入课程名、分类或编号"
+                        editclass="course_entry_text" itemclass="course_option" itemheight="34" maxvisible="6"/>
+      </VBox>
+      <VBox width="156">
+        <Label class="course_field_label" text="提醒时间"/>
+        <TimePicker class="course_field" name="reminder" value="09:30" editclass="course_entry_text"
+                    itemclass="course_option" confirmclass="course_action"/>
+      </VBox>
+    </HBox>
+    <Control height="1" bkcolor="workspace_line"/>
+    <VBox padding="22,12,22,12" bkcolor="workspace_panel">
+      <HBox height="36" margin="0,0,0,8">
+        <Label font="system_bold_18" text="课程目录" normaltextcolor="workspace_ink" valign="center"/>
+        <Label name="results" font="system_12" normaltextcolor="workspace_muted" margin="12,0,0,0" valign="center"/>
+        <Control/>
+        <Label text="已收藏" font="system_12" normaltextcolor="workspace_muted" valign="center"/>
+        <Badge name="favorite_count" height="20" showzero="true" max="99" bkcolor="workspace_tint" normaltextcolor="workspace_accent"
+               margin="6,0,0,0" valign="center"/>
+      </HBox>
+      <Box>
+        <VirtualizingGridView name="cards" itemtemplate="course_card.xml" itemwidth="225" itemheight="104" gap="10" selectioncolor="workspace_accent"/>
+        <Label name="empty" visible="false" text="没有匹配的课程" font="system_16" normaltextcolor="workspace_muted" halign="center" valign="center"/>
+      </Box>
+    </VBox>
+    <Control height="1" bkcolor="workspace_line"/>
+    <HBox height="56" padding="22,0,22,0">
+      <Label name="selected_course" font="system_bold_14" normaltextcolor="workspace_ink" valign="center"/>
+      <Control/>
+      <Label name="reminder_summary" font="system_12" normaltextcolor="workspace_muted" valign="center" margin="0,0,14,0"/>
+      <Button class="course_action" name="favorite" text="收藏课程" width="88" valign="center" disabledcolor="workspace_line"/>
+    </HBox>
+  </VBox>
+</Window>

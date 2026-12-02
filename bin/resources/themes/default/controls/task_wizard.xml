@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="524,408" mininfo="460,398" caption="0,0,0,46" sizebox="4,4,4,4" roundcorner="8,8">
+  <Class name="task_heading" height="32" font="system_bold_18" normaltextcolor="workspace_ink"/>
+  <Class name="task_label" height="22" font="system_bold_14" normaltextcolor="workspace_ink"/>
+  <Class name="task_error" font="system_12" height="20" normaltextcolor="preset_error_ink"/>
+  <Class name="task_edit" height="36" padding="10,6,10,5" bkcolor="white" normaltextcolor="workspace_ink"
+         promptcolor="workspace_muted" bordercolor="workspace_line" bordersize="1" borderround="5,5" multiline="false" wanttab="false"/>
+  <Class name="task_steps" height="40" padding="0,2,0,2" childmargin="6"/>
+  <Class name="task_step" font="system_14" normaltextcolor="workspace_muted" selectedtextcolor="workspace_accent"
+         selectednormalcolor="workspace_tint" borderround="6,6" align="center,vcenter" singleline="true" endellipsis="true"/>
+  <Class name="task_body" padding="2,18,2,8"/>
+  <Class name="task_footer" height="50" childmargin="8"/>
+  <Class name="task_button" width="88" height="34" font="system_bold_14" normalcolor="workspace_panel"
+         normaltextcolor="workspace_ink" hotcolor="workspace_tint" pushedcolor="workspace_mint"
+         disabledtextcolor="workspace_muted" disabledcolor="workspace_panel" borderround="6,6" cursortype="hand"/>
+  <Class name="task_primary" width="96" normalcolor="workspace_accent" normaltextcolor="white"
+         hotcolor="workspace_forest" pushedcolor="workspace_ink"/>
+  <Class name="task_choice" height="40" width="stretch" font="system_14" normaltextcolor="workspace_ink"
+         selectedtextcolor="workspace_accent" selectednormalcolor="workspace_tint" selectedhotcolor="workspace_tint"
+         hotcolor="workspace_panel" bordercolor="workspace_line" bordersize="1" borderround="6,6" cursortype="hand"/>
+  <Class name="task_key" width="96" height="34" align="left" textpadding="0,8,0,0" font="system_14" normaltextcolor="workspace_muted"/>
+  <Class name="task_value" width="stretch" height="34" align="left" textpadding="0,8,0,0" font="system_14" normaltextcolor="workspace_ink" singleline="true" endellipsis="true"/>
+  <VBox bkcolor="white">
+    <HBox height="46" bkcolor="workspace_forest" padding="20,0,16,0">
+      <Label text="新建任务" font="system_bold_18" normaltextcolor="white" valign="center"/>
+      <Control/>
+      <Button class="btn_wnd_white_close" name="closebtn" valign="center" tooltiptext="关闭"/>
+    </HBox>
+    <Wizard name="task_wizard" padding="22,14,22,8" headerclass="task_steps" stepclass="task_step"
+            contentclass="task_body" footerclass="task_footer" buttonclass="task_button"
+            nextbuttonclass="task_primary" finishtext="创建任务">
+      <WizardPage title="任务信息">
+        <ValidationField name="task_title_field" label="任务名称" required="true" requiredmessage="请输入任务名称。"
+                         labelclass="task_label" errorclass="task_error">
+          <RichEdit class="simple prompt task_edit" name="task_title" prompttext="输入任务名称，最多 24 个字符"/>
+        </ValidationField>
+        <ValidationField name="task_hours_field" label="预计工时（小时）" required="true" requiredmessage="请输入预计工时。"
+                         labelclass="task_label" errorclass="task_error" margin="0,12,0,0">
+          <RichEdit class="simple prompt task_edit" name="task_hours" text="2.0" prompttext="0.5 至 100"/>
+        </ValidationField>
+      </WizardPage>
+      <WizardPage title="任务状态">
+        <Label class="task_heading" text="初始状态"/>
+        <HBox height="40" childmargin="10" margin="0,10,0,0">
+          <Option class="task_choice" name="task_pending" group="task_states" text="待处理" selected="true"/>
+          <Option class="task_choice" name="task_active" group="task_states" text="进行中"/>
+        </HBox>
+        <HBox height="40" childmargin="10" margin="0,10,0,0">
+          <Option class="task_choice" name="task_completed" group="task_states" text="已完成"/>
+          <Option class="task_choice" name="task_paused" group="task_states" text="已暂停"/>
+        </HBox>
+      </WizardPage>
+      <WizardPage title="确认创建">
+        <Label class="task_heading" text="确认任务信息"/>
+        <VBox height="118" bkcolor="workspace_panel" padding="14,8,14,8" borderround="6,6" margin="0,8,0,0">
+          <HBox height="34"><Label class="task_key" text="任务名称"/><Label class="task_value" name="task_confirm_title"/></HBox>
+          <HBox height="34"><Label class="task_key" text="预计工时"/><Label class="task_value" name="task_confirm_hours"/></HBox>
+          <HBox height="34"><Label class="task_key" text="初始状态"/><Label class="task_value" name="task_confirm_status"/></HBox>
+        </VBox>
+        <Label class="task_error" name="task_save_error" text="未能保存，请处理表格中正在编辑的内容后重试。" height="auto"
+               width="stretch" multiline="true" margin="0,8,0,0" visible="false"/>
+      </WizardPage>
+    </Wizard>
+  </VBox>
+</Window>

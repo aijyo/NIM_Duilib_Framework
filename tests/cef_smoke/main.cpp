@@ -25,6 +25,58 @@ struct SmokeRun {
     }
 };
 
+// Submit a burst before the application loop can consume any paint callbacks.
+class PaintProbe : public nim_comp::CefControl {
+public:
+    void OnPaint(CefRefPtr<CefBrowser>, CefRenderHandler::PaintElementType type,
+        const CefRenderHandler::RectList& dirty, const std::string* bytes, int width, int height) override {
+        auto& frame = type == PET_VIEW ? view : popup;
+        ++frame.count;
+        frame.pixels = *bytes;
+        frame.damage = dirty;
+        frame.width = width;
+        frame.height = height;
+    }
+
+    struct Frame {
+        int count = 0;
+        int width = 0;
+        int height = 0;
+        std::string pixels;
+        CefRenderHandler::RectList damage;
+    };
+    Frame view, popup;
+};
+
+void CheckPaintQueue(CefRefPtr<CefBrowser> browser, std::function<void(bool)> complete) {
+    auto probe = std::make_shared<PaintProbe>();
+    CefRefPtr<nim_comp::BrowserHandler> handler(new nim_comp::BrowserHandler);
+    handler->SetHandlerDelegate(probe.get());
+    std::string view(6 * 4 * 4, 'v');
+    std::string popup(2 * 3 * 4, 'p');
+    handler->OnPaint(browser, PET_VIEW, {CefRect(1, 1, 1, 1)}, view.data(), 6, 4);
+    handler->OnPaint(browser, PET_POPUP, {}, popup.data(), 2, 3);
+    for (int i = 0; i < 100; ++i) {
+        view[(2 * 6 + 4) * 4] = static_cast<char>(i);
+        handler->OnPaint(browser, PET_VIEW, {CefRect(4, 2, 1, 1)}, view.data(), 6, 4);
+    }
+    // Same byte count, different geometry: both storage and the accumulated damage must reset.
+    popup.assign(3 * 2 * 4, 'r');
+    handler->OnPaint(browser, PET_POPUP, {CefRect(0, 0, 1, 1)}, popup.data(), 3, 2);
+    nbase::ThreadManager::PostTask(nim_comp::kThreadUI, [handler, probe, browser, view, popup, complete]() {
+        const bool ok = probe->view.count == 1 && probe->view.pixels == view &&
+            probe->view.damage == CefRenderHandler::RectList(1, CefRect(1, 1, 4, 2)) &&
+            probe->popup.count == 1 && probe->popup.pixels == popup &&
+            probe->popup.width == 3 && probe->popup.height == 2 &&
+            probe->popup.damage == CefRenderHandler::RectList(1, CefRect(0, 0, 3, 2));
+        handler->OnPaint(browser, PET_VIEW, {}, view.data(), 6, 4);
+        handler->SetHandlerDelegate(nullptr);
+        nbase::ThreadManager::PostTask(nim_comp::kThreadUI, [probe, ok, complete]() {
+            complete(ok && probe->view.count == 1);
+        });
+    });
+}
+
 class SmokeWindow : public ui::WindowImplBase {
 public:
     explicit SmokeWindow(SmokeRun& run) : run_(run) {}
@@ -61,6 +113,12 @@ public:
             browser_ = browser;
             if (browser_->GetHost()->IsWindowRenderingDisabled() == run_.native)
                 Finish("CEF rendering mode differs from the requested control");
+            if (!run_.native) {
+                CheckPaintQueue(browser, ToWeakCallback([this](bool ok) {
+                    paintQueueVerified_ = ok;
+                    if (!ok) Finish("offscreen paint coalescing, resize, or teardown failed");
+                }));
+            }
         }));
         page_->AttachLoadEnd(ToWeakCallback([this](int status) {
             const auto url = page_->GetURL();
@@ -182,7 +240,8 @@ private:
             started_ = true;
             BeginRoundTrip();
         }
-        if (phase_ == Phase::Initial && pageConfirmed_ && jsConfirmed_ && missingJsConfirmed_ && HasRendered()) {
+        if (phase_ == Phase::Initial && pageConfirmed_ && jsConfirmed_ && missingJsConfirmed_ &&
+            (run_.native || paintQueueVerified_) && HasRendered()) {
             // Also exercise repeated loads once the first document has committed.
             phase_ = Phase::Replacing;
             page_->LoadString(L"<title>Intermediate</title>", kPageUrl);
@@ -214,6 +273,7 @@ private:
     bool finalTitle_ = false;
     bool started_ = false;
     bool pageConfirmed_ = false;
+    bool paintQueueVerified_ = false;
     bool jsConfirmed_ = false;
     bool missingJsConfirmed_ = false;
     Phase phase_ = Phase::Initial;

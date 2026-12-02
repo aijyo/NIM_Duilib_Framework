@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="800,540" mininfo="460,400" caption="0,0,0,44" sizebox="5,5,5,5" shadowattached="false">
+  <VBox bkcolor="white">
+    <HBox height="44" padding="18,0,12,0" bkcolor="workspace_forest">
+      <Label text="WebView2 网页" valign="center" font="system_bold_16" normaltextcolor="white"/>
+      <Control/>
+      <Button class="btn_wnd_white_min" name="minbtn" valign="center" margin="0,0,10,0" tooltiptext="最小化"/>
+      <Button class="btn_wnd_white_close" name="closebtn" valign="center" tooltiptext="关闭"/>
+    </HBox>
+    <HBox height="44" padding="18,0,16,0" bkcolor="workspace_panel">
+      <Label text="本地页面  /  palette.html" valign="center" font="system_14" normaltextcolor="workspace_muted"/>
+      <Control/>
+      <Button name="reload" text="重新加载" width="88" height="30" valign="center" font="system_bold_14" borderround="4,4"
+              normaltextcolor="workspace_accent" hotcolor="workspace_tint" pushedcolor="workspace_mint" cursortype="hand"/>
+    </HBox>
+    <WebView2 name="web" src="web/palette.html" zoom="1" contextmenu="false"/>
+  </VBox>
+</Window>

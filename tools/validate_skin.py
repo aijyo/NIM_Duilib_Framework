@@ -14,6 +14,8 @@ DEFAULT_THEME = REPO / "bin/resources/themes/default"
 # These controls are registered by the particular sample application / component.
 SAMPLE_FACTORIES = {
     "cef/cef.xml": "CefControl",
+    "controls/web_gallery.xml": "WebView2",
+    "controls/catalog.xml": "CatalogPreviewButton",
     "menu/settings_menu.xml": "MenuElement",
     "multi_browser/multi_browser.xml": "CustomTabBox",
     "multi_browser/browser_box.xml": "CefControl",
@@ -140,6 +142,8 @@ class Validator:
         self.window_dir = window_dir.resolve() if window_dir else None
         self.builtins, self.events = cpp_vocabulary()
         self.controls = self.builtins | set(custom_tags)
+        self.advanced = set(re.findall(r'name == L"([^"]+)"', cpp("ui_components/advanced_controls.cpp")))
+        self.resource_tags = self.builtins | self.advanced | {"Window", "WebView2"}
         self.documents = {}
         self.checked = set()
         self.issues = set()
@@ -211,6 +215,10 @@ class Validator:
         factory = set()
         if self.theme == DEFAULT_THEME.resolve() and self.theme in path.parents:
             relative = path.relative_to(self.theme)
+            if relative.parts[0] in {"controls", "stock_chart"}:
+                application.update(self.advanced)
+            if relative.parts[0] == "flash":
+                application.add("FlashPlayer")  # Registered by the standalone lesson player.
             if relative.parts[0] == "virtualbox":
                 application.add("VirtualTileBox")  # Registered by that application's Startup.
             if relative.as_posix() in SAMPLE_FACTORIES:
@@ -334,9 +342,10 @@ class Validator:
                 self.report(path, node.line, "warning", "font", f"unknown global font ID {value!r}")
             if key in {"textid", "tooltiptextid", "prompttextid"} and self.strings is not None and value not in self.strings:
                 self.report(path, node.line, "warning", "string", f"unknown language ID {value!r} ({key})")
-            if key.endswith("color") and node.tag in self.builtins | {"Window"} and value not in self.colors:
+            if (key.endswith("color") and node.tag in self.resource_tags and value not in self.colors
+                    and not re.fullmatch(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?", value)):
                 self.report(path, node.line, "warning", "color", f"unknown global color ID {value!r} ({key})")
-            if (key in IMAGE_KEYS or key.endswith("image") and node.tag in self.builtins | {"Window"}
+            if (key in IMAGE_KEYS or key.endswith("image") and node.tag in self.resource_tags
                     or node.tag == "CircleProgress" and key == "indicator"):
                 match = IMAGE_FILE.search(value)
                 image = match[1] if match else value

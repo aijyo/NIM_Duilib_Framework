@@ -16,6 +16,7 @@
 # Build results
 [Bb]in/*.exe
 [Bb]in/cef_temp
+[Bb]in/ruffle/
 [Ll]ibs/
 [Tt]mp/
 [Dd]ebug/

@@ -5,6 +5,12 @@
       <Control width="auto" height="auto" bkimage="logo_18x18.png" valign="center" margin="8"/>
       <Label text="Controls" valign="center" margin="8"/>
       <Control />
+      <Button name="motion" text="动画" width="48" height="28" valign="center" hotcolor="bk_listitem_hovered"/>
+      <Button name="catalog" text="筛选与属性" width="90" height="28" valign="center" hotcolor="bk_listitem_hovered"/>
+      <Button name="presets" text="表单与反馈" width="92" height="28" valign="center" hotcolor="bk_listitem_hovered"/>
+      <Button name="interactive" text="树·微调·编辑" width="108" height="28" valign="center" hotcolor="bk_listitem_hovered"/>
+      <Button name="flash_lesson" text="Flash 课件" width="84" height="28" valign="center" visible="false" hotcolor="bk_listitem_hovered"/>
+      <Button name="advanced" text="复杂控件" width="80" height="28" valign="center" hotcolor="bk_listitem_hovered"/>
       <Button class="btn_wnd_settings" name="settings" margin="4,6,0,0"/>
       <Button class="btn_wnd_min" name="minbtn" margin="4,6,0,0"/>
       <Box width="21" margin="4,6,0,0">
@@ -13,7 +19,15 @@
       </Box>
       <Button class="btn_wnd_close" name="closebtn" margin="4,6,8,0"/>
     </HBox>
-    <VBox padding="30,30,30,30">
+    <HBox height="48" padding="30,0,30,0" childmargin="10" bkcolor="white">
+      <Button name="settings_gallery" text="导航与设置" width="108" height="30" valign="center" font="system_bold_14"
+              normaltextcolor="white" normalcolor="workspace_accent" hotcolor="workspace_forest" borderround="5,5" cursortype="hand"/>
+      <Button name="web_gallery" text="WebView2 网页" visible="false" width="132" height="30" valign="center" font="system_bold_14"
+              normaltextcolor="workspace_accent" normalcolor="workspace_tint" hotcolor="workspace_mint" borderround="5,5" cursortype="hand"/>
+      <Button name="course_gallery" text="课程资源库" width="112" height="30" valign="center" font="system_bold_14"
+              normaltextcolor="workspace_accent" normalcolor="workspace_tint" hotcolor="workspace_mint" borderround="5,5" cursortype="hand"/>
+    </HBox>
+    <VBox padding="30,14,30,30">
       <HBox height="110" padding="0,0,0,20">
         <!-- Buttons -->
         <VBox>

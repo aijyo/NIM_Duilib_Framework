@@ -44,6 +44,9 @@ EventType StringToEnum(const std::wstring& messageType)
 	else if (messageType == EVENTSTR_BUTTONDOWN) {
 		return kEventMouseButtonDown;
 	}
+	else if (messageType == EVENTSTR_CLICK) {
+		return kEventClick;
+	}
 	else if (messageType == EVENTSTR_BUTTONUP) {
 		return kEventMouseButtonUp;
 	}

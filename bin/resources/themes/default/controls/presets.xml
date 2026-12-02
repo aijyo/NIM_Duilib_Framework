@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="950,550" mininfo="790,516" caption="0,0,0,48" sizebox="4,4,4,4" roundcorner="8,8">
+  <Class name="resource_heading" font="system_bold_18" height="auto" normaltextcolor="workspace_ink"/>
+  <Class name="resource_label" font="system_bold_14" normaltextcolor="workspace_ink"/>
+  <Class name="resource_help" font="system_12" normaltextcolor="workspace_muted"/>
+  <Class name="resource_error" font="system_12" normaltextcolor="preset_error_ink"/>
+  <Class name="resource_edit" height="36" padding="9,8,9,6" font="system_14" bkcolor="white" bordercolor="workspace_line" bordersize="1" borderround="5,5"/>
+  <Class name="resource_path" height="38" padding="3,3,3,3" childmargin="4" bkcolor="white" bordercolor="workspace_line"
+         focusbordercolor="workspace_accent" bordersize="1" borderround="7,7"/>
+  <Class name="resource_path_text" font="system_14" padding="7,0,3,0" normaltextcolor="workspace_ink" promptcolor="workspace_muted"/>
+  <Class name="resource_browse" width="76" height="30" valign="center" font="system_14" borderround="5,5"
+         normalcolor="workspace_tint" hotcolor="workspace_mint" pushedcolor="workspace_accent" disabledcolor="workspace_panel"
+         normaltextcolor="workspace_forest" pushedtextcolor="white" disabledtextcolor="workspace_muted" cursortype="hand"/>
+  <Class name="resource_mode" width="80" height="30" group="resource_kind" font="system_14" normaltextcolor="workspace_muted"
+         bkcolor="white" selectednormalcolor="workspace_tint" selectedtextcolor="workspace_forest" selectedhotcolor="workspace_mint"
+         hotcolor="workspace_panel" borderround="4,4" cursortype="hand"/>
+  <VBox bkcolor="white">
+    <HBox height="48" padding="20,0,12,0" bkcolor="workspace_forest">
+      <Label text="资料清单" font="system_bold_16" normaltextcolor="white" valign="center"/>
+      <Control/>
+      <Button class="btn_wnd_white_min" name="minbtn" margin="6,0,8,0" valign="center" tooltiptext="最小化"/>
+      <Button class="btn_wnd_white_close" name="closebtn" valign="center" tooltiptext="关闭"/>
+    </HBox>
+    <InfoBar name="resource_notice" severity="info" text="清单仅在此窗口保留。"
+             closable="true" height="42" margin="18,12,18,12"/>
+    <Control height="1" bkcolor="workspace_line"/>
+    <HBox>
+      <VBox name="resource_form" width="314" padding="20,18,18,18" bkcolor="workspace_panel">
+        <Label class="resource_heading" text="添加资料"/>
+        <ValidationField name="name_field" label="资料名称" help="最多 48 个字符" required="true" requiredmessage="请输入资料名称。"
+                         labelclass="resource_label" helpclass="resource_help" errorclass="resource_error" margin="0,18,0,0">
+          <RichEdit class="simple prompt resource_edit" name="resource_name" prompttext="例如，几何练习"/>
+        </ValidationField>
+        <Label class="resource_label" text="资料类型" height="22" margin="0,12,0,3"/>
+        <HBox width="164" height="34" bkcolor="white" bordercolor="workspace_line" bordersize="1" borderround="5,5" padding="2,2,2,2">
+          <Option class="resource_mode" name="file_mode" text="文件" selected="true"/>
+          <Option class="resource_mode" name="folder_mode" text="文件夹"/>
+        </HBox>
+        <ValidationField name="path_field" label="本地路径" required="true" requiredmessage="请选择或输入本地路径。"
+                         labelclass="resource_label" helpclass="resource_help" errorclass="resource_error" margin="0,15,0,0">
+          <PathPicker class="resource_path" name="resource_path" mode="open" title="选择资料文件" filter="所有文件|*.*"
+                      prompttext="选择或粘贴文件路径" showbrowseicon="true" browsebuttontext="浏览" editclass="resource_path_text" buttonclass="resource_browse"/>
+        </ValidationField>
+        <CommandBar height="38" padding="0,0,0,0" childmargin="9" margin="0,18,0,0">
+          <Button class="preset_command" name="add_resource" text="加入清单" width="108" height="36" font="system_bold_14"
+                  bkcolor="workspace_forest" normaltextcolor="white" hotcolor="workspace_accent" pushedcolor="workspace_ink"/>
+          <Button class="preset_command" name="reset_form" text="清空表单" enabled="false" disabledtextcolor="textdefaultdisablecolor"/>
+        </CommandBar>
+      </VBox>
+      <Control width="1" bkcolor="workspace_line"/>
+      <VBox padding="20,18,20,14">
+        <HBox height="28">
+          <Label class="resource_heading" text="本次清单" valign="center"/>
+          <Control/>
+          <Label name="resource_count" font="system_14" normaltextcolor="workspace_muted" valign="center"/>
+        </HBox>
+        <CommandBar height="42" padding="5,2,5,2" childmargin="5" margin="0,12,0,10">
+          <RichEdit class="simple prompt resource_edit" name="resource_search" height="32" valign="center" padding="9,6,9,4" prompttext="筛选名称或路径"/>
+          <Button class="preset_command" name="clear_search" text="清除筛选" enabled="false" disabledtextcolor="textdefaultdisablecolor"/>
+          <Control class="preset_command_separator"/>
+          <Button class="preset_command" name="remove_resources" text="移除选中" enabled="false" disabledtextcolor="textdefaultdisablecolor"/>
+        </CommandBar>
+        <Box>
+          <DataGrid name="resource_list" columns="资料名称,146;类型,88;位置,160" stretchcolumn="2" rowheight="44" headerheight="34" cellpadding="9"
+                    font="system_14" headerfont="system_bold_12" headertextcolor="workspace_muted" headercolor="workspace_panel"
+                    textcolor="workspace_ink" selectioncolor="workspace_tint" gridlinecolor="workspace_line" verticalgridlines="false"/>
+          <EmptyState name="resource_empty" visible="false"/>
+        </Box>
+        <Label name="selection_detail" width="stretch" height="20" margin="0,7,0,0" align="left" singleline="true" endellipsis="true"
+               font="system_12" normaltextcolor="workspace_muted"/>
+      </VBox>
+    </HBox>
+  </VBox>
+</Window>
