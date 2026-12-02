@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Window size="1090,680" mininfo="760,460" caption="0,0,0,44" sizebox="4,4,4,4" shadowattached="false">
+  <Class name="chart_action" width="68" height="30" valign="center" font="system_14"
+         normaltextcolor="workspace_ink" hotcolor="workspace_tint"
+         borderround="4,4" cursortype="hand"/>
   <Class name="chart_choice" width="68" height="30" valign="center" font="system_14"
          normaltextcolor="workspace_ink" hotcolor="workspace_tint" selectednormalcolor="workspace_tint"
          borderround="4,4" cursortype="hand"/>
@@ -21,7 +24,7 @@
       <Control/>
       <DateRangePicker name="dates" width="204" height="30" valign="center" font="system_12"
                        bkcolor="white" bordercolor="workspace_line" bordersize="1" prompttext="选择 K 线日期范围"/>
-      <Button class="chart_choice" name="latest" text="回到最新"/>
+      <Button class="chart_action" name="latest" text="回到最新"/>
     </HBox>
     <StockChart name="chart" renderer="cpu" width="stretch" height="stretch"/>
   </VBox>

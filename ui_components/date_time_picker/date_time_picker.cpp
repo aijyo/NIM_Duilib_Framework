@@ -154,7 +154,9 @@ void DateTimePicker::CreatePanel()
 	panel->Add(time);
 
 	m_pError = new Label;
+	m_pError->SetFixedWidth(DUI_LENGTH_STRETCH);
 	m_pError->SetFixedHeight(22);
+	m_pError->SetTextStyle(DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
 	m_pError->SetStateTextColor(kControlStateNormal, input_detail::SkinColor(L"#974133"));
 	panel->Add(m_pError);
 

@@ -649,7 +649,7 @@ void DatePicker::OpenDropDown()
     UiRect rc = input_detail::PopupRect(this, width, height);
     popup_ = new CalendarPopup(this);
     if (popup_->Create(GetWindow()->GetHWND(), L"", WS_POPUP, WS_EX_TOOLWINDOW, false, rc)) {
-        input_detail::RoundPopup(popup_->GetHWND(), rc.GetWidth(), rc.GetHeight());
+        input_detail::RoundPopup(popup_->GetHWND(), rc.GetWidth(), rc.GetHeight(), 10);
         popup_->ShowWindow(true);
         popup_->FocusDate();
     } else {

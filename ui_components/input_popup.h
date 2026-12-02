@@ -39,11 +39,34 @@ inline std::wstring SkinColor(std::wstring value)
 
 inline int Scaled(int value) { return DpiManager::GetInstance()->ScaleInt(value); }
 
-inline void RoundPopup(HWND window, int width, int height)
+inline void RoundPopup(HWND window, int width, int height, int logicalDiameter = 12)
 {
-    const int diameter = Scaled(14);
+    const int diameter = Scaled(logicalDiameter);
     HRGN shape = ::CreateRoundRectRgn(0, 0, width + 1, height + 1, diameter, diameter);
     if (shape && !::SetWindowRgn(window, shape, TRUE)) ::DeleteObject(shape);
+}
+
+inline void PaintPopupBorderToDC(HDC dc, int width, int height, COLORREF borderColor, int logicalDiameter = 12)
+{
+    if (!dc || width <= 1 || height <= 1) return;
+    const int diameter = Scaled(logicalDiameter);
+    int saved = ::SaveDC(dc);
+    ::SelectObject(dc, ::GetStockObject(DC_PEN));
+    ::SelectObject(dc, ::GetStockObject(NULL_BRUSH));
+    ::SetDCPenColor(dc, borderColor);
+    ::RoundRect(dc, 0, 0, width, height, diameter, diameter);
+    ::RestoreDC(dc, saved);
+}
+
+inline void PaintPopupBorder(HWND window, COLORREF borderColor, int logicalDiameter = 12)
+{
+    if (!window || !::IsWindowVisible(window)) return;
+    HDC dc = ::GetWindowDC(window);
+    if (!dc) return;
+    RECT rc = {};
+    ::GetWindowRect(window, &rc);
+    PaintPopupBorderToDC(dc, rc.right - rc.left, rc.bottom - rc.top, borderColor, logicalDiameter);
+    ::ReleaseDC(window, dc);
 }
 
 class ChevronButton : public Button {

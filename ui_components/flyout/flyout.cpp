@@ -36,13 +36,25 @@ bool IsInPopup(HWND window, HWND popup)
 
 } // namespace
 
+class PopupFrameBox : public Box {
+protected:
+    void PaintBorder(IRenderContext*) override {}
+    void PaintChild(IRenderContext* pRender, const UiRect& rcPaint) override {
+        Box::PaintChild(pRender, rcPaint);
+        Control::PaintBorder(pRender);
+    }
+};
+
 class FlyoutWindow : public WindowImplBase {
 public:
     FlyoutWindow(Flyout* flyout, Window* host)
         : flyout_(flyout), host_(host), host_life_(host->GetWeakFlag()), outside_(this) {}
     std::wstring GetWindowClassName() const override { return L"NimDuilibFlyout"; }
     std::wstring GetSkinFolder() override { return L""; }
-    std::wstring GetSkinFile() override { return L"<Window shadowattached=\"false\"><Box/></Window>"; }
+    std::wstring GetSkinFile() override { return L"<Window shadowattached=\"false\"><PopupFrameBox/></Window>"; }
+    Control* CreateControl(const std::wstring& pstrClass) override {
+        return pstrClass == L"PopupFrameBox" ? new PopupFrameBox : nullptr;
+    }
     void InitWindow() override {
         SetWindowResourcePath(host_->GetWindowResourcePath());
         for (const auto& entry : *host_->GetClassMap()) AddClass(entry.first, entry.second);
@@ -51,7 +63,7 @@ public:
         root->SetBkColor(input_detail::SkinColor(input_detail::kSurface));
         root->SetBorderSize(1);
         root->SetBorderColor(input_detail::SkinColor(input_detail::kLine));
-        root->SetBorderRound(CSize(7, 7));
+        root->SetBorderRound(CSize(12, 12));
         root->GetLayout()->SetPadding(UiRect(1, 1, 1, 1));
         root->Add(flyout_->GetContent());
         host_->AddMessageFilter(&outside_);

@@ -57,6 +57,7 @@ DateRangePicker::DateRangePicker() : calendar_(new Calendar), summary_(new Label
     VBox* panel = flyout_.GetContent();
     panel->GetLayout()->SetPadding(UiRect(10, 6, 10, 6));
     summary_->SetName(L"range_summary");
+    summary_->SetFixedWidth(DUI_LENGTH_STRETCH);
     summary_->SetFixedHeight(32);
     summary_->SetTextStyle(DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     summary_->SetStateTextColor(kControlStateNormal, input_detail::SkinColor(input_detail::kInk));

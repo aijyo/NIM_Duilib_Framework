@@ -243,12 +243,14 @@ public:
         SetKeyboardEnabled(true);
         SetBorderSize(2);
         SetBorderRound(CSize(4, 4));
-        SetAttribute(L"padding", L"2,1,2,1");
+        SetAttribute(L"padding", L"2,2,2,2");
 
         label_->SetMouseEnabled(false);
+        label_->SetFixedWidth(DUI_LENGTH_STRETCH);
+        label_->SetFixedHeight(DUI_LENGTH_STRETCH);
         label_->SetSingleLine(true);
-        label_->SetAttribute(L"align", L"left,vcenter");
-        label_->SetAttribute(L"textpadding", L"6,0,2,0");
+        label_->SetTextStyle(DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+        label_->SetAttribute(L"textpadding", L"8,0,4,0");
         label_->SetText(value_);
 
         arrow_->SetFixedWidth(24);
@@ -454,18 +456,23 @@ private:
         }
         if (msg == WM_NCPAINT) {
             ::DefSubclassProc(hwnd, msg, wp, lp);
-            HDC dc = ::GetWindowDC(hwnd);
-            RECT rc;
-            ::GetWindowRect(hwnd, &rc);
-            ::OffsetRect(&rc, -rc.left, -rc.top);
-            int saved = ::SaveDC(dc);
-            ::SelectObject(dc, ::GetStockObject(DC_PEN));
-            ::SelectObject(dc, ::GetStockObject(NULL_BRUSH));
-            ::SetDCPenColor(dc, NativeSkinColor(self->GetBorderColor(), 0xffcddbd3));
-            ::RoundRect(dc, 0, 0, rc.right, rc.bottom, input_detail::Scaled(14), input_detail::Scaled(14));
-            ::RestoreDC(dc, saved);
-            ::ReleaseDC(hwnd, dc);
+            input_detail::PaintPopupBorder(hwnd, NativeSkinColor(self->GetBorderColor(), 0xffcddbd3));
             return 0;
+        }
+        if (msg == WM_PAINT || msg == WM_VSCROLL || msg == WM_MOUSEWHEEL || msg == LB_SETCURSEL) {
+            LRESULT res = ::DefSubclassProc(hwnd, msg, wp, lp);
+            input_detail::PaintPopupBorder(hwnd, NativeSkinColor(self->GetBorderColor(), 0xffcddbd3));
+            return res;
+        }
+        if (msg == WM_PRINT) {
+            LRESULT res = ::DefSubclassProc(hwnd, msg, wp, lp);
+            if (wp) {
+                RECT rc = {};
+                ::GetWindowRect(hwnd, &rc);
+                input_detail::PaintPopupBorderToDC(reinterpret_cast<HDC>(wp), rc.right - rc.left, rc.bottom - rc.top,
+                                                   NativeSkinColor(self->GetBorderColor(), 0xffcddbd3));
+            }
+            return res;
         }
         if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
         if (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK) return 0;

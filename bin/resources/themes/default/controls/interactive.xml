@@ -153,7 +153,7 @@
           <Pager name="grid_pager" height="34" margin="0,6,0,0" pagesizes="4,8,16" pagesize="4"
                  buttonclass="ix_page_button" summaryclass="ix_hint" sizeclass="ix_page_button"/>
           <HBox height="26" margin="0,10,0,0" padding="10,0,10,0" bkcolor="workspace_panel" borderround="5,5">
-            <Label name="ix_status" font="system_12" normaltextcolor="workspace_muted" align="left,vcenter" singleline="true" endellipsis="true"/>
+            <Label name="ix_status" width="stretch" height="stretch" font="system_12" normaltextcolor="workspace_muted" align="left,vcenter" singleline="true" endellipsis="true"/>
           </HBox>
         </VBox>
       </SplitView>

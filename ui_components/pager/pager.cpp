@@ -50,6 +50,7 @@ Pager::Pager() : summary_(new Label), previous_(new Button), next_(new Button), 
     SetFixedHeight(34);
     SetAttribute(L"childmargin", L"4");
     summary_->SetFixedWidth(DUI_LENGTH_STRETCH);
+    summary_->SetFixedHeight(DUI_LENGTH_STRETCH);
     summary_->SetTextStyle(DT_SINGLELINE | DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS);
     summary_->SetStateTextColor(kControlStateNormal, input_detail::SkinColor(input_detail::kMuted));
     summary_->SetMouseEnabled(false);

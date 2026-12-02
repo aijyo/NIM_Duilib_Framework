@@ -26,6 +26,8 @@
               normaltextcolor="workspace_accent" normalcolor="workspace_tint" hotcolor="workspace_mint" borderround="5,5" cursortype="hand"/>
       <Button name="course_gallery" text="课程资源库" width="112" height="30" valign="center" font="system_bold_14"
               normaltextcolor="workspace_accent" normalcolor="workspace_tint" hotcolor="workspace_mint" borderround="5,5" cursortype="hand"/>
+      <Button name="stock_chart" text="行情图表" width="104" height="30" valign="center" font="system_bold_14"
+              normaltextcolor="workspace_accent" normalcolor="workspace_tint" hotcolor="workspace_mint" borderround="5,5" cursortype="hand"/>
     </HBox>
     <VBox padding="30,14,30,30">
       <HBox height="110" padding="0,0,0,20">

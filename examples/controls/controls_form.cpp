@@ -7,6 +7,7 @@
 #include "settings_gallery.h"
 #include "course_gallery.h"
 #include "presets_form.h"
+#include "stock_chart_form.h"
 #ifdef NIM_CONTROLS_WITH_FLASH
 #include "../flash/lesson_window.h"
 #endif
@@ -131,6 +132,12 @@ void ControlForm::InitWindow()
         ShowCourseGallery(m_hWnd);
         return true;
     });
+    if (auto* stock_chart = dynamic_cast<ui::Button*>(FindControl(L"stock_chart"))) {
+        stock_chart->AttachClick([this](ui::EventArgs*) {
+            ShowStockChartForm(m_hWnd);
+            return true;
+        });
+    }
 #ifdef NIM_CONTROLS_WITH_WEBVIEW2
     auto* web = static_cast<ui::Button*>(FindControl(L"web_gallery"));
     web->SetVisible(true);
