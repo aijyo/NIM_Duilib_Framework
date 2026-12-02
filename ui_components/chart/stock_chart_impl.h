@@ -91,6 +91,8 @@ struct StockChart::Impl {
     void DrawOverlay(IRenderContext* target, const UiRect& dest) const;
     bool UpdateSurface(const UiRect& dest);
     UiRect Selection() const;
+    Drag HitTestNavigator(const Layout& l, CPoint pt) const;
+    static LPCTSTR CursorForNavigator(Drag mode);
 };
 
 } // namespace ui

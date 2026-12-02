@@ -79,6 +79,31 @@ bool StockChart::Impl::View(StockRange range) {
     DirtyView();
     return true;
 }
+StockChart::Impl::Drag StockChart::Impl::HitTestNavigator(const Layout& l, CPoint pt) const {
+    if (!data.Size() || l.nav.IsRectEmpty() || pt.y < l.nav.top || pt.y >= l.nav.bottom)
+        return None;
+    const StockRange domain = data.Domain();
+    if (domain.end <= domain.begin)
+        return None;
+    const float a = Map(view.begin, domain, l.nav), b = Map(view.end, domain, l.nav);
+    const float leftDist = std::fabs(pt.x - a), rightDist = std::fabs(pt.x - b);
+    const float margin = float(Dip(7));
+    const float inner = (std::min)(margin, (std::max)(0.0f, (b - a) / 3.0f));
+    if (leftDist <= margin && pt.x <= a + inner && leftDist <= rightDist)
+        return LeftHandle;
+    if (rightDist <= margin && pt.x >= b - inner)
+        return RightHandle;
+    if (Inside(l.nav, pt) && pt.x >= a && pt.x <= b)
+        return Navigator;
+    return None;
+}
+LPCTSTR StockChart::Impl::CursorForNavigator(Drag mode) {
+    if (mode == LeftHandle || mode == RightHandle)
+        return IDC_SIZEWE;
+    if (mode == Navigator)
+        return IDC_SIZEALL;
+    return nullptr;
+}
 
 const StockChartData& StockChart::GetData() const {
     return impl_->data;
@@ -389,8 +414,16 @@ void StockChart::HandleMessage(EventArgs& event) {
         const bool handled = up && s.drag != Impl::None;
         s.drag = Impl::None;
         SetMouseFocused(false);
-        if (handled)
+        if (handled) {
+            const UiRect origin = GetPosWithScrollOffset();
+            CPoint pt = event.ptMouse;
+            pt.Offset(-origin.left, -origin.top);
+            const Impl::Layout l =
+                Impl::Measure(origin.GetWidth(), origin.GetHeight(), DpiManager::GetInstance()->GetScale());
+            LPCTSTR cursor = Impl::CursorForNavigator(s.HitTestNavigator(l, pt));
+            ::SetCursor(::LoadCursor(nullptr, cursor ? cursor : IDC_ARROW));
             return;
+        }
     }
     if (event.Type == kEventMouseLeave) {
         if (s.hover) {
@@ -430,6 +463,15 @@ void StockChart::HandleMessage(EventArgs& event) {
     pt.Offset(-origin.left, -origin.top);
     const Impl::Layout l =
         Impl::Measure(origin.GetWidth(), origin.GetHeight(), DpiManager::GetInstance()->GetScale());
+    if (event.Type == kEventSetCursor) {
+        const Impl::Drag mode = s.drag != Impl::None ? s.drag : s.HitTestNavigator(l, pt);
+        if (LPCTSTR cursor = Impl::CursorForNavigator(mode)) {
+            ::SetCursor(::LoadCursor(nullptr, cursor));
+            return;
+        }
+        Control::HandleMessage(event);
+        return;
+    }
     const bool inPlot = Inside(l.price, pt) || Inside(l.volume, pt);
     if (event.Type == kEventMouseScrollWheel && inPlot && l.price.GetWidth() > 0) {
         const double anchor = double(pt.x - l.price.left) / l.price.GetWidth();
@@ -438,24 +480,15 @@ void StockChart::HandleMessage(EventArgs& event) {
     }
     const StockRange domain = s.data.Domain();
     if (down) {
-        if (Inside(l.nav, pt)) {
-            const float a = Impl::Map(s.view.begin, domain, l.nav), b = Impl::Map(s.view.end, domain, l.nav);
-            const float leftDist = std::fabs(pt.x - a), rightDist = std::fabs(pt.x - b);
-            const float margin = float(Impl::Dip(7));
-            const float inner = (std::min)(margin, (b - a) / 3);
-            if (leftDist <= margin && pt.x <= a + inner && leftDist <= rightDist)
-                s.drag = Impl::LeftHandle;
-            else if (rightDist <= margin && pt.x >= b - inner)
-                s.drag = Impl::RightHandle;
-            else if (pt.x >= a && pt.x <= b)
-                s.drag = Impl::Navigator;
-            else {
-                const double center =
-                    domain.begin + double(pt.x - l.nav.left) / l.nav.GetWidth() * (domain.end - domain.begin);
-                const double half = (s.view.end - s.view.begin) / 2;
-                SetViewport(StockRange{center - half, center + half});
-                s.drag = Impl::Navigator;
-            }
+        const Impl::Drag navHit = s.HitTestNavigator(l, pt);
+        if (navHit != Impl::None) {
+            s.drag = navHit;
+        } else if (Inside(l.nav, pt)) {
+            const double center =
+                domain.begin + double(pt.x - l.nav.left) / l.nav.GetWidth() * (domain.end - domain.begin);
+            const double half = (s.view.end - s.view.begin) / 2;
+            SetViewport(StockRange{center - half, center + half});
+            s.drag = Impl::Navigator;
         } else if (inPlot)
             s.drag = Impl::Plot;
         if (s.drag != Impl::None) {
@@ -463,6 +496,8 @@ void StockChart::HandleMessage(EventArgs& event) {
             s.dragStart = s.view;
             s.hover = false;
             SetMouseFocused(true);
+            if (LPCTSTR cursor = Impl::CursorForNavigator(s.drag))
+                ::SetCursor(::LoadCursor(nullptr, cursor));
             Invalidate();
             return;
         }
@@ -478,15 +513,18 @@ void StockChart::HandleMessage(EventArgs& event) {
         StockRange r = s.dragStart;
         const double delta = double(pt.x - s.dragX) / width *
                              (s.drag == Impl::Plot ? r.begin - r.end : domain.end - domain.begin);
+        const double minSpan = (std::min)(1.0, domain.end - domain.begin);
         if (s.drag == Impl::LeftHandle)
-            r.begin = Impl::Clamp(r.begin + delta, domain.begin, r.end - 1);
+            r.begin = Impl::Clamp(r.begin + delta, domain.begin, r.end - minSpan);
         else if (s.drag == Impl::RightHandle)
-            r.end = Impl::Clamp(r.end + delta, r.begin + 1, domain.end);
+            r.end = Impl::Clamp(r.end + delta, r.begin + minSpan, domain.end);
         else {
             r.begin += delta;
             r.end += delta;
         }
         SetViewport(r);
+        if (LPCTSTR cursor = Impl::CursorForNavigator(s.drag))
+            ::SetCursor(::LoadCursor(nullptr, cursor));
         return;
     }
     if (move) {
