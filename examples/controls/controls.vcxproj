@@ -190,6 +190,7 @@
     <ClInclude Include="task_wizard.h" />
     <ClInclude Include="presets_form.h" />
     <ClInclude Include="stock_chart_form.h" />
+    <ClInclude Include="wpf_workspace.h" />
     <ClInclude Include="..\flash\lesson_window.h" />
     <ClInclude Include="controls_form.h" />
     <ClInclude Include="resource.h" />
@@ -210,6 +211,7 @@
     <ClCompile Include="task_wizard.cpp" />
     <ClCompile Include="presets_form.cpp" />
     <ClCompile Include="stock_chart_form.cpp" />
+    <ClCompile Include="wpf_workspace.cpp" />
     <ClCompile Include="controls_form.cpp">
       <PreprocessorDefinitions Condition="'$(NimControlsWithFlash)'=='true'">NIM_CONTROLS_WITH_FLASH;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>

@@ -88,6 +88,12 @@ void RunPasswordBoxTests();
 void RunMigrationFormTests();
 void RunMigrationPrimitiveTests();
 void RunMigrationViewTests();
+void RunWpfAccessibilityTests();
+void RunWpfBindingTests();
+void RunWpfEventTests();
+void RunWpfGridTests();
+void RunWpfBasicTests();
+void RunWpfEditorTests();
 int RunComponentChecks(const std::wstring& resourcePath)
 {
     if (FAILED(::OleInitialize(nullptr))) return 1;
@@ -122,6 +128,12 @@ int RunComponentChecks(const std::wstring& resourcePath)
     RunMigrationFormTests();
     RunMigrationPrimitiveTests();
     RunMigrationViewTests();
+    RunWpfAccessibilityTests();
+    RunWpfBindingTests();
+    RunWpfEventTests();
+    RunWpfGridTests();
+    RunWpfBasicTests();
+    RunWpfEditorTests();
     bool registry = CheckWindowRegistry();
     ui::GlobalManager::Shutdown();
     ::OleUninitialize();

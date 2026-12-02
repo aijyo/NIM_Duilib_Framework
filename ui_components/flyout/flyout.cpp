@@ -1,4 +1,4 @@
-#include "stdafx.h"
+﻿#include "stdafx.h"
 #include "flyout.h"
 #include "../input_popup.h"
 
@@ -66,7 +66,7 @@ public:
         root->SetBorderRound(CSize(12, 12));
         root->GetLayout()->SetPadding(UiRect(1, 1, 1, 1));
         root->Add(flyout_->GetContent());
-        host_->AddMessageFilter(&outside_);
+        if (!flyout_->IsPassiveTip()) host_->AddMessageFilter(&outside_);
     }
     void Present(const UiRect& rc) {
         composing_ = false;
@@ -84,6 +84,7 @@ public:
         ShowWindow(false);
     }
     LRESULT HandleMessage(UINT message, WPARAM wp, LPARAM lp) override {
+        if (message == WM_NCHITTEST && flyout_->IsPassiveTip()) return HTTRANSPARENT;
         if (message == WM_MOUSEACTIVATE && !flyout_->take_focus_) return MA_NOACTIVATE;
         if (message == WM_IME_STARTCOMPOSITION) composing_ = true;
         if (message == WM_IME_ENDCOMPOSITION) composing_ = false;
@@ -104,7 +105,7 @@ public:
             if (message == WM_TIMER && wp == kAnchorTimer) {
                 Control* anchor = flyout_->anchor_;
                 if (flyout_->anchor_life_.expired() || anchor->GetWindow() != host_ ||
-                    !anchor->IsVisible() || !anchor->IsEnabled()) {
+                    !anchor->IsVisible() || (!anchor->IsEnabled() && !flyout_->AllowsDisabledAnchor())) {
                     flyout_->Dismiss(false);
                 } else {
                     SetRect(input_detail::PopupRect(anchor, input_detail::Scaled(flyout_->width_),
@@ -218,7 +219,7 @@ void Flyout::SetAttribute(const std::wstring& name, const std::wstring& value)
 bool Flyout::ShowAt(Control* anchor)
 {
     if (!anchor || !anchor->GetWindow() || !::IsWindow(anchor->GetWindow()->GetHWND()) ||
-        !anchor->IsVisible() || !anchor->IsEnabled()) return false;
+        !anchor->IsVisible() || (!anchor->IsEnabled() && !AllowsDisabledAnchor())) return false;
     Window* host = anchor->GetWindow();
     if (open_ && anchor_ == anchor && !anchor_life_.expired()) return true;
     if (popup_ && popup_->Host() != host) {
@@ -234,6 +235,7 @@ bool Flyout::ShowAt(Control* anchor)
         auto popup = new FlyoutWindow(this, host);
         popup_ = popup;
         DWORD style = WS_EX_TOOLWINDOW | (take_focus_ ? 0 : WS_EX_NOACTIVATE);
+        if (IsPassiveTip()) style |= WS_EX_TRANSPARENT;
         if (!popup->Create(host->GetHWND(), L"", WS_POPUP, style, false, rc)) {
             if (popup_) { popup_ = nullptr; delete popup; }
             return false;

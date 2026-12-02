@@ -246,6 +246,13 @@
     <ClInclude Include="search_fields\search_fields.h" />
     <ClInclude Include="split_view\split_view.h" />
     <ClInclude Include="wrap_panel\wrap_panel.h" />
+    <ClInclude Include="page_binding\page_binding.h" />
+    <ClInclude Include="accessibility\accessible_window.h" />
+    <ClInclude Include="panel_layouts\panel_layouts.h" />
+    <ClInclude Include="rich_tool_tip\rich_tool_tip.h" />
+    <ClInclude Include="schema_form\schema_form.h" />
+    <ClInclude Include="collection_editor\collection_editor.h" />
+    <ClInclude Include="file_drop_zone\file_drop_zone.h" />
     <ClInclude Include="rich_text_block\rich_text_block.h" />
     <ClInclude Include="tree_grid\tree_grid.h" />
     <ClInclude Include="log_view\log_view.h" />
@@ -323,6 +330,13 @@
     <ClCompile Include="search_fields\search_fields.cpp" />
     <ClCompile Include="split_view\split_view.cpp" />
     <ClCompile Include="wrap_panel\wrap_panel.cpp" />
+    <ClCompile Include="page_binding\page_binding.cpp" />
+    <ClCompile Include="accessibility\accessible_window.cpp" />
+    <ClCompile Include="panel_layouts\panel_layouts.cpp" />
+    <ClCompile Include="rich_tool_tip\rich_tool_tip.cpp" />
+    <ClCompile Include="schema_form\schema_form.cpp" />
+    <ClCompile Include="collection_editor\collection_editor.cpp" />
+    <ClCompile Include="file_drop_zone\file_drop_zone.cpp" />
     <ClCompile Include="rich_text_block\rich_text_block.cpp" />
     <ClCompile Include="tree_grid\tree_grid.cpp" />
     <ClCompile Include="log_view\log_view.cpp" />

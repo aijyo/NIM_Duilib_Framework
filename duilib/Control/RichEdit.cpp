@@ -1383,13 +1383,15 @@ long RichEdit::GetTextLength(DWORD dwFlags) const
 #else
     textLenEx.codepage = CP_ACP;
 #endif
-    LRESULT lResult;
-    TxSendMessage(EM_GETTEXTLENGTHEX, (WPARAM)&textLenEx, 0, &lResult);
+    LRESULT lResult = 0;
+    if (TxSendMessage(EM_GETTEXTLENGTHEX, (WPARAM)&textLenEx, 0, &lResult) != S_OK || lResult < 0)
+        return 0;
     return (long)lResult;
 }
 
 std::wstring RichEdit::GetText() const
 {
+    if (!m_pTwh) return m_sText;
     long lLen = GetTextLength(GTL_DEFAULT);
     LPTSTR lpText = NULL;
     GETTEXTEX gt;

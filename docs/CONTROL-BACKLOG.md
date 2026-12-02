@@ -30,13 +30,12 @@ Controls 的“动画”提供独立的入场和退场预览。新控件可以�
 
 面包屑和自适应侧栏已由 `BreadcrumbBar`、`NavigationView` 提供。任务工作台的“诊断”页使用 `WrapPanel`、`RichTextBlock`、`TreeGrid` 和 `LogView`。输入校验、属性编辑器、半选复选框、工具栏溢出、分栏位置和页签拖动的用法见 [WPF 页面与 Duilib 控件对照](WPF-UI.md)。
 
+Controls 主窗口的“配置工作台”可运行复合虚拟表格、草稿保存、条件字段、集合编辑、文件拖入和富内容提示。靠边布局、等分单元格、可配置鼠标热键及辅助工具接线可在其他页面独立使用。[迁移用法](WPF-UI.md#复合配置页) · [工作台示例](../examples/controls/wpf_workspace.cpp)
+
 ## 后续候选
 
 | 场景 | 现有基础 | 值得增加的交互 |
 | --- | --- | --- |
-| 虚拟表格模板列 | `DataGrid` 已支持文字、数值、枚举编辑、按钮列和单元格着色 | 优先支持复选框、快捷键、图文和按单元格显示提示。模板复用时把事件绑定到当前记录，滚出视口后能正确提交或取消编辑。 |
-| 靠边布局 | `FormGrid` 和嵌套的 `HBox`、`VBox` 已能组合工具栏和内容 | 当子项可动态增删时，按声明顺序贴左、上、右、下边，最后一个孩子填满余量。 |
-| 富内容提示和文件拖放 | 普通 `tooltiptext`、`PathPicker` 和 `Flyout` 可直接复用 | 为确实需要图文解释的字段提供复用提示模板，为导入区补多文件拖入、预览和拒绝反馈。 |
 | 多文档编辑器 | `SplitView` 与 `TabView` 已能分栏、拖动页签 | 在需要分组、浮窗和整套工作区恢复的产品中评估停靠管理器。 |
 
 上游的复杂控件还包括通用 ActiveX 宿主。本次课程播放需求已经有独立的 `FlashPlayer`。将来有嵌入其他 COM 文档或设备组件的具体场景时，再评估单独提供通用宿主。[上游 ActiveX 接口](https://github.com/duilib/duilib/blob/85658d47036445626f5a24d5287f348fff871604/DuiLib/Control/UIActiveX.h#L43) · [本地 FlashPlayer](FLASH.md)

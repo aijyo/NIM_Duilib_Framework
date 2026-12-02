@@ -20,7 +20,13 @@ public:
 	UINT GetModifiers() const { return m_uModifiers; }
 	bool MatchesKey(WPARAM virtualKey) const;
 	static bool NormalizeValue(const std::wstring& text, std::wstring& canonical);
+	static bool NormalizeValue(const std::wstring& text, std::wstring& canonical, bool allowMouse);
 	bool SetValue(const std::wstring& value, bool notify = false);
+	// Uppercase application settings format (e.g. CTRL+SHIFT+XBUTTON2, NUMPAD3).
+	std::wstring GetStorageValue() const;
+	bool SetStorageValue(const std::wstring& value, bool notify = false);
+	void SetCaptureMouse(bool enabled) { m_bCaptureMouse = enabled; }
+	bool IsCaptureMouse() const { return m_bCaptureMouse; }
 	void Clear(bool notify = true);
 	void AttachValueChange(const EventCallback& cb) { OnEvent[kEventValueChange] += cb; }
 
@@ -43,7 +49,7 @@ private:
 
 	Window* m_pFilterWindow = nullptr;
 	UINT m_uKey = 0, m_uModifiers = 0, m_uPressed = 0;
-	bool m_bPreview = false;
+	bool m_bPreview = false, m_bCaptureMouse = false;
 	std::wstring m_sValue, m_sPrompt, m_sFocusColor;
 };
 

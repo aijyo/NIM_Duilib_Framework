@@ -16,7 +16,10 @@ public:
         Text,
         Number,
         Combo,
-        Action
+        Action,
+        Check,
+        HotKey,
+        Custom
     };
 
     enum class EditTrigger {
@@ -24,12 +27,32 @@ public:
         SingleClick
     };
 
+    struct CellContext {
+        int sourceRow;
+        int column; // Source column
+        UiRect bounds; // Full cell rectangle, in grid paint coordinates
+        std::wstring text;
+        bool selected, focused, hot, pressed;
+    };
+    // Paint/hit/read callbacks query the view. Only invoke and commit callbacks mutate the model.
+    struct CellTemplate {
+        std::function<void(IRenderContext*, const CellContext&)> paint;
+        std::function<std::shared_ptr<ImageInfo>(const CellContext&)> icon;
+        std::function<std::wstring(const CellContext&)> toolTip;
+        std::function<bool(const CellContext&, CPoint)> hitTest;
+        std::function<void(const CellContext&)> invoke;
+        // Return a newly allocated, unattached, focusable control; ownership transfers to the grid.
+        std::function<Control*(const CellContext&)> createEditor;
+        std::function<std::wstring(Control*)> readEditor;
+        std::function<void(Control*, const std::wstring&)> writeEditor;
+    };
     struct Column {
         std::wstring title;
         int width;
         EditorType editor = EditorType::None;
         std::vector<std::wstring> options;
         std::wstring actionText;
+        CellTemplate cellTemplate;
     };
     struct CellStyle {
         DWORD textColor;   // AARRGGBB, or zero to use the grid text color
@@ -64,6 +87,10 @@ public:
     void SetColumnEditor(int column, EditorType type,
                          std::vector<std::wstring> options = {},
                          const std::wstring& actionText = L"");
+
+    bool SetColumnTemplate(int sourceColumn, CellTemplate cellTemplate);
+    std::wstring GetCellToolTip(int displayRow, int sourceColumn) const;
+    std::wstring GetToolTipText() const override;
 
     void SetRows(std::vector<Row> rows);
     // Painting reads visible cells. Sorting and filtering also read the indexed columns.
@@ -199,6 +226,11 @@ private:
     void PaintEditError(IRenderContext* render);
     bool HandleKey(TCHAR key, bool ctrl, bool shift);
     std::wstring ReadSourceCell(int sourceRow, int column) const;
+    CellContext DescribeCell(int displayRow, int column, const UiRect& bounds, const std::wstring* text = nullptr) const;
+    bool HitCellAction(int row, int column, CPoint point) const;
+    bool CanToggleCheck(int row, int column) const;
+    bool InvokeCell(int row, int column);
+    bool StoreCellValue(int sourceRow, int column, const std::wstring& value);
     bool CanEditCell(int displayRow, int column) const;
     void UpdateEditorPos();
     void UpdateEditorBorder();
@@ -307,6 +339,9 @@ private:
     RichEdit* active_text_editor_;
     InlineComboEditor* active_combo_editor_;
     EditorType active_editor_type_;
+    unsigned long long binding_version_ = 0;
+    bool committing_ = false;
+    int edit_source_ = -1;
     int edit_row_;
     int edit_column_;
     bool closing_editor_;

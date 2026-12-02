@@ -65,6 +65,20 @@ PropertyItem::PropertyItem()
     SetFixedHeight(DUI_LENGTH_AUTO, false);
 }
 
+bool PropertyItem::SetEnumOptions(const std::vector<std::pair<std::wstring, std::wstring>>& options)
+{
+    if (editor_) return false;
+    std::vector<std::wstring> keys, labels;
+    for (const auto& option : options) {
+        if (std::find(keys.begin(), keys.end(), option.first) != keys.end()) return false;
+        keys.push_back(option.first);
+        labels.push_back(option.second);
+    }
+    options_.swap(keys);
+    optionLabels_.swap(labels);
+    return true;
+}
+
 void PropertyItem::SetAttribute(const std::wstring& name, const std::wstring& value)
 {
     if (name == L"value") {
@@ -107,6 +121,7 @@ void PropertyItem::SetAttribute(const std::wstring& name, const std::wstring& va
     } else if (name == L"items") {
         if (!editor_) {
             options_.clear();
+            optionLabels_.clear();
             std::size_t start = 0;
             while (start < value.size()) {
                 auto end = value.find(L'|', start);
@@ -213,7 +228,7 @@ void PropertyItem::AttachTo(PropertyGrid* grid)
     } else if (type_ == Type::Enum) {
         auto choices = new SearchComboBox;
         editor_ = choices;
-        choices->SetItems(options_);
+        choices->SetItems(optionLabels_.empty() ? options_ : optionLabels_);
         if (!options_.empty()) fallback = options_.front();
         choices->AttachSelect([this,choices](EventArgs*) {
             int index = choices->GetCurSel();

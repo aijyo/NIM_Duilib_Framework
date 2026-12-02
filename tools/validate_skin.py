@@ -25,7 +25,7 @@ DEFINITIONS = {"Class", "TextColor", "Font"}
 EVENT = {"Event", "BubbledEvent"}
 # These built-in types cannot own visual children. Event nodes are metadata.
 LEAVES = {"Control", "Label", "Button", "Option", "CheckBox", "Progress",
-          "CircleProgress", "Slider", "ScrollBar"}
+          "CircleProgress", "Slider", "ScrollBar", "SchemaField"}
 QUOTED_TAG = re.compile(rb"""<(?:[^'"><]|"[^"]*"|'[^']*')*>""")
 ATTR = re.compile(rb"""\s+([^\s=/>]+)\s*=\s*(["'])(.*?)\2""", re.S)
 ATTRIBUTE_LIST = re.compile(r'[\w:]+="[^"]*"(?: [\w:]+="[^"]*")* ?')
@@ -337,6 +337,17 @@ class Validator:
                 self.report(path, node.line, "warning", "receiver", f"{receiver!r} not declared in the window or its XML templates")
 
     def attributes(self, path, node, values, folder):
+        if node.tag == "DataGrid" and values.get("editors"):
+            columns = values.get("columns", "").rstrip(";").split(";") if values.get("columns") else []
+            for entry in values["editors"].rstrip(";").split(";"):
+                match = re.fullmatch(r"\s*([0-9]+)\s*:\s*(text|number|combo|action|none|check|hotkey)\s*(?:\(.*\))?\s*", entry)
+                index = (match[1].lstrip("0") or "0") if match else ""
+                if not index or len(index) > 10 or int(index) > 2147483647 or (columns and int(index) >= len(columns)):
+                    self.report(path, node.line, "error", "grid-editor", f"invalid source column or editor in {entry!r}")
+        if node.tag == "Label" and "padding" in values:
+            self.report(path, node.line, "error", "label-padding", "use textpadding for Label text insets")
+        if node.tag == "SchemaField" and not values.get("key"):
+            self.report(path, node.line, "error", "field-key", "SchemaField needs a nonempty key")
         for key, value in values.items():
             if not value:
                 continue

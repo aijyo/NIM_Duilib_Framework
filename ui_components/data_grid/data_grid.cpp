@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "data_grid.h"
 #include "../input_popup.h"
+#include "../hot_key_box/hot_key_box.h"
 #include <algorithm>
 #include <climits>
 #include <numeric>
@@ -32,6 +33,33 @@ void AppendTsvField(std::wstring& text, const std::wstring& field)
 int Pixels(int logical)
 {
     return DpiManager::GetInstance()->ScaleInt(logical);
+}
+
+UiRect CheckRect(const UiRect& cell)
+{
+    const int edge = (std::max)(0, (std::min)(Pixels(16), (std::min)(cell.GetWidth(), cell.GetHeight()) - Pixels(4)));
+    const int x = cell.left + (cell.GetWidth() - edge) / 2;
+    const int y = cell.top + (cell.GetHeight() - edge) / 2;
+    return UiRect(x, y, x + edge, y + edge);
+}
+
+bool CheckedValue(const std::wstring& text)
+{
+    return text == L"1" || _wcsicmp(text.c_str(), L"true") == 0;
+}
+
+void PaintIcon(IRenderContext* render, UiRect& text, const std::shared_ptr<ImageInfo>& image)
+{
+    if (!image || image->nX <= 0 || image->nY <= 0 || !image->GetFrameCount()) return;
+    const int size = (std::min)(Pixels(16), (std::min)(text.GetWidth(), text.GetHeight()));
+    if (size <= 0) return;
+    const int longest = (std::max)(image->nX, image->nY);
+    const int w = (std::max)(1, MulDiv(size, image->nX, longest));
+    const int h = (std::max)(1, MulDiv(size, image->nY, longest));
+    const int x = text.left + (size - w) / 2, y = text.top + (text.GetHeight() - h) / 2;
+    render->DrawImage(text, image->GetHBitmap(0), image->IsAlpha(), UiRect(x, y, x + w, y + h),
+                      UiRect(0, 0, image->nX, image->nY), UiRect(0, 0, 0, 0));
+    text.left += size + Pixels(4);
 }
 
 int ClampWidth(int width)
@@ -582,6 +610,7 @@ void DataGrid::SetColumns(std::vector<Column> columns)
     if (width > MaxExtent)
         throw std::length_error("DataGrid columns exceed the Windows scrolling range");
     ResetPointerGesture();
+    ++binding_version_;
     columns_ = std::move(columns);
     column_order_.resize(columns_.size());
     std::iota(column_order_.begin(), column_order_.end(), 0);
@@ -689,6 +718,8 @@ void DataGrid::SetColumnEditor(int column, EditorType type,
 {
     if (column < 0 || static_cast<size_t>(column) >= columns_.size()) return;
     if (edit_column_ == column) CancelEdit();
+    ++binding_version_;
+    ResetPointerGesture();
     columns_[column].editor = type;
     columns_[column].options = std::move(options);
     columns_[column].actionText = actionText;
@@ -696,6 +727,25 @@ void DataGrid::SetColumnEditor(int column, EditorType type,
         editable_ = true;
     }
     Invalidate();
+}
+
+bool DataGrid::SetColumnTemplate(int column, CellTemplate value)
+{
+    if (column < 0 || column >= static_cast<int>(columns_.size())) return false;
+    const bool custom = static_cast<bool>(value.createEditor);
+    if (custom != static_cast<bool>(value.readEditor) || custom != static_cast<bool>(value.writeEditor))
+        return false;
+    if (edit_column_ == column) CancelEdit();
+    ++binding_version_;
+    ResetPointerGesture();
+    auto& schema = columns_[column];
+    if (custom) {
+        schema.editor = EditorType::Custom;
+        if (!editable_explicit_) editable_ = true;
+    } else if (schema.editor == EditorType::Custom) schema.editor = EditorType::None;
+    schema.cellTemplate = std::move(value);
+    Invalidate();
+    return true;
 }
 
 void DataGrid::SetEditable(bool editable)
@@ -726,6 +776,8 @@ void DataGrid::ApplyEditorsSpec(const std::wstring& spec)
                     kind = nbase::StringTrim(kind.substr(0, lp).c_str());
                 }
                 if (kind == L"text") SetColumnEditor(col, EditorType::Text);
+                else if (kind == L"check") SetColumnEditor(col, EditorType::Check);
+                else if (kind == L"hotkey") SetColumnEditor(col, EditorType::HotKey);
                 else if (kind == L"number") SetColumnEditor(col, EditorType::Number);
                 else if (kind == L"combo") SetColumnEditor(col, EditorType::Combo, SplitPipe(args));
                 else if (kind == L"action") SetColumnEditor(col, EditorType::Action, {}, args);
@@ -740,8 +792,8 @@ void DataGrid::ApplyEditorsSpec(const std::wstring& spec)
 void DataGrid::SetRows(std::vector<Row> rows)
 {
     if (projected_) return;
+    if (!committing_) FlushRetired(this);
     CancelEdit();
-    FlushRetired(this);
     if (rows.size() > static_cast<size_t>((MaxExtent - header_height_) / row_height_))
         throw std::length_error("DataGrid rows exceed the Windows scrolling range");
     rows_ = std::move(rows);
@@ -752,8 +804,8 @@ void DataGrid::SetRows(std::vector<Row> rows)
 void DataGrid::SetVirtualRows(int count, CellText reader)
 {
     if (projected_) return;
+    if (!committing_) FlushRetired(this);
     CancelEdit();
-    FlushRetired(this);
     if (count < 0 || (count && !reader))
         throw std::invalid_argument("DataGrid requires a cell reader for virtual rows");
     if (count > (MaxExtent - header_height_) / row_height_)
@@ -765,6 +817,7 @@ void DataGrid::SetVirtualRows(int count, CellText reader)
 
 void DataGrid::ResetRows(int count)
 {
+    ++binding_version_;
     source_count_ = count;
     page_ = 1;
     append_ = nullptr;
@@ -790,6 +843,7 @@ void DataGrid::RefreshProjectedRows(int count, const std::vector<int>* selected,
 {
     if (!reader_ || count < 0 || count > MaxProjectedRows())
         throw std::length_error("Invalid virtual grid projection");
+    if (selected) ++binding_version_;
     source_count_ = filtered_count_ = count;
     order_.clear();
     if (selected) {
@@ -838,6 +892,7 @@ bool DataGrid::RemoveRows(std::set<int> sources)
         });
         rows_.erase(end, rows_.end());
     }
+    ++binding_version_;
     if (deletingDraft) CancelEdit();
     const std::vector<int> removed(sources.begin(), sources.end());
     auto remap = [&](int source) -> int {
@@ -1552,13 +1607,81 @@ int DataGrid::RowAt(int y) const
     return (row >= 0 && row < row_count_) ? row : -1;
 }
 
+DataGrid::CellContext DataGrid::DescribeCell(int row, int column, const UiRect& bounds, const std::wstring* text) const
+{
+    return {GetSourceRow(row), column, bounds, text ? *text : GetCellText(row, column),
+            IsCellSelected(row, column), row == focus_ && column == focus_column_,
+            row == hover_action_row_ && column == hover_action_col_,
+            row == pressed_action_row_ && column == pressed_action_col_};
+}
+
+std::wstring DataGrid::GetCellToolTip(int row, int column) const
+{
+    if (GetSourceRow(row) >= 0 && column >= 0 && column < static_cast<int>(columns_.size())) {
+        const auto& tip = columns_[column].cellTemplate.toolTip;
+        if (tip) return tip(DescribeCell(row, column, GetCellRect(row, column)));
+    }
+    return Control::GetToolTipText();
+}
+
+std::wstring DataGrid::GetToolTipText() const
+{
+    if (!GetWindow()) return Control::GetToolTipText();
+    CPoint point(GetWindow()->GetLastMousePos());
+    point.Offset(GetScrollOffset());
+    return Viewport().IsPointIn(point) ? GetCellToolTip(RowAt(point.y), ColumnAt(point.x, false))
+                                       : Control::GetToolTipText();
+}
+
+bool DataGrid::CanToggleCheck(int row, int column) const
+{
+    return IsEnabled() && editable_ && !projected_ && (!reader_ || on_commit_) &&
+           (!can_edit_ || can_edit_(GetSourceRow(row), column));
+}
+
+bool DataGrid::HitCellAction(int row, int column, CPoint point) const
+{
+    if (row < 0 || column < 0) return false;
+    const auto& schema = columns_[column];
+    const UiRect cell = GetCellRect(row, column);
+    if (schema.cellTemplate.invoke)
+        return !schema.cellTemplate.hitTest || schema.cellTemplate.hitTest(DescribeCell(row, column, cell), point);
+    if (schema.editor == EditorType::Check)
+        return CheckRect(cell).IsPointIn(point) && CanToggleCheck(row, column);
+    if (schema.editor != EditorType::Action) return false;
+    return ActionButtonRect(cell, schema.actionText.empty() ? GetCellText(row, column) : schema.actionText).IsPointIn(point);
+}
+
+bool DataGrid::InvokeCell(int row, int column)
+{
+    if (GetSourceRow(row) < 0 || column < 0 || column >= static_cast<int>(columns_.size())) return false;
+    auto invoke = columns_[column].cellTemplate.invoke;
+    if (invoke) {
+        invoke(DescribeCell(row, column, GetCellRect(row, column)));
+        return true;
+    }
+    if (columns_[column].editor == EditorType::Check) {
+        if (CanToggleCheck(row, column))
+            StoreCellValue(GetSourceRow(row), column, CheckedValue(GetCellText(row, column)) ? L"false" : L"true");
+        return true;
+    }
+    if (columns_[column].editor != EditorType::Action) return false;
+    auto action = on_action_;
+    if (action) action(GetSourceRow(row), column);
+    return true;
+}
+
 bool DataGrid::CanEditCell(int displayRow, int column) const
 {
     if (!editable_ || !IsEnabled()) return false;
     int source = GetSourceRow(displayRow);
     if (source < 0 || column < 0 || static_cast<size_t>(column) >= columns_.size()) return false;
     const EditorType type = columns_[column].editor;
-    if (type != EditorType::Text && type != EditorType::Number && type != EditorType::Combo) return false;
+    const auto& cellTemplate = columns_[column].cellTemplate;
+    if (type == EditorType::Custom && (!cellTemplate.createEditor || !cellTemplate.readEditor || !cellTemplate.writeEditor))
+        return false;
+    if (type != EditorType::Text && type != EditorType::Number && type != EditorType::Combo &&
+        type != EditorType::HotKey && type != EditorType::Custom) return false;
     if (can_edit_ && !can_edit_(source, column)) return false;
     return true;
 }
@@ -1610,12 +1733,20 @@ bool DataGrid::BeginEdit(int displayRow, int column)
     if (active_editor_) {
         if (edit_row_ == displayRow && edit_column_ == column) return true;
         const int targetSource = GetSourceRow(displayRow);
-        if (!CommitEdit()) return false;
+        const auto version = binding_version_;
+        const auto alive = GetWeakFlag();
+        if (!CommitEdit() || alive.expired() || version != binding_version_) return false;
         displayRow = GetDisplayRow(targetSource);
         if (!CanEditCell(displayRow, column)) return false;
     }
 
+    const auto version = binding_version_;
+    const auto alive = GetWeakFlag();
+    const int source = GetSourceRow(displayRow);
     SelectCell(displayRow, column);
+    if (alive.expired() || version != binding_version_ || IsEditing()) return false;
+    displayRow = GetDisplayRow(source);
+    if (!CanEditCell(displayRow, column)) return false;
 
     const std::wstring current = GetCellText(displayRow, column);
     const EditorType type = columns_[column].editor;
@@ -1673,11 +1804,28 @@ bool DataGrid::BeginEdit(int displayRow, int column)
             return true;
         });
         editor = comboEditor;
+    } else {
+        if (type == EditorType::HotKey) {
+            auto* hotkey = new HotKeyBox;
+            if (!hotkey->SetValue(current)) { delete hotkey; return false; }
+            hotkey->SetBkColor(skin_colors_.Name(editor_bk_color_));
+            hotkey->SetBorderSize(1);
+            editor = hotkey;
+        } else {
+            const auto& cellTemplate = columns_[column].cellTemplate;
+            editor = cellTemplate.createEditor(DescribeCell(displayRow, column, GetCellRect(displayRow, column)));
+            if (editor) cellTemplate.writeEditor(editor, current);
+        }
+        if (editor) editor->AttachKillFocus([this](EventArgs*) {
+            if (!closing_editor_) LeaveCell();
+            return true;
+        });
     }
 
     if (!editor) return false;
 
     editor->SetFloat(true);
+    edit_source_ = source;
     edit_row_ = displayRow;
     edit_column_ = column;
     edit_error_.clear();
@@ -1702,6 +1850,8 @@ std::wstring DataGrid::GetEditorText() const
 {
     if (active_text_editor_) return active_text_editor_->GetText();
     if (active_combo_editor_) return active_combo_editor_->GetValue();
+    if (active_editor_type_ == EditorType::HotKey) return static_cast<HotKeyBox*>(active_editor_)->GetValue();
+    if (active_editor_type_ == EditorType::Custom) return columns_[edit_column_].cellTemplate.readEditor(active_editor_);
     return {};
 }
 
@@ -1712,6 +1862,11 @@ void DataGrid::SetEditorText(const std::wstring& text)
         ClearEditError();
     } else if (active_combo_editor_) {
         active_combo_editor_->SetValue(text);
+        ClearEditError();
+    } else if (active_editor_type_ == EditorType::HotKey) {
+        if (static_cast<HotKeyBox*>(active_editor_)->SetValue(text)) ClearEditError();
+    } else if (active_editor_type_ == EditorType::Custom) {
+        columns_[edit_column_].cellTemplate.writeEditor(active_editor_, text);
         ClearEditError();
     }
 }
@@ -1729,7 +1884,7 @@ void DataGrid::CloseEditor(bool restoreFocus)
     active_text_editor_ = nullptr;
     active_combo_editor_ = nullptr;
     active_editor_type_ = EditorType::None;
-    edit_row_ = -1;
+    edit_source_ = edit_row_ = -1;
     edit_column_ = -1;
     edit_error_.clear();
 
@@ -1753,32 +1908,41 @@ void DataGrid::CloseEditor(bool restoreFocus)
 bool DataGrid::CommitEdit()
 {
     if (!active_editor_) return false;
-    const int displayRow = edit_row_;
-    const int column = edit_column_;
-    const int sourceRow = GetSourceRow(displayRow);
-    if (sourceRow < 0 || column < 0 || static_cast<size_t>(column) >= columns_.size()) {
+    if (edit_source_ < 0 || GetSourceRow(edit_row_) != edit_source_) {
         CloseEditor(false);
         return false;
     }
+    return StoreCellValue(edit_source_, edit_column_, GetEditorText());
+}
 
-    const std::wstring newValue = GetEditorText();
-    if (validator_) {
-        const std::wstring error = validator_(sourceRow, column, newValue);
-        if (!error.empty()) {
-            edit_error_ = error;
-            UpdateEditorBorder();
-            Invalidate();
-            return false;
-        }
+bool DataGrid::StoreCellValue(int sourceRow, int column, const std::wstring& newValue)
+{
+    if (committing_) return false;
+    const auto version = binding_version_;
+    const auto alive = GetWeakFlag();
+    const auto* editor = active_editor_;
+    const auto validate = validator_;
+    const auto commit = on_commit_;
+    committing_ = true;
+    std::wstring error;
+    try {
+        if (validate) error = validate(sourceRow, column, newValue);
+        if (alive.expired()) return false;
+        if (error.empty() && version == binding_version_ && editor == active_editor_ && commit &&
+            !commit(sourceRow, column, newValue))
+            error = L"Invalid value";
+    } catch (...) {
+        if (!alive.expired()) committing_ = false;
+        throw;
     }
-
-    if (on_commit_) {
-        if (!on_commit_(sourceRow, column, newValue)) {
-            if (edit_error_.empty()) edit_error_ = L"Invalid value";
-            UpdateEditorBorder();
-            Invalidate();
-            return false;
-        }
+    if (alive.expired()) return false;
+    committing_ = false;
+    if (version != binding_version_ || editor != active_editor_) return false;
+    if (!error.empty()) {
+        edit_error_ = std::move(error);
+        UpdateEditorBorder();
+        Invalidate();
+        return false;
     }
 
     if (!reader_ && static_cast<size_t>(sourceRow) < rows_.size()) {
@@ -1789,7 +1953,9 @@ bool DataGrid::CommitEdit()
         row[column] = newValue;
     }
 
-    CloseEditor(true);
+    if (active_editor_) CloseEditor(true);
+    else { edit_error_.clear(); Invalidate(); }
+    if (alive.expired() || version != binding_version_) return false;
     if (!filter_.empty() || column == sort_column_)
         RebuildView(GetSourceRow(focus_), GetSourceRow(anchor_));
     if (GetWindow()) {
@@ -1849,7 +2015,24 @@ void DataGrid::PaintCell(IRenderContext* render, const UiRect& fullCell, int row
     const bool header = row < 0;
     if (!header && IsCellSelection() && IsCellSelected(row, column))
         render->DrawColor(fullCell, selection_color_);
-    if (!header && columns_[column].editor == EditorType::Action) {
+    const auto& cellTemplate = columns_[column].cellTemplate;
+    if (!header && cellTemplate.paint) {
+        AutoClip clip(render, fullCell);
+        cellTemplate.paint(render, DescribeCell(row, column, fullCell));
+    } else if (!header && columns_[column].editor == EditorType::Check) {
+        const UiRect box = CheckRect(fullCell);
+        if (!box.IsRectEmpty()) {
+            const bool checked = CheckedValue(GetCellText(row, column));
+            render->DrawColor(box, checked ? action_pushed_color_ : action_bk_color_);
+            render->DrawRect(box, (std::max)(1, Pixels(1)), action_border_color_ ? action_border_color_ : text_color_);
+            if (checked) {
+                const int x = box.left, y = box.top, w = box.GetWidth(), h = box.GetHeight();
+                auto pen = GlobalManager::CreatePen(action_text_color_, (std::max)(1, Pixels(2)));
+                render->DrawLine(pen.get(), x + w / 5, y + h / 2, x + 2 * w / 5, y + 3 * h / 4);
+                render->DrawLine(pen.get(), x + 2 * w / 5, y + 3 * h / 4, x + 4 * w / 5, y + h / 4);
+            }
+        }
+    } else if (!header && columns_[column].editor == EditorType::Action) {
         std::wstring label = columns_[column].actionText.empty()
             ? GetCellText(row, column)
             : columns_[column].actionText;
@@ -1878,6 +2061,10 @@ void DataGrid::PaintCell(IRenderContext* render, const UiRect& fullCell, int row
         cell.right -= cell_padding_;
         const auto& font = header && !header_font_.empty() ? header_font_ : font_;
         if (!header && !cell.IsRectEmpty()) PaintCellPrefix(render, row, column, cell, text_color_, font);
+        if (!header && !cell.IsRectEmpty() && cellTemplate.icon) {
+            auto context = DescribeCell(row, column, fullCell, &text);
+            PaintIcon(render, cell, cellTemplate.icon(context));
+        }
         if (!cell.IsRectEmpty() && !text.empty()) {
             CellStyle style = {header ? header_text_color_ : 0, 0};
             if (!header && presentation_)
@@ -2034,9 +2221,22 @@ void DataGrid::ResetPointerGesture()
     if (redraw) Invalidate();
 }
 
-LRESULT DataGrid::MessageHandler(UINT message, WPARAM, LPARAM, BOOL& handled)
+LRESULT DataGrid::MessageHandler(UINT message, WPARAM key, LPARAM, BOOL& handled)
 {
     handled = FALSE;
+    if (active_editor_ && (active_editor_type_ == EditorType::Custom || active_editor_type_ == EditorType::HotKey) &&
+        GetWindow() && GetWindow()->GetFocus() == active_editor_ &&
+        (message == WM_KEYDOWN || message == WM_CHAR) &&
+        (key == VK_ESCAPE || key == VK_RETURN || key == VK_TAB) &&
+        ::GetKeyState(VK_CONTROL) >= 0 && ::GetKeyState(VK_MENU) >= 0) {
+        handled = TRUE;
+        if (message == WM_KEYDOWN) {
+            if (key == VK_ESCAPE) CancelEdit();
+            else if (key == VK_RETURN) CommitEdit();
+            else MoveEditByTab(::GetKeyState(VK_SHIFT) < 0 ? -1 : 1);
+        }
+        return 0;
+    }
     if (!IsMouseFocused()) return 0;
     // Window::ReleaseCapture runs inside WM_LBUTTONUP, before the grid receives
     // its normal mouse-up event. An external capture change cancels the gesture.
@@ -2103,6 +2303,10 @@ bool DataGrid::HandleKey(TCHAR key, bool ctrl, bool shift)
     if (key == VK_ESCAPE && IsMouseFocused()) { ResetPointerGesture(); return true; }
     if (ctrl && key == 'C') { CopySelectionToClipboard(); return true; }
     if (!row_count_) return false;
+    if (!ctrl && !shift && (key == VK_SPACE || key == VK_RETURN) &&
+        focus_column_ >= 0 && focus_column_ < static_cast<int>(columns_.size()) &&
+        (columns_[focus_column_].editor == EditorType::Check || columns_[focus_column_].cellTemplate.invoke) &&
+        InvokeCell(focus_, focus_column_)) return true;
     if (editable_ && (key == VK_F2 || key == VK_RETURN)) {
         int row = focus_ < 0 ? 0 : focus_;
         int col = focus_column_;
@@ -2183,10 +2387,7 @@ void DataGrid::HandleMessage(EventArgs& event)
         if (!inside || header) return false;
         int r = RowAt(point.y);
         int c = ColumnAt(point.x, false);
-        if (r < 0 || c < 0 || columns_[c].editor != EditorType::Action) return false;
-        std::wstring label = columns_[c].actionText.empty() ? GetCellText(r, c) : columns_[c].actionText;
-        UiRect btn = ActionButtonRect(GetCellRect(r, c), label);
-        if (btn.IsPointIn(point)) {
+        if (HitCellAction(r, c, point)) {
             outRow = r;
             outCol = c;
             return true;
@@ -2270,13 +2471,17 @@ void DataGrid::HandleMessage(EventArgs& event)
             const bool shift = (event.wParam & MK_SHIFT) != 0;
             int ar = -1, ac = -1;
             if (!ctrl && !shift && hitAction(ar, ac)) {
+                const auto version = binding_version_;
+                const auto alive = GetWeakFlag();
                 if (active_editor_) {
                     const int targetSource = GetSourceRow(ar);
-                    if (!LeaveCell()) return;
+                    if (!LeaveCell() || alive.expired() || version != binding_version_) return;
                     ar = GetDisplayRow(targetSource);
                     if (ar < 0) return;
                 }
+                const int source = GetSourceRow(ar);
                 SelectCell(ar, ac);
+                if (alive.expired() || version != binding_version_ || GetSourceRow(ar) != source) return;
                 pressed_action_row_ = ar;
                 pressed_action_col_ = ac;
                 SetMouseFocused(true);
@@ -2286,14 +2491,18 @@ void DataGrid::HandleMessage(EventArgs& event)
             int row = RowAt(point.y);
             const int col = ColumnAt(point.x, false);
             if (row >= 0) {
+                const auto alive = GetWeakFlag();
+                const auto version = binding_version_;
                 if (active_editor_ && (row != edit_row_ || col != edit_column_)) {
                     const int targetSource = GetSourceRow(row);
-                    if (!LeaveCell()) return;
+                    if (!LeaveCell() || alive.expired() || version != binding_version_) return;
                     row = GetDisplayRow(targetSource);
                     if (row < 0) return;
                 }
+                const int source = GetSourceRow(row);
                 if (col >= 0) SelectCell(row, col, ctrl, shift);
                 else SelectRow(row, ctrl, shift);
+                if (alive.expired() || version != binding_version_ || GetSourceRow(row) != source) return;
                 const bool wantEdit = !ctrl && !shift && col >= 0 && CanEditCell(row, col) &&
                     (event.Type == kEventInternalDoubleClick || edit_trigger_ == EditTrigger::SingleClick);
                 if (wantEdit) {
@@ -2319,6 +2528,7 @@ void DataGrid::HandleMessage(EventArgs& event)
     }
 
     if (event.Type == kEventMouseButtonUp) {
+        if (event.cancelled) { ResetPointerGesture(); return; }
         int pressed = pressed_column_;
         bool reordered = reordering_;
         if (reordered) UpdateColumnDrop(point);
@@ -2333,10 +2543,7 @@ void DataGrid::HandleMessage(EventArgs& event)
         if (paRow >= 0 && paCol >= 0) {
             Invalidate();
             int ar = -1, ac = -1;
-            if (hitAction(ar, ac) && ar == paRow && ac == paCol && on_action_) {
-                const int source = GetSourceRow(paRow);
-                if (source >= 0) on_action_(source, paCol);
-            }
+            if (hitAction(ar, ac) && ar == paRow && ac == paCol) InvokeCell(ar, ac);
             return;
         }
         if (header && pressed >= 0 && ColumnAt(point.x, false) == pressed)

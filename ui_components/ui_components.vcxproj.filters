@@ -107,6 +107,13 @@
     <ClInclude Include="search_fields\search_fields.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="split_view\split_view.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="wrap_panel\wrap_panel.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="page_binding\page_binding.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="accessibility\accessible_window.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="panel_layouts\panel_layouts.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="rich_tool_tip\rich_tool_tip.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="schema_form\schema_form.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="collection_editor\collection_editor.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="file_drop_zone\file_drop_zone.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="rich_text_block\rich_text_block.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="tree_grid\tree_grid.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="log_view\log_view.h"><Filter>advanced_controls</Filter></ClInclude>
@@ -239,6 +246,13 @@
     <ClCompile Include="search_fields\search_fields.cpp"><Filter>advanced_controls</Filter></ClCompile>
     <ClCompile Include="split_view\split_view.cpp"><Filter>advanced_controls</Filter></ClCompile>
     <ClCompile Include="wrap_panel\wrap_panel.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="page_binding\page_binding.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="accessibility\accessible_window.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="panel_layouts\panel_layouts.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="rich_tool_tip\rich_tool_tip.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="schema_form\schema_form.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="collection_editor\collection_editor.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="file_drop_zone\file_drop_zone.cpp"><Filter>advanced_controls</Filter></ClCompile>
     <ClCompile Include="rich_text_block\rich_text_block.cpp"><Filter>advanced_controls</Filter></ClCompile>
     <ClCompile Include="tree_grid\tree_grid.cpp"><Filter>advanced_controls</Filter></ClCompile>
     <ClCompile Include="log_view\log_view.cpp"><Filter>advanced_controls</Filter></ClCompile>

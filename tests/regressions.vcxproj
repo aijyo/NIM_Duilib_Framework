@@ -67,6 +67,12 @@
     <ClCompile Include="migration_forms.cpp" />
     <ClCompile Include="migration_primitives.cpp" />
     <ClCompile Include="migration_views.cpp" />
+    <ClCompile Include="wpf_accessibility.cpp" />
+    <ClCompile Include="wpf_binding.cpp" />
+    <ClCompile Include="wpf_events.cpp" />
+    <ClCompile Include="wpf_grid.cpp" />
+    <ClCompile Include="wpf_basics.cpp" />
+    <ClCompile Include="wpf_editors.cpp" />
     <ClCompile Include="..\examples\virtualbox\provider.cpp" />
     <ClCompile Include="..\examples\virtualbox\item.cpp" />
     <ClCompile Include="..\examples\virtualbox\VirtualTileBox.cpp" />

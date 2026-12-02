@@ -8,6 +8,7 @@
 #include "course_gallery.h"
 #include "presets_form.h"
 #include "stock_chart_form.h"
+#include "wpf_workspace.h"
 #ifdef NIM_CONTROLS_WITH_FLASH
 #include "../flash/lesson_window.h"
 #endif
@@ -130,6 +131,10 @@ void ControlForm::InitWindow()
     });
     static_cast<ui::Button*>(FindControl(L"course_gallery"))->AttachClick([this](ui::EventArgs*) {
         ShowCourseGallery(m_hWnd);
+        return true;
+    });
+    static_cast<ui::Button*>(FindControl(L"wpf_workspace"))->AttachClick([this](ui::EventArgs*) {
+        ShowWpfWorkspace(m_hWnd);
         return true;
     });
     if (auto* stock_chart = dynamic_cast<ui::Button*>(FindControl(L"stock_chart"))) {

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="920,650" mininfo="740,580" caption="0,0,0,46" sizebox="4,4,4,4" roundcorner="8,8">
+  <Class name="work_title" font="system_bold_18" normaltextcolor="workspace_ink" height="32"/>
+  <Class name="work_label" font="system_12" normaltextcolor="workspace_muted" height="22"/>
+  <Class name="work_input" height="32" multiline="false" bkcolor="white" bordercolor="workspace_line" bordersize="1" borderround="4,4" padding="6,4,6,4"/>
+  <Class name="work_action" width="76" height="32" valign="bottom" font="system_14" normaltextcolor="workspace_accent" disabledtextcolor="workspace_muted"
+         normalcolor="workspace_tint" hotcolor="workspace_mint" borderround="4,4" cursortype="hand"/>
+  <DockPanel bkcolor="white">
+    <DockPane dock="top" height="46">
+      <HBox bkcolor="workspace_forest" padding="20,0,16,0">
+        <Label text="配置工作台" font="system_bold_18" normaltextcolor="white" valign="center"/>
+        <Control/><Button class="btn_wnd_white_close" name="closebtn" tooltiptext="关闭配置工作台" valign="center"/>
+      </HBox>
+    </DockPane>
+    <DockPane dock="bottom" height="32">
+      <Label name="status" text="已载入工作区" bkcolor="workspace_panel" normaltextcolor="workspace_muted" textpadding="20,0,0,0"/>
+    </DockPane>
+    <TabView name="pages" headerheight="40" tabwidth="124">
+      <TabPage title="命令清单" closable="false" padding="20,14,20,14">
+        <HBox height="36">
+          <Label class="work_title" text="命令清单"/><Control/>
+          <Button class="work_action" name="add_command" text="新增命令" margin="0,0,8,0"/>
+          <Button class="work_action" name="help" text="编辑说明"/>
+        </HBox>
+        <HBox height="66" childmargin="8" margin="0,4,0,12">
+          <UniformGrid columns="2" childmargin="16">
+            <VBox><Label class="work_label" text="筛选命令"/><RichEdit class="work_input" name="filter" prompttext="输入名称或快捷键"/></VBox>
+            <VBox><Label class="work_label" text="方案名称"/><RichEdit class="work_input" name="profile"/></VBox>
+          </UniformGrid>
+          <Button class="work_action" name="save" text="保存名称" margin="0,0,0,12"/>
+          <Button class="work_action" name="cancel" text="撤销" margin="0,0,0,12"/>
+        </HBox>
+        <DataGrid name="commands" columns="启用,70;命令名称,270;快捷键,160;分组,130" stretchcolumn="1"
+                  editable="true" editors="0:check;1:text;2:hotkey" headerheight="32" rowheight="36" cellpadding="10"
+                  font="system_14" headerfont="system_bold_12" headercolor="workspace_panel" headertextcolor="workspace_muted"
+                  textcolor="workspace_ink" selectioncolor="workspace_tint" gridlinecolor="workspace_line"/>
+        <LogView name="log" headertext="本次更改" height="126" margin="0,12,0,0" capacity="100" followtail="true"/>
+        <RichToolTip name="edit_tip" target="help" popupwidth="284" popupheight="82">
+          <VBox padding="10,6,10,6">
+            <Label text="编辑命令" font="system_bold_14" height="22"/>
+            <Label text="单击切换启用，双击名称或快捷键进行编辑。" height="26"/>
+          </VBox>
+        </RichToolTip>
+      </TabPage>
+      <TabPage title="配置与文件" closable="false" padding="20,14,20,14">
+        <Label class="work_title" text="导入配置"/>
+        <FileDropZone name="files" extensions=".json;.txt" maxfiles="4" margin="0,6,0,12"/>
+        <Label class="work_title" text="规则分组"/>
+        <CollectionEditor name="groups" displayfield="name" margin="0,6,0,0">
+          <SchemaField key="name" label="分组名称" type="text" required="true"/>
+          <SchemaField key="mode" label="运行方式" type="enum" defaultvalue="auto" options="auto=自动|manual=手动"/>
+          <SchemaField key="note" label="手动说明" type="text" visiblewhen="mode=manual"/>
+        </CollectionEditor>
+      </TabPage>
+    </TabView>
+  </DockPanel>
+</Window>

@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "hot_key_box.h"
+#include "base/util/string_util.h"
 #include "../input_popup.h"
 
 namespace ui
@@ -17,6 +18,9 @@ const KeyName modifiers[] = {
 };
 
 const KeyName namedKeys[] = {
+	{ VK_MBUTTON, L"Middle" }, { VK_XBUTTON1, L"XButton1" }, { VK_XBUTTON2, L"XButton2" },
+	{ VK_CAPITAL, L"CapsLock" }, { VK_NUMLOCK, L"NumLock" },
+	{ VK_SCROLL, L"ScrollLock" }, { VK_APPS, L"Apps" }, { VK_OEM_102, L"NonUSBackslash" },
 	{ VK_RETURN, L"Enter" }, { VK_SPACE, L"Space" }, { VK_BACK, L"Backspace" },
 	{ VK_DELETE, L"Delete" }, { VK_INSERT, L"Insert" }, { VK_HOME, L"Home" }, { VK_END, L"End" },
 	{ VK_PRIOR, L"PageUp" }, { VK_NEXT, L"PageDown" }, { VK_LEFT, L"Left" }, { VK_UP, L"Up" },
@@ -27,6 +31,13 @@ const KeyName namedKeys[] = {
 	{ VK_OEM_PERIOD, L"Period" }, { VK_OEM_1, L"Semicolon" }, { VK_OEM_2, L"Slash" },
 	{ VK_OEM_3, L"Grave" }, { VK_OEM_4, L"LeftBracket" }, { VK_OEM_5, L"Backslash" },
 	{ VK_OEM_6, L"RightBracket" }, { VK_OEM_7, L"Quote" }
+};
+
+// Persist the names consumed by the WPF application's settings loader.
+const KeyName storageAliases[] = {
+	{ VK_ADD, L"NUMPADADD" }, { VK_SUBTRACT, L"NUMPADSUBTRACT" }, { VK_MULTIPLY, L"NUMPADMULTIPLY" },
+	{ VK_DIVIDE, L"NUMPADDIVIDE" }, { VK_DECIMAL, L"NUMPADDECIMAL" }, { VK_OEM_PLUS, L"EQUAL" },
+	{ VK_OEM_4, L"LBRACKET" }, { VK_OEM_6, L"RBRACKET" }, { VK_OEM_7, L"APOSTROPHE" }
 };
 
 std::wstring FormatKey(UINT key)
@@ -54,6 +65,10 @@ UINT ParseKey(const std::wstring& text)
 	}
 	if (text.size() == 4 && !_wcsnicmp(text.c_str(), L"Num", 3) && text[3] >= L'0' && text[3] <= L'9')
 		return VK_NUMPAD0 + text[3] - L'0';
+	if (text.size() == 7 && !_wcsnicmp(text.c_str(), L"NUMPAD", 6) && text[6] >= L'0' && text[6] <= L'9')
+		return VK_NUMPAD0 + text[6] - L'0';
+	for (const auto& item : storageAliases)
+		if (!_wcsicmp(item.name, text.c_str())) return item.key;
 	for (const auto& item : namedKeys)
 		if (!_wcsicmp(item.name, text.c_str())) return item.key;
 	return 0;
@@ -89,6 +104,11 @@ UINT ModifierBit(UINT key, LPARAM data)
 	case VK_RWIN: return MOD_WIN << 4;
 	default: return 0;
 	}
+}
+
+bool IsMouseKey(UINT key)
+{
+	return key == VK_MBUTTON || key == VK_XBUTTON1 || key == VK_XBUTTON2;
 }
 
 bool ParseChord(const std::wstring& value, UINT& key, UINT& mask)
@@ -164,8 +184,13 @@ bool HotKeyBox::MatchesKey(WPARAM key) const
 
 bool HotKeyBox::NormalizeValue(const std::wstring& value, std::wstring& canonical)
 {
+	return NormalizeValue(value, canonical, false);
+}
+
+bool HotKeyBox::NormalizeValue(const std::wstring& value, std::wstring& canonical, bool allowMouse)
+{
 	UINT key, mask;
-	if (!ParseChord(value, key, mask)) return false;
+	if (!ParseChord(value, key, mask) || (!allowMouse && IsMouseKey(key))) return false;
 	canonical = FormatModifiers(mask) + FormatKey(key);
 	return true;
 }
@@ -173,9 +198,34 @@ bool HotKeyBox::NormalizeValue(const std::wstring& value, std::wstring& canonica
 bool HotKeyBox::SetValue(const std::wstring& value, bool notify)
 {
 	UINT key, mask;
+	if (!ParseChord(value, key, mask) || (!m_bCaptureMouse && IsMouseKey(key))) return false;
+	Commit(key, mask, notify);
+	return true;
+}
+
+bool HotKeyBox::SetStorageValue(const std::wstring& value, bool notify)
+{
+	UINT key, mask;
 	if (!ParseChord(value, key, mask)) return false;
 	Commit(key, mask, notify);
 	return true;
+}
+
+std::wstring HotKeyBox::GetStorageValue() const
+{
+	if (!m_uKey) return {};
+	std::wstring prefix;
+	for (const auto& mod : { KeyName{ MOD_CONTROL, L"CTRL+" }, KeyName{ MOD_SHIFT, L"SHIFT+" },
+	                         KeyName{ MOD_ALT, L"ALT+" }, KeyName{ MOD_WIN, L"WIN+" } }) {
+		if (m_uModifiers & mod.key) prefix += mod.name;
+	}
+	if (m_uKey >= VK_NUMPAD0 && m_uKey <= VK_NUMPAD9)
+		return prefix + L"NUMPAD" + std::to_wstring(m_uKey - VK_NUMPAD0);
+	for (const auto& alias : storageAliases)
+		if (m_uKey == alias.key) return prefix + alias.name;
+	auto token = FormatKey(m_uKey);
+	for (auto& letter : token) letter = static_cast<wchar_t>(towupper(letter));
+	return prefix + token;
 }
 
 void HotKeyBox::Clear(bool notify)
@@ -257,6 +307,17 @@ LRESULT HotKeyBox::MessageHandler(UINT msg, WPARAM key, LPARAM data, BOOL& handl
 	handled = FALSE;
 	if (!IsEnabled() || !IsVisible() || !IsKeyboardEnabled() || GetWindow()->GetFocus() != this)
 		return 0;
+	if (m_bCaptureMouse && (msg == WM_MBUTTONDOWN || msg == WM_MBUTTONUP ||
+	                       msg == WM_XBUTTONDOWN || msg == WM_XBUTTONUP)) {
+		const POINT pt = { GET_X_LPARAM(data), GET_Y_LPARAM(data) };
+		if (GetWindow()->FindControl(pt) != this) return 0;
+		const UINT button = (msg == WM_MBUTTONDOWN || msg == WM_MBUTTONUP) ? VK_MBUTTON :
+		                    GET_XBUTTON_WPARAM(key) == XBUTTON1 ? VK_XBUTTON1 : VK_XBUTTON2;
+		handled = TRUE;
+		if (msg == WM_MBUTTONDOWN || msg == WM_XBUTTONDOWN)
+			Commit(button, FoldModifiers(m_uPressed | PressedModifiers()), true);
+		return TRUE;
+	}
 	if (msg == WM_KILLFOCUS) {
 		m_uPressed = 0;
 		Commit(m_uKey, m_uModifiers, false);
@@ -308,6 +369,8 @@ void HotKeyBox::PaintBorder(IRenderContext* render)
 void HotKeyBox::SetAttribute(const std::wstring& name, const std::wstring& value)
 {
 	if (name == L"value") SetValue(value);
+	else if (name == L"storagevalue") SetStorageValue(value);
+	else if (name == L"capturemouse") SetCaptureMouse(value == L"true");
 	else if (name == L"focusbordercolor") {
 		m_sFocusColor = !value.empty() && value.front() == L'#' ? input_detail::SkinColor(value) : value;
 		Invalidate();

@@ -52,6 +52,14 @@ ui::Control* nim_comp::CreateAdvancedControl(const std::wstring& name)
     if (name == L"InfoBar") return new ui::InfoBar;
     if (name == L"CommandBar") return new ui::CommandBar;
     if (name == L"WrapPanel") return new ui::WrapPanel;
+    if (name == L"DockPanel") return new ui::DockPanel;
+    if (name == L"DockPane") return new ui::DockPane;
+    if (name == L"UniformGrid") return new ui::UniformGrid;
+    if (name == L"RichToolTip") return new ui::RichToolTip;
+    if (name == L"FileDropZone") return new ui::FileDropZone;
+    if (name == L"SchemaForm") return new ui::SchemaForm;
+    if (name == L"SchemaField") return new ui::SchemaField;
+    if (name == L"CollectionEditor") return new ui::CollectionEditor;
     if (name == L"RichTextBlock") return new ui::RichTextBlock;
     if (name == L"RichTextRun") return new ui::RichTextRun;
     if (name == L"TreeGrid") return new ui::TreeGrid;

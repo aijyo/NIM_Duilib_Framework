@@ -42,9 +42,23 @@
 
 `CommandBar` 使用命名直接子按钮。用 `overflowbutton` 指定显示菜单的按钮，用 `secondarycommands="copy,export"` 指定可折叠项，后面的项优先进入菜单。溢出菜单读取原按钮的启用、选中和文本状态，宿主快捷键用 `InvokeCommand(name)` 走相同的激活动作。[资料清单工具栏](../bin/resources/themes/default/controls/presets.xml)
 
+## 复合配置页
+
+升级现有 C++ 工程时，让 Duilib 核心库、ui_components 和引用这些头文件的宿主使用相同版本，并全量重编。此次 Control 的实例布局和事件分派有变更，混用旧静态库和新头文件会造成二进制不兼容。
+
+Controls 主窗口的“配置工作台”包含可编辑的命令表、显式保存的方案名称、即时筛选、规则集合和多文件导入。按实际页面选择下列接口。[XML](../bin/resources/themes/default/controls/wpf_workspace.xml) · [C++ 接线](../examples/controls/wpf_workspace.cpp)
+
+| 原页面能力 | 迁移接口 |
+| --- | --- |
+| DataGridTemplateColumn、行内键位与图标提示 | 在源列上配置 Check、HotKey 或 CellTemplate。绘制时读取当前行，只有活动单元格创建编辑器。[表格模板与示例](WPF-GRID.md) |
+| INotifyPropertyChanged、ObservableCollection、ICommand | 用 PageTextBinding 明确提交时机，PageList 发送增删改批次，PageCommand 让按钮和快捷键共用执行条件。[页面绑定](WPF-BINDING.md) |
+| DockPanel、UniformGrid、多字段提示、侧键录入 | DockPane 声明停靠方向，最后一个可见普通子项填满余量。RichToolTip 可重新绑定，HotKeyBox 可选中键和侧键并提供存储值。[布局与输入](WPF-BASICS.md) |
+| Drop 区、动态设置和数组编辑器 | FileDropZone 验证候选路径，SchemaForm 根据字段生成编辑器，CollectionEditor 保存整组草稿。[导入与编辑器](WPF-EDITORS.md) |
+| 图标按钮的辅助名称、角色和动作 | 在需要公开的窗口登记 AccessibleWindow 条目，覆盖关闭、帮助和保存等命令。[辅助功能与主题](WPF-ACCESSIBILITY.md) |
+
 ## 迁移后如何验证
 
 - 先迁移只读列表或日志。对相同输入核对可见顺序、选中复制、筛选、清空后追加，以及翻阅历史时的视口位置。
-- 迁移设置页时，在宿主保存草稿、稳定键和提交时机。将 WPF 的双向绑定拆成初始化赋值、用户更改、校验和模型回写。切换页、关闭弹窗或销毁窗口后解除订阅。在异步回调进入 UI 线程前后校验窗口生命周期。
-- 给表格分配有限视口，分别测试大量数据、冻结或重排列、键盘选择、失焦提交。复合模板列、文件拖入和富内容提示的候选范围见[控件清单](CONTROL-BACKLOG.md)。
+- 迁移设置页时，在宿主保存草稿、稳定键和提交时机。用 PageTextBinding 指定实时、失焦或显式提交，覆盖输入错误与外部并发修改。切换页、关闭弹窗或销毁窗口后解除订阅。在异步回调进入 UI 线程前后校验窗口生命周期。
+- 给表格分配有限视口，分别测试大量数据、冻结或重排列、键盘选择、失焦提交。用调序、滚动和复用后的真实记录测试复合列，用有效和无效文件测试拖入反馈。
 - 以最小窗口尺寸和实际部署 DPI 操作一次。检查长文案和换行、窄栏命令、Tab 焦点、恢复分栏后两侧最小尺寸，以及切换主题后的文字可读性。

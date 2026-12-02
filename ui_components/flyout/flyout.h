@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "duilib/UIlib.h"
 #include <functional>
 #include <memory>
@@ -24,6 +24,10 @@ public:
     void AttachClosed(std::function<void()> callback);
     bool Add(Control* item) override;
     void SetAttribute(const std::wstring& name, const std::wstring& value) override;
+
+protected:
+    virtual bool AllowsDisabledAnchor() const { return false; }
+    virtual bool IsPassiveTip() const { return false; }
 
 private:
     friend class FlyoutWindow;

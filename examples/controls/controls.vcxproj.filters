@@ -54,6 +54,9 @@
     <ClInclude Include="stock_chart_form.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="wpf_workspace.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="..\flash\lesson_window.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -93,6 +96,9 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="stock_chart_form.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="wpf_workspace.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="..\flash\lesson_window.cpp">

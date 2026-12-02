@@ -16,6 +16,8 @@ public:
     const std::wstring& GetValue() const { return value_; }
     const std::wstring& GetDefaultValue() const { return default_; }
     std::wstring GetError() const;
+    bool SetEnumOptions(const std::vector<std::pair<std::wstring, std::wstring>>& options);
+    bool NormalizeValue(const std::wstring& raw, std::wstring& canonical) const { return editor_ && Normalize(raw, canonical); }
     Type GetType() const { return type_; }
     bool IsReadOnly() const { return readOnly_; }
     Control* GetEditor() const { return editor_; }
@@ -35,7 +37,7 @@ private:
 
     Type type_ = Type::Text;
     std::wstring key_, caption_, group_, value_, default_, editorClass_;
-    std::vector<std::wstring> options_;
+    std::vector<std::wstring> options_, optionLabels_;
     double min_ = 0, max_ = 100, step_ = 1;
     int decimals_ = 0;
     bool hasValue_ = false, hasDefault_ = false, readOnly_ = false, required_ = false, syncing_ = false;

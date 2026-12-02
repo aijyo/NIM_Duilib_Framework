@@ -10,6 +10,8 @@ ui::GlobalManager::Startup(resourcePath, nim_comp::CreateAdvancedControl, adaptD
 
 已有应用工厂时，可在工厂里先调用 `nim_comp::CreateAdvancedControl(name)`。命中标签就返回控件，返回空指针时继续分派应用自己的标签。[公共工厂](advanced_controls.cpp)
 
+Controls 的“配置工作台”将停靠与等分布局、模板列、数据绑定、文件拖入及动态集合编辑器连成一页。各接口和迁移场景见[配置页对照](../docs/WPF-UI.md#复合配置页)。配合 Windows 辅助工具的接入见[辅助功能](../docs/WPF-ACCESSIBILITY.md)。
+
 可变宽换行、富文本片段、层级表格、日志和工作区增强见 [WPF 页面与 Duilib 控件对照](../docs/WPF-UI.md)。在 Controls 的“复杂控件”中切换到“诊断”页，可以操作层级、追加日志和复制。
 
 ## 课程资源库

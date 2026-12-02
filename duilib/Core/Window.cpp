@@ -1707,14 +1707,17 @@ bool Window::SendNotify(EventType eventType, WPARAM wParam, LPARAM lParam)
 	msg.wParam = wParam;
 	msg.lParam = lParam;
 
+	const auto lifetime = GetWeakFlag();
+	const auto alive = [&lifetime] { return !lifetime.expired(); };
 	auto callback = OnEvent.find(msg.Type);
 	if (callback != OnEvent.end()) {
-		callback->second(&msg);
+		callback->second.Dispatch(&msg, alive);
 	}
 
+	if (!alive()) return true;
 	callback = OnEvent.find(kEventAll);
 	if (callback != OnEvent.end()) {
-		callback->second(&msg);
+		callback->second.Dispatch(&msg, alive);
 	}
 
 	return true;

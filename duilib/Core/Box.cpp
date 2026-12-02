@@ -258,73 +258,44 @@ void Box::HandleMessageTemplate(EventArgs& msg)
 	}
 
 	bool bRet = true;
-	std::weak_ptr<nbase::WeakFlag> weakflag = GetWeakFlag();
+	const auto owner = GetWeakFlag();
+	const auto sender = msg.pSender ? msg.pSender->GetWeakFlag() : owner;
+	const auto alive = [&] { return !owner.expired() && !sender.expired(); };
 	if (this == msg.pSender) {
-		auto callback = OnEvent.find(msg.Type);
-		if (callback != OnEvent.end()) {
-			bRet = callback->second(&msg);
-		}
-		if (weakflag.expired()) {
-			return;
-		}
-
-		callback = OnEvent.find(kEventAll);
-		if (callback != OnEvent.end()) {
-			bRet = callback->second(&msg);
-		}
-		if (weakflag.expired()) {
-			return;
-		}
-
-		if (bRet) {
-			auto callback = OnXmlEvent.find(msg.Type);
-			if (callback != OnXmlEvent.end()) {
-				bRet = callback->second(&msg);
-			}
-			if (weakflag.expired()) {
-				return;
-			}
-
-			callback = OnXmlEvent.find(kEventAll);
-			if (callback != OnXmlEvent.end()) {
-				bRet = callback->second(&msg);
-			}
-			if (weakflag.expired()) {
-				return;
-			}
-		}
+		bRet = DispatchControlEvents(msg);
+		if (!alive()) return;
 	}
 
 	auto callback = OnBubbledEvent.find(msg.Type);
 	if (callback != OnBubbledEvent.end()) {
-		bRet = callback->second(&msg);
+		bRet = callback->second.Dispatch(&msg, alive);
 	}
-	if (weakflag.expired()) {
+	if (!alive()) {
 		return;
 	}
 
 	callback = OnBubbledEvent.find(kEventAll);
 	if (callback != OnBubbledEvent.end()) {
-		bRet = callback->second(&msg);
+		bRet = callback->second.Dispatch(&msg, alive);
 	}
-	if (weakflag.expired()) {
+	if (!alive()) {
 		return;
 	}
 
 	if (bRet) {
 		auto callback = OnXmlBubbledEvent.find(msg.Type);
 		if (callback != OnXmlBubbledEvent.end()) {
-			bRet = callback->second(&msg);
+			bRet = callback->second.Dispatch(&msg, alive);
 		}
-		if (weakflag.expired()) {
+		if (!alive()) {
 			return;
 		}
 
 		callback = OnXmlBubbledEvent.find(kEventAll);
 		if (callback != OnXmlBubbledEvent.end()) {
-			bRet = callback->second(&msg);
+			bRet = callback->second.Dispatch(&msg, alive);
 		}
-		if (weakflag.expired()) {
+		if (!alive()) {
 			return;
 		}
 	}

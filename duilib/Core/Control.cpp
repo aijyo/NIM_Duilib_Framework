@@ -718,6 +718,97 @@ void Control::HandleMessageTemplate(EventType eventType, WPARAM wParam, LPARAM l
 	HandleMessageTemplate(msg);
 }
 
+namespace {
+struct ScopedHandler {
+	explicit ScopedHandler(EventCallback handler) : callback(std::make_shared<EventCallback>(std::move(handler))) {}
+	bool operator()(EventArgs* args) const {
+		auto active = callback;
+		return (*active)(args);
+	}
+	std::shared_ptr<EventCallback> callback;
+};
+
+// The public token can be reset or reassigned during a synchronous nested event.
+// Hold only the callable across invocation so token removal takes effect immediately.
+std::shared_ptr<EventCallback> RetainScopedHandler(EventCallback& token) {
+	auto handler = token.target<ScopedHandler>();
+	if (!handler) {
+		token = ScopedHandler(std::move(token));
+		handler = token.target<ScopedHandler>();
+	}
+	return handler->callback;
+}
+} // namespace
+
+std::shared_ptr<EventCallback> Control::SubscribeEvent(EventType type, EventCallback callback)
+{
+    if (!callback) return {};
+    if (!scoped_events_) scoped_events_.reset(new ScopedEvents);
+    auto& slots = (*scoped_events_)[type];
+    slots.erase(std::remove_if(slots.begin(), slots.end(),
+        [](const std::weak_ptr<EventCallback>& slot) { return slot.expired(); }), slots.end());
+    auto token = std::make_shared<EventCallback>(std::move(callback));
+    slots.push_back(token);
+    return token;
+}
+
+bool Control::DispatchControlEvents(EventArgs& msg)
+{
+    auto weakflag = GetWeakFlag();
+    const auto alive = [&weakflag] { return !weakflag.expired(); };
+    bool bRet = true;
+	auto callback = OnEvent.find(msg.Type);
+	if (callback != OnEvent.end()) {
+		bRet = callback->second.Dispatch(&msg, alive);
+	}
+	if (weakflag.expired()) {
+		return false;
+	}
+
+	callback = OnEvent.find(kEventAll);
+	if (callback != OnEvent.end()) {
+		bRet = callback->second.Dispatch(&msg, alive);
+	}
+	if (weakflag.expired()) {
+		return false;
+	}
+
+    if (bRet && scoped_events_) {
+        std::vector<std::weak_ptr<EventCallback>> pending;
+        for (auto type : {msg.Type, kEventAll}) {
+            auto it = scoped_events_->find(type);
+            if (it != scoped_events_->end())
+                pending.insert(pending.end(), it->second.begin(), it->second.end());
+            if (msg.Type == kEventAll) break;
+        }
+        for (auto& slot : pending) {
+            std::shared_ptr<EventCallback> active;
+            if (auto token = slot.lock()) active = RetainScopedHandler(*token);
+            if (active) bRet = (*active)(&msg);
+            if (weakflag.expired()) return false;
+            if (!bRet) break;
+        }
+    }
+	if (bRet) {
+		auto callback = OnXmlEvent.find(msg.Type);
+		if (callback != OnXmlEvent.end()) {
+			bRet = callback->second.Dispatch(&msg, alive);
+		}
+		if (weakflag.expired()) {
+			return false;
+		}
+
+		callback = OnXmlEvent.find(kEventAll);
+		if (callback != OnXmlEvent.end()) {
+			bRet = callback->second.Dispatch(&msg, alive);
+		}
+		if (weakflag.expired()) {
+			return false;
+		}
+	}
+    return bRet;
+}
+
 void Control::HandleMessageTemplate(EventArgs& msg)
 {
 	if (msg.Type == kEventInternalDoubleClick || msg.Type == kEventInternalMenu
@@ -729,39 +820,8 @@ void Control::HandleMessageTemplate(EventArgs& msg)
 
 	if (this == msg.pSender) {
 		std::weak_ptr<nbase::WeakFlag> weakflag = GetWeakFlag();
-		auto callback = OnEvent.find(msg.Type);
-		if (callback != OnEvent.end()) {
-			bRet = callback->second(&msg);
-		}
-		if (weakflag.expired()) {
-			return;
-		}
-
-		callback = OnEvent.find(kEventAll);
-		if (callback != OnEvent.end()) {
-			bRet = callback->second(&msg);
-		}
-		if (weakflag.expired()) {
-			return;
-		}
-
-		if (bRet) {
-			auto callback = OnXmlEvent.find(msg.Type);
-			if (callback != OnXmlEvent.end()) {
-				bRet = callback->second(&msg);
-			}
-			if (weakflag.expired()) {
-				return;
-			}
-
-			callback = OnXmlEvent.find(kEventAll);
-			if (callback != OnXmlEvent.end()) {
-				bRet = callback->second(&msg);
-			}
-			if (weakflag.expired()) {
-				return;
-			}
-		}
+		bRet = DispatchControlEvents(msg);
+		if (weakflag.expired()) return;
 	}
 	else {
 		ASSERT(FALSE);
@@ -1639,7 +1699,8 @@ void Control::BroadcastGifEvent(int nVirtualEvent)
 	if (callback != OnGifEvent.end()) {
 		EventArgs param;
 		param.pSender = this;
-		callback->second(&param);
+		auto lifetime = GetWeakFlag();
+		callback->second.Dispatch(&param, [&lifetime] { return !lifetime.expired(); });
 	}
 }
 

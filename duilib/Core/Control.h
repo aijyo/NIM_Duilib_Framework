@@ -26,6 +26,9 @@ public:
 	Control& operator=(const Control& r) = delete;
     virtual ~Control();
 
+    // Release the returned token to unsubscribe, including during event dispatch.
+    std::shared_ptr<EventCallback> SubscribeEvent(EventType type, EventCallback callback);
+
     /// 图形相关
 	/**
 	 * @brief 获取背景颜色
@@ -882,8 +885,13 @@ private:
 	int GetGifFrameIndex(GifStopType frame);
 
 protected:
+    bool DispatchControlEvents(EventArgs& msg);
 	EventMap OnXmlEvent;
 	EventMap OnEvent;
+private:
+    using ScopedEvents = std::map<EventType, std::vector<std::weak_ptr<EventCallback>>>;
+    std::unique_ptr<ScopedEvents> scoped_events_;
+protected:
 	GifEventMap OnGifEvent;
 	std::unique_ptr<UserDataBase> m_pUserDataBase;
 	bool m_bMenuUsed;

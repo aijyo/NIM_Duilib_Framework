@@ -96,6 +96,20 @@ class SkinValidationTests(unittest.TestCase):
         self.write("main/page.xml", "<Window><VBox><NotRegistered/></VBox></Window>")
         self.assertIn("[unknown-tag]", self.cli(self.skin, "--advanced", "--strict").stdout)
 
+    def test_grid_templates_and_schema_fields(self):
+        self.write("main/page.xml", '<Window><VBox><DataGrid columns="X,40;Y,70" '
+                   'editors="0:check;1:hotkey"/><CollectionEditor><SchemaField key="x"/>'
+                   '</CollectionEditor></VBox></Window>')
+        result = self.cli(self.skin, "--advanced", "--strict")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.write("main/page.xml", '<Window><VBox><DataGrid columns="X,20" editors="1:check;0:wrong"/>'
+                   '<SchemaForm><SchemaField/></SchemaForm><Label padding="8,0,0,0"/></VBox></Window>')
+        result = self.cli(self.skin, "--advanced", "--strict")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("[field-key]", result.stdout)
+        self.assertIn("[label-padding]", result.stdout)
+        self.assertEqual(result.stdout.count("[grid-editor]"), 2)
+
     def test_class_inheritance_and_window_image_dir(self):
         self.write("global.xml", """<Global>
 <Class name="icon" bkimage="file='icon.png' corner='1,1,1,1'"/>
