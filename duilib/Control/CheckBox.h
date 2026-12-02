@@ -6,11 +6,22 @@
 namespace ui
 {
 
+enum class CheckState { Unchecked, Checked, Indeterminate };
+
 template<typename InheritType = Control>
 class UILIB_API CheckBoxTemplate : public ButtonTemplate<InheritType>
 {
 public:
 	CheckBoxTemplate();
+
+	// Enabling three states opts into the unchecked -> checked -> indeterminate cycle.
+	void SetThreeState(bool enabled);
+	bool IsThreeState() const { return m_threeState; }
+	CheckState GetCheckState() const {
+		return m_indeterminate ? CheckState::Indeterminate : (m_bSelected ? CheckState::Checked : CheckState::Unchecked);
+	}
+	void SetCheckState(CheckState state, bool notify = false);
+	void AttachCheckStateChange(const EventCallback& callback) { this->OnEvent[kEventValueChange] += callback; }
 
 	/// 重写父类方法，提供个性化功能，请参考父类声明
 	virtual void Activate() override;
@@ -108,6 +119,13 @@ public:
 	void AttachUnSelect(const EventCallback& callback) { this->OnEvent[kEventUnSelect] += callback; }
 
 protected:
+	virtual bool AllowsThreeState() const { return true; }
+private:
+	void ApplyState(CheckState state, bool notify);
+	bool m_threeState = false;
+	bool m_indeterminate = false;
+	std::wstring m_indeterminateColor;
+protected:
 	bool			m_bSelected;
 	std::wstring	m_dwSelectedTextColor;
 	StateColorMap	m_selectedColorMap;
@@ -124,27 +142,49 @@ void CheckBoxTemplate<InheritType>::Activate()
 {
 	if (!this->IsActivatable())
 		return;
-	Selected(!m_bSelected, true);
+	if (m_threeState && m_bSelected) SetCheckState(CheckState::Indeterminate, true);
+	else Selected(!m_bSelected && !m_indeterminate, true);
 }
 
 template<typename InheritType>
 void CheckBoxTemplate<InheritType>::Selected(bool bSelected, bool bTriggerEvent)
 {
-	if (m_bSelected == bSelected) return;
-	m_bSelected = bSelected;
+	ApplyState(bSelected ? CheckState::Checked : CheckState::Unchecked, bTriggerEvent);
+}
 
-	if (this->m_pWindow != NULL) {
-		if (bTriggerEvent) {
-			if (m_bSelected) {
-				this->m_pWindow->SendNotify(this, kEventSelect);
-			}
-			else {
-				this->m_pWindow->SendNotify(this, kEventUnSelect);
-			}
-		}
+template<typename InheritType>
+void CheckBoxTemplate<InheritType>::SetThreeState(bool enabled)
+{
+	m_threeState = enabled && AllowsThreeState();
+	if (!m_threeState && m_indeterminate) Selected(false);
+}
+
+template<typename InheritType>
+void CheckBoxTemplate<InheritType>::SetCheckState(CheckState state, bool notify)
+{
+	if (state != CheckState::Indeterminate) {
+		Selected(state == CheckState::Checked, notify);
+	} else if (AllowsThreeState()) {
+		m_threeState = true;
+		ApplyState(state, notify);
 	}
+}
 
+template<typename InheritType>
+void CheckBoxTemplate<InheritType>::ApplyState(CheckState state, bool notify)
+{
+	CheckState before = GetCheckState();
+	if (before == state) return;
+	const bool wasSelected = m_bSelected;
+	m_bSelected = state == CheckState::Checked;
+	m_indeterminate = state == CheckState::Indeterminate;
 	this->Invalidate();
+	if (!notify || !this->m_pWindow) return;
+	auto alive = this->GetWeakFlag();
+	if (m_bSelected != wasSelected)
+		this->m_pWindow->SendNotify(this, m_bSelected ? kEventSelect : kEventUnSelect);
+	if (!alive.expired() && m_threeState && GetCheckState() == state && this->m_pWindow)
+		this->m_pWindow->SendNotify(this, kEventValueChange, static_cast<WPARAM>(state), static_cast<LPARAM>(before));
 }
 
 template<typename InheritType>
@@ -168,6 +208,13 @@ template<typename InheritType>
 void CheckBoxTemplate<InheritType>::SetAttribute(const std::wstring& strName, const std::wstring& strValue)
 {
 	if (strName == _T("selected")) Selected(strValue == _T("true"), true);
+	else if (strName == _T("tristate")) SetThreeState(strValue == _T("true"));
+	else if (strName == _T("checkstate")) {
+		if (strValue == _T("indeterminate")) SetCheckState(CheckState::Indeterminate);
+		else if (strValue == _T("checked")) SetCheckState(CheckState::Checked);
+		else if (strValue == _T("unchecked")) SetCheckState(CheckState::Unchecked);
+	}
+	else if (strName == _T("indeterminatecolor")) { m_indeterminateColor = strValue; this->Invalidate(); }
 	else if (strName == _T("selectednormalimage")) SetSelectedStateImage(kControlStateNormal, strValue);
 	else if (strName == _T("selectedhotimage")) SetSelectedStateImage(kControlStateHot, strValue);
 	else if (strName == _T("selectedpushedimage")) SetSelectedStateImage(kControlStatePushed, strValue);
@@ -200,6 +247,18 @@ void CheckBoxTemplate<InheritType>::PaintStatusImage(IRenderContext* pRender)
 {
 	if (!IsSelected()) {
 		__super::PaintStatusImage(pRender);
+		if (m_indeterminate) {
+			int size = 16;
+			DpiManager::GetInstance()->ScaleInt(size);
+			size = (std::min)(size, (std::min)(this->GetWidth(), this->GetHeight()));
+			if (size > 0) {
+				const int x = this->m_rcItem.left + size / 4;
+				const int y = this->m_rcItem.top + (this->GetHeight() - (std::max)(1, size / 8)) / 2;
+				const auto color = m_indeterminateColor.empty() ? GlobalManager::GetDefaultTextColor() : m_indeterminateColor;
+				pRender->DrawColor(UiRect(x, y, x + (std::max)(1, size / 2), y + (std::max)(1, size / 8)),
+					GlobalManager::GetTextColor(color), this->IsEnabled() ? 255 : 128);
+			}
+		}
 		return;
 	}
 

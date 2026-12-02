@@ -12,6 +12,8 @@ public:
     void SetHorizontal(bool horizontal);
     void SetPosition(int position);
     int GetPosition() const;
+    // A nonempty key restores the last user drag for this executable (logical pixels).
+    void SetPersistKey(const std::wstring& key);
     void SetMinimumSizes(int first, int second);
     void SetDividerWidth(int width);
     UiRect GetDividerRect() const { return divider_; }
@@ -23,6 +25,9 @@ public:
     void HandleMessage(EventArgs& event) override;
 
 private:
+    void SaveDragPosition() const;
+    std::wstring persist_key_;
+    int restored_position_ = -1;
     bool horizontal_ = true;
     int position_ = -1; // Center until positioned by the application or user.
     int first_min_ = 0;

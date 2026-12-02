@@ -1,4 +1,4 @@
-#include "stdafx.h"
+﻿#include "stdafx.h"
 #include "stock_chart_form.h"
 #include "ui_components/advanced_controls.h"
 #include "../stock_chart/sample_data.h"

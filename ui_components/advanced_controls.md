@@ -10,6 +10,8 @@ ui::GlobalManager::Startup(resourcePath, nim_comp::CreateAdvancedControl, adaptD
 
 已有应用工厂时，可在工厂里先调用 `nim_comp::CreateAdvancedControl(name)`。命中标签就返回控件，返回空指针时继续分派应用自己的标签。[公共工厂](advanced_controls.cpp)
 
+可变宽换行、富文本片段、层级表格、日志和工作区增强见 [WPF 页面与 Duilib 控件对照](../docs/WPF-UI.md)。在 Controls 的“复杂控件”中切换到“诊断”页，可以操作层级、追加日志和复制。
+
 ## 课程资源库
 
 在 Controls 主窗口点击「课程资源库」，可用 5,000 门示例课程测试下面五个控件。输入编号后选中建议可定位课程，输入分类并按 Enter 可筛选目录。清空输入框可恢复全部课程。[窗口 XML](../bin/resources/themes/default/controls/course_gallery.xml) · [卡片 XML](../bin/resources/themes/default/controls/course_card.xml) · [数据绑定](../examples/controls/course_gallery.cpp)
@@ -96,7 +98,7 @@ Controls 标题栏的“筛选与属性”打开课程目录。名称、学科�
 | `SearchBox` | 用 `prompttext` 设置提示，`editclass` 和 `clearbuttonclass` 设置部件样式。自由文本变化触发 `AttachQueryChange`，回车触发 `AttachSubmit`，中文输入法组词完成后发布查询。 |
 | `MultiSelectComboBox` | `items="math=数学\|design=设计"` 使用稳定键，`selectedkeys="math\|design"` 指定初始选择。可筛选候选项、跨关键词勾选或取消、清空全部。用 `GetSelectedKeys()` 和 `AttachSelectionChange` 读取选择。摘要文字、附加数量、选项、按钮可分别通过 `summaryclass`、`countclass`、`itemclass`、`buttonclass` 换肤。 |
 | `DateRangePicker` | `mindate`、`maxdate` 限制范围，`startdate`、`enddate` 设置已选区间，格式为 `yyyy-MM-dd`。在弹层点选两天或清空后，点确认才提交，取消会保留上次的值。`AttachValueChange` 通知一次，可读取 `GetStartDate()`、`GetEndDate()`。`promptcolor` 设置提示色，`buttonclass` 设置底部按钮，`applybuttonclass` 定制确认按钮。 |
-| `PropertyGrid`、`PropertyItem` | 每项用 `key`、`group`、`label` 标识字段，用 `type="text\|bool\|number\|enum\|color"` 选择编辑器。数值支持范围和步长，枚举用 `items` 提供候选值。`defaultvalue` 用于单项还原，`readonly` 用于只读字段。`SetValidator` 校验键和值，`AttachChange` 接收提交后的值。 |
+| `PropertyGrid`、`PropertyItem` | 每项用 `key`、`group`、`label` 标识字段，用 `type="text\|bool\|number\|enum\|color\|file\|folder\|date\|time\|datetime\|daterange\|hotkey"` 选择编辑器。数值支持范围和步长，枚举用 `items` 提供候选值。`defaultvalue` 用于单项还原，`readonly` 用于只读字段。`SetValidator` 校验键和值，`AttachChange` 接收提交后的值。 |
 | `Flyout` | 子布局可以包含输入框、按钮等 XML 控件。使用 `FindContent(name)` 绑定事件，`ShowAt(anchor)` 在锚点旁显示，`popupwidth`、`popupheight` 控制弹层尺寸。支持外部点击或 Esc 关闭。 |
 | `Expander` | 用 `title` 和 `expanded` 设置标题与初始状态，子项可为普通控件或布局。`headerclass`、`contentclass` 控制两部分外观。用鼠标或聚焦标题后按空格、回车切换，折叠后释放布局高度。 |
 

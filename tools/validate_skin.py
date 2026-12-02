@@ -137,12 +137,14 @@ def style_attrs(node, path, report):
 
 
 class Validator:
-    def __init__(self, theme, window_dir=None, custom_tags=(), language=None):
+    def __init__(self, theme, window_dir=None, custom_tags=(), language=None, advanced=False):
         self.theme = theme.resolve()
         self.window_dir = window_dir.resolve() if window_dir else None
         self.builtins, self.events = cpp_vocabulary()
         self.controls = self.builtins | set(custom_tags)
         self.advanced = set(re.findall(r'name == L"([^"]+)"', cpp("ui_components/advanced_controls.cpp")))
+        if advanced:
+            self.controls.update(self.advanced)
         self.resource_tags = self.builtins | self.advanced | {"Window", "WebView2"}
         self.documents = {}
         self.checked = set()
@@ -360,6 +362,7 @@ def main(argv=None):
     parser.add_argument("paths", nargs="*", type=Path, help="skin XML file(s) or directories (recursive)")
     parser.add_argument("--theme", type=Path, default=DEFAULT_THEME, help="theme root containing global.xml")
     parser.add_argument("--window-dir", type=Path, help="host window skin directory for image references")
+    parser.add_argument("--advanced", action="store_true", help="host registers nim_comp::CreateAdvancedControl")
     parser.add_argument("--custom-tag", action="append", default=[], help="registered application XML tag (repeatable)")
     parser.add_argument("--lang", type=Path, help="language file for text IDs (defaults to lang/zh_CN/gdstrings.ini if present)")
     parser.add_argument("--strict", action="store_true", help="fail on warnings as well as errors")
@@ -381,7 +384,7 @@ def main(argv=None):
     if not files:
         parser.error("no XML files found")
     try:
-        validator = Validator(args.theme, args.window_dir, args.custom_tag, args.lang)
+        validator = Validator(args.theme, args.window_dir, args.custom_tag, args.lang, args.advanced)
     except (OSError, KeyError, ValueError) as exc:
         parser.error(str(exc))
     validator.global_style()

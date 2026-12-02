@@ -54,11 +54,12 @@
           <Control/>
           <Label name="resource_count" font="system_14" normaltextcolor="workspace_muted" valign="center"/>
         </HBox>
-        <CommandBar height="42" padding="5,2,5,2" childmargin="5" margin="0,12,0,10">
-          <RichEdit class="simple prompt resource_edit" name="resource_search" height="32" valign="center" padding="9,6,9,4" prompttext="筛选名称或路径"/>
+        <CommandBar secondarycommands="clear_search,remove_resources" overflowbutton="more_resources" height="42" padding="5,2,5,2" childmargin="5" margin="0,12,0,10">
+          <RichEdit class="simple prompt resource_edit" name="resource_search" minwidth="100" height="32" valign="center" padding="9,6,9,4" prompttext="筛选名称或路径"/>
           <Button class="preset_command" name="clear_search" text="清除筛选" enabled="false" disabledtextcolor="textdefaultdisablecolor"/>
           <Control class="preset_command_separator"/>
           <Button class="preset_command" name="remove_resources" text="移除选中" enabled="false" disabledtextcolor="textdefaultdisablecolor"/>
+            <Button class="preset_command" name="more_resources" text="更多" width="54"/>
         </CommandBar>
         <Box>
           <DataGrid name="resource_list" columns="资料名称,146;类型,88;位置,160" stretchcolumn="2" rowheight="44" headerheight="34" cellpadding="9"

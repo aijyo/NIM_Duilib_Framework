@@ -64,6 +64,9 @@
     <ClCompile Include="password_box.cpp" />
     <ClCompile Include="preset_inputs.cpp" />
     <ClCompile Include="preset_feedback.cpp" />
+    <ClCompile Include="migration_forms.cpp" />
+    <ClCompile Include="migration_primitives.cpp" />
+    <ClCompile Include="migration_views.cpp" />
     <ClCompile Include="..\examples\virtualbox\provider.cpp" />
     <ClCompile Include="..\examples\virtualbox\item.cpp" />
     <ClCompile Include="..\examples\virtualbox\VirtualTileBox.cpp" />

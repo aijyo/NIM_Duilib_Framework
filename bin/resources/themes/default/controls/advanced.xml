@@ -15,7 +15,7 @@
       <Button class="btn_wnd_white_min" name="minbtn" margin="6,0,6,0" valign="center" tooltiptext="最小化"/>
       <Button class="btn_wnd_white_close" name="closebtn" margin="6,0,0,0" valign="center" tooltiptext="关闭"/>
     </HBox>
-    <SplitView name="split" position="278" firstmin="236" secondmin="426" dividerwidth="7">
+    <SplitView name="split" persistkey="controls.workspace.sidebar" position="278" firstmin="236" secondmin="426" dividerwidth="7">
       <VBox bkcolor="workspace_panel" padding="20,22,17,16">
         <HBox height="28">
           <Label class="work_section" text="筛选条件" valign="center"/>
@@ -37,7 +37,7 @@
           <Control/>
           <Label name="task_count" font="system_14" normaltextcolor="workspace_muted" valign="center"/>
         </HBox>
-        <TabView name="tabs" headerheight="42" tabwidth="98" tabfont="system_14" activefont="system_bold_14"
+        <TabView name="tabs" reorderable="true" headerheight="42" tabwidth="98" tabfont="system_14" activefont="system_bold_14"
                  transition="fade-slide" transitionduration="200">
           <TabPage title="任务列表" closable="false">
             <Box margin="0,12,0,0">
@@ -51,6 +51,21 @@
             <VBox padding="0,22,0,0" childmargin="10">
               <Label class="work_section" text="提醒时间"/>
               <DatePicker class="work_field" name="reminder" width="244" showtime="true"/>
+            </VBox>
+          </TabPage>
+          <TabPage title="诊断" closable="false">
+            <VBox padding="0,12,0,0" childmargin="8">
+              <RichTextBlock name="inspect_hint" height="28">
+                <RichTextRun text="组件状态  " bold="true"/>
+                <RichTextRun text="定位数据源" link="source" color="workspace_accent"/>
+              </RichTextBlock>
+              <TreeGrid name="inspect_tree" height="138" columns="组件,190;状态,120" stretchcolumn="1"/>
+              <WrapPanel height="auto" childmargin="6">
+                <Button class="preset_command" name="inspect_refresh" text="检查组件"/>
+                <Button class="preset_command" name="inspect_copy" text="复制全部日志"/>
+                <Button class="preset_command" name="inspect_clear" text="清空日志"/>
+              </WrapPanel>
+              <LogView headertext="运行日志" name="inspect_log" capacity="1000" followtail="true" rowheight="26"/>
             </VBox>
           </TabPage>
         </TabView>

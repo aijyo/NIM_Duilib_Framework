@@ -33,6 +33,7 @@ public:
 	virtual void SetGroup(const std::wstring& strGroupName);
 
 protected:
+	bool AllowsThreeState() const override { return false; }
 	std::wstring	m_sGroupName;
 };
 

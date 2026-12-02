@@ -1,7 +1,13 @@
 ﻿#include "stdafx.h"
 #include "property_grid.h"
 #include "../color_picker/color_picker.h"
+#include "../date_picker/date_picker.h"
+#include "../date_range_picker/date_range_picker.h"
+#include "../date_time_picker/date_time_picker.h"
 #include "../expander/expander.h"
+#include "../hot_key_box/hot_key_box.h"
+#include "../presets/path_picker.h"
+#include "../time_picker/time_picker.h"
 #include "../input_popup.h"
 #include "../search_combo/search_combo.h"
 #include "../spin_box/spin_box.h"
@@ -65,8 +71,9 @@ void PropertyItem::SetAttribute(const std::wstring& name, const std::wstring& va
         if (editor_) Store(value, false, false);
         else { value_ = value; hasValue_ = true; }
     } else if (name == L"defaultvalue") {
-        if (!editor_ || Normalize(value, default_)) {
-            if (!editor_) default_ = value;
+        std::wstring normalized;
+        if (!editor_ || Normalize(value, normalized)) {
+            default_ = editor_ ? normalized : value;
             hasDefault_ = true;
             UpdateEnabled();
         }
@@ -88,6 +95,13 @@ void PropertyItem::SetAttribute(const std::wstring& name, const std::wstring& va
             else if (value == L"number") type_ = Type::Number;
             else if (value == L"enum") type_ = Type::Enum;
             else if (value == L"color") type_ = Type::Color;
+            else if (value == L"path" || value == L"file") type_ = Type::File;
+            else if (value == L"folder") type_ = Type::Folder;
+            else if (value == L"date") type_ = Type::Date;
+            else if (value == L"time") type_ = Type::Time;
+            else if (value == L"datetime") type_ = Type::DateTime;
+            else if (value == L"daterange") type_ = Type::DateRange;
+            else if (value == L"hotkey") type_ = Type::HotKey;
             else type_ = Type::Text;
         }
     } else if (name == L"items") {
@@ -110,6 +124,17 @@ void PropertyItem::SetAttribute(const std::wstring& name, const std::wstring& va
         }
     } else if (name == L"decimals") { if (!editor_) decimals_ = _wtoi(value.c_str()); }
     else VBox::SetAttribute(name, value);
+}
+
+template<class T>
+T* PropertyItem::CreateValueEditor()
+{
+    auto* picker = new T;
+    picker->AttachValueChange([this, picker](EventArgs*) {
+        if (!syncing_) Store(picker->GetValue(), true, true);
+        return true;
+    });
+    return picker;
 }
 
 void PropertyItem::AttachTo(PropertyGrid* grid)
@@ -158,6 +183,31 @@ void PropertyItem::AttachTo(PropertyGrid* grid)
         fallback = ColorPicker::FormatColor(picker->GetColor());
         picker->AttachValueChange([this, picker](EventArgs*) {
             if (!syncing_) Store(ColorPicker::FormatColor(picker->GetColor()), true, true);
+            return true;
+        });
+    } else if (type_ == Type::File || type_ == Type::Folder) {
+        auto* path = new PathPicker;
+        editor_ = path;
+        if (type_ == Type::Folder) path->SetAttribute(L"mode", L"folder");
+        path->AttachPathChange([this, path](EventArgs*) {
+            if (!syncing_) Store(path->GetPath(), true, true);
+            return true;
+        });
+    } else if (type_ == Type::Date) {
+        editor_ = CreateValueEditor<DatePicker>();
+    } else if (type_ == Type::DateTime) {
+        editor_ = CreateValueEditor<DateTimePicker>();
+    } else if (type_ == Type::Time) {
+        auto* time = CreateValueEditor<TimePicker>();
+        time->SetShowSeconds(true);
+        editor_ = time;
+    } else if (type_ == Type::HotKey) {
+        editor_ = CreateValueEditor<HotKeyBox>();
+    } else if (type_ == Type::DateRange) {
+        auto* range = new DateRangePicker;
+        editor_ = range;
+        range->AttachValueChange([this, range](EventArgs*) {
+            if (!syncing_) Store(range->GetValueText(), true, true);
             return true;
         });
     } else if (type_ == Type::Enum) {
@@ -234,7 +284,19 @@ void PropertyItem::AttachTo(PropertyGrid* grid)
 
 bool PropertyItem::Normalize(const std::wstring& raw, std::wstring& canonical) const
 {
-    if (type_ == Type::Color) {
+    if (type_ == Type::Date) return static_cast<DatePicker*>(editor_)->NormalizeValue(raw, canonical);
+    if (type_ == Type::DateTime) return static_cast<DateTimePicker*>(editor_)->NormalizeValue(raw, canonical);
+    if (type_ == Type::HotKey) return HotKeyBox::NormalizeValue(raw, canonical);
+    if (type_ == Type::Time) {
+        if (!raw.empty() && !TimePicker::IsValidTime(raw)) return false;
+        const auto* time = static_cast<TimePicker*>(editor_);
+        canonical = time->IsShowSeconds() && raw.size() == 5 ? raw + L":00" :
+                    time->IsShowSeconds() ? raw : raw.substr(0, 5);
+    } else if (type_ == Type::DateRange) {
+        std::wstring start, end;
+        if (!static_cast<DateRangePicker*>(editor_)->ParseValueText(raw, start, end)) return false;
+        canonical = raw;
+    } else if (type_ == Type::Color) {
         DWORD color;
         if (!ColorPicker::ParseColor(raw, color)) return false;
         canonical = ColorPicker::FormatColor(color);
@@ -299,7 +361,19 @@ void PropertyItem::DisplayValue()
     } else if (type_ == Type::Color) {
         DWORD color;
         if (ColorPicker::ParseColor(value_, color)) static_cast<ColorPicker*>(editor_)->SetColor(color);
-    } else {
+    } else if (type_ == Type::File || type_ == Type::Folder) {
+        static_cast<PathPicker*>(editor_)->SetPath(value_, false);
+    } else if (type_ == Type::Date) {
+        static_cast<DatePicker*>(editor_)->SetValue(value_, false);
+    } else if (type_ == Type::Time) {
+        static_cast<TimePicker*>(editor_)->SetValue(value_, false);
+    } else if (type_ == Type::DateTime) {
+        static_cast<DateTimePicker*>(editor_)->SetValue(value_, false);
+    } else if (type_ == Type::DateRange) {
+        static_cast<DateRangePicker*>(editor_)->SetValueText(value_, false);
+    } else if (type_ == Type::HotKey) {
+        static_cast<HotKeyBox*>(editor_)->SetValue(value_, false);
+    } else if (type_ == Type::Enum) {
         auto found = std::find(options_.begin(), options_.end(), value_);
         if (found != options_.end()) static_cast<SearchComboBox*>(editor_)->SelectItem(static_cast<int>(found-options_.begin()), false);
     }
@@ -319,7 +393,8 @@ bool PropertyItem::Store(const std::wstring& proposed, bool notify, bool fromEdi
         if (weak.expired() || gridLife_.expired()) return false;
     }
     if (!error.empty()) {
-        if (fromEditor && type_ != Type::Text) DisplayValue();
+        // Keep a typed path editable while it is incomplete, just like a text property.
+        if (fromEditor && type_ != Type::Text && type_ != Type::File && type_ != Type::Folder) DisplayValue();
         ShowError(error);
         return false;
     }

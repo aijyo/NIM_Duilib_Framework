@@ -77,10 +77,15 @@ bool DateTimePicker::InBounds(const std::wstring& value) const
 		(m_sMaximum.empty() || value <= m_sMaximum));
 }
 
+bool DateTimePicker::NormalizeValue(const std::wstring& value, std::wstring& normalized) const
+{
+	return Normalize(value, normalized) && InBounds(normalized);
+}
+
 bool DateTimePicker::SetValue(const std::wstring& value, bool notify)
 {
 	std::wstring normalized;
-	if (!Normalize(value, normalized) || !InBounds(normalized))
+	if (!NormalizeValue(value, normalized))
 		return false;
 
 	const bool changed = m_sValue != normalized;

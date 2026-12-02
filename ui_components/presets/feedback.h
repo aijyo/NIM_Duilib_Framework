@@ -55,6 +55,19 @@ private:
 class CommandBar : public HBox {
 public:
     CommandBar();
+    void SetAttribute(const std::wstring& name, const std::wstring& value) override;
+    void SetPos(UiRect rect) override;
+    const std::vector<std::wstring>& GetOverflowCommands() const { return overflow_; }
+    bool InvokeCommand(const std::wstring& name); // Same action for toolbar, menu and host shortcuts.
+    bool OpenOverflowMenu();
+
+private:
+    Control* ChildNamed(const std::wstring& name) const;
+    void RestoreCommands();
+    bool HideForLayout(const std::wstring& name, unsigned generation);
+    unsigned layout_generation_ = 0;
+    std::wstring more_name_;
+    std::vector<std::wstring> secondary_, overflow_;
 };
 
 } // namespace ui

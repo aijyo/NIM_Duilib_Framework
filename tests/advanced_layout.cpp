@@ -89,7 +89,9 @@ void RunAdvancedLayoutTests()
     auto form = dynamic_cast<ui::FormGrid*>(gallery->FindControl(L"form"));
     Require(table && split && picker && combo && tabs && form, "resolve all six public XML components");
     Require(table->GetWidth() > 200 && picker->GetWidth() > 80 && combo->GetHeight() > 0, "layout composite skin");
-    Require(dynamic_cast<ui::Calendar*>(gallery->FindControl(L"calendar")) && tabs->GetCount() == 2,
+    Require(dynamic_cast<ui::Calendar*>(gallery->FindControl(L"calendar")) && tabs->GetCount() == 3 &&
+            dynamic_cast<ui::TreeGrid*>(gallery->FindControl(L"inspect_tree")) &&
+            dynamic_cast<ui::LogView*>(gallery->FindControl(L"inspect_log")),
             "resolve standalone calendar and tab pages");
     Require(nim_comp::CreateAdvancedControl(L"AppSpecificControl") == nullptr, "allow host factory fallback");
     ::DestroyWindow(window);

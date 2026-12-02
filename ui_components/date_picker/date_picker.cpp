@@ -584,15 +584,22 @@ void DatePicker::Paint(IRenderContext* render, const UiRect& rect)
     HBox::Paint(render, rect);
 }
 
-bool DatePicker::SetValue(const std::wstring& value, bool notify)
+bool DatePicker::NormalizeValue(const std::wstring& value, std::wstring& normalized) const
 {
-    std::wstring normalized = value;
+    normalized = value;
     if (!value.empty()) {
         std::wstring date = value.substr(0, 10);
         if (!ValidDate(date) || ClampDate(date, minimum_, maximum_) != date) return false;
         if (value.size() == 10 && show_time_) normalized += L" 00:00:00";
         else if (value.size() != 10 && (!show_time_ || !ValidTime(value))) return false;
     }
+    return true;
+}
+
+bool DatePicker::SetValue(const std::wstring& value, bool notify)
+{
+    std::wstring normalized;
+    if (!NormalizeValue(value, normalized)) return false;
     const bool changed = normalized != value_;
     value_ = normalized;
     edit_->SetText(value_);

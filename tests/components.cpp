@@ -85,6 +85,9 @@ void RunColorPickerTests();
 void RunTagTests();
 void RunHotKeyBoxTests();
 void RunPasswordBoxTests();
+void RunMigrationFormTests();
+void RunMigrationPrimitiveTests();
+void RunMigrationViewTests();
 int RunComponentChecks(const std::wstring& resourcePath)
 {
     if (FAILED(::OleInitialize(nullptr))) return 1;
@@ -116,6 +119,9 @@ int RunComponentChecks(const std::wstring& resourcePath)
     RunTagTests();
     RunHotKeyBoxTests();
     RunPasswordBoxTests();
+    RunMigrationFormTests();
+    RunMigrationPrimitiveTests();
+    RunMigrationViewTests();
     bool registry = CheckWindowRegistry();
     ui::GlobalManager::Shutdown();
     ::OleUninitialize();

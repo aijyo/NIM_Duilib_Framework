@@ -83,11 +83,65 @@ private:
     const std::wstring* accent_ = nullptr; // Owned by the enclosing TabView.
 };
 
+class TabTitle : public TabButton {
+public:
+    TabTitle(TabView* tabs, TabPage* page) : TabButton(false), tabs_(tabs), page_(page) {}
+
+    bool ButtonDown(EventArgs& e) override
+    {
+        pressed_x_ = e.ptMouse.x;
+        dragged_ = false;
+        return TabButton::ButtonDown(e);
+    }
+
+    void HandleMessage(EventArgs& e) override
+    {
+        if (tabs_->IsReorderable() && IsMouseFocused() &&
+            (e.Type == kEventMouseMove || e.Type == kEventPointMove)) {
+            if (std::abs(e.ptMouse.x - pressed_x_) >= ::GetSystemMetrics(SM_CXDRAG)) dragged_ = true;
+            if (dragged_) {
+                const auto strip = GetParent()->GetParent()->GetPosWithScrollOffset();
+                if (e.ptMouse.x < strip.left + Pixels(8)) tabs_->ScrollHeader(-Pixels(12));
+                else if (e.ptMouse.x >= strip.right - Pixels(8)) tabs_->ScrollHeader(Pixels(12));
+                ::SetCursor(::LoadCursor(nullptr, IDC_SIZEWE));
+            }
+        }
+        TabButton::HandleMessage(e);
+    }
+
+    bool ButtonUp(EventArgs& e) override
+    {
+        if (e.cancelled || !dragged_ || !IsMouseFocused() || !tabs_->IsReorderable()) return TabButton::ButtonUp(e);
+        dragged_ = false;
+        SetMouseFocused(false);
+        m_uButtonState = kControlStateNormal;
+        Invalidate();
+        auto* strip = GetParent()->GetParent();
+        if (!strip->GetPosWithScrollOffset().IsPointIn(e.ptMouse)) return true;
+        // Header rectangles are in layout coordinates, including the scrolled-out tabs.
+        const int x = e.ptMouse.x + strip->GetScrollOffset().x + tabs_->GetHeaderScrollPos();
+        for (int i = 0; i < strip->GetCount(); ++i) {
+            const auto rect = strip->GetItemAt(i)->GetPos();
+            if (x >= rect.left && x < rect.right) {
+                tabs_->SetItemIndex(page_, i);
+                break;
+            }
+        }
+        return true;
+    }
+
+private:
+    TabView* tabs_;
+    TabPage* page_;
+    int pressed_x_ = 0;
+    bool dragged_ = false;
+};
+
 class TabHeader : public HBox {
 public:
     TabHeader(TabView* tabs, TabPage* page)
     {
-        title = new TabButton(false);
+        title = new TabTitle(tabs, page);
         close = new TabButton(true);
         title->SetFixedWidth(DUI_LENGTH_STRETCH);
         title->SetFixedHeight(DUI_LENGTH_STRETCH);
@@ -333,7 +387,8 @@ void TabView::SetPos(UiRect rect)
 void TabView::SetAttribute(const std::wstring& name, const std::wstring& value)
 {
     if (pages_->SetTransitionAttribute(name, value)) return;
-    if (name == L"selectedindex") {
+    if (name == L"reorderable") SetReorderable(value == L"true");
+    else if (name == L"selectedindex") {
         int index = _wtoi(value.c_str());
         pending_index_ = SelectItem(index) ? -1 : index;
     } else if (name == L"tabwidth") {

@@ -11,6 +11,19 @@ static void FocusNativeWindow(HWND hwnd)
     if (!(::GetWindowLongPtr(hwnd, GWL_EXSTYLE) & WS_EX_NOACTIVATE)) ::SetFocus(hwnd);
 }
 
+// Preserve the release notification for captures, but never treat a closing
+// window or lost native focus as a click at the last pointer location.
+static void CancelCapturedPress(Control* control)
+{
+    if (!control) return;
+    EventArgs event;
+    event.pSender = control;
+    event.Type = kEventMouseButtonUp;
+    event.cancelled = true;
+    event.dwTimestamp = ::GetTickCount();
+    control->HandleMessageTemplate(event);
+}
+
 typedef struct tagFINDTABINFO
 {
 	Control* pFocus;
@@ -934,15 +947,9 @@ LRESULT Window::DoHandlMessage(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& ha
 		if (m_pEventHover != NULL) {
 			m_pEventHover->HandleMessageTemplate(kEventMouseLeave);
 		}
-		if (m_pEventClick != NULL) {
-			m_pEventClick->HandleMessageTemplate(kEventMouseButtonUp);
-		}
-		if (m_pEventTouch != NULL) {
-			m_pEventTouch->HandleMessageTemplate(kEventMouseButtonUp);
-		}
-		if (m_pEventPointer != NULL) {
-			m_pEventPointer->HandleMessageTemplate(kEventMouseButtonUp);
-		}
+		CancelCapturedPress(m_pEventClick);
+		CancelCapturedPress(m_pEventTouch);
+		CancelCapturedPress(m_pEventPointer);
 		SetFocus(NULL);
 
 		// Hmmph, the usual Windows tricks to avoid
@@ -1352,12 +1359,10 @@ LRESULT Window::DoHandlMessage(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& ha
 		pControl = m_pEventTouch ? m_pEventTouch : pControl;
 		pControl = m_pEventPointer ? m_pEventPointer : pControl;
 
-		POINT pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
-		m_ptLastMousePos = pt;
 		if (pControl == NULL || !pControl->IsNeedButtonUpWhenKillFocus()) break;
 		ReleaseCapture();
 
-		pControl->HandleMessageTemplate(kEventMouseButtonUp, wParam, lParam, 0, pt);
+		CancelCapturedPress(pControl);
 		m_pEventClick = NULL;
 		m_pEventTouch = NULL;
 		m_pEventPointer = NULL;

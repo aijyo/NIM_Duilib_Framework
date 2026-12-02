@@ -2,6 +2,17 @@
 #include "validation_field.h"
 #include "path_picker.h"
 #include "../input_popup.h"
+#include "../color_picker/color_picker.h"
+#include "../date_picker/date_picker.h"
+#include "../date_range_picker/date_range_picker.h"
+#include "../date_time_picker/date_time_picker.h"
+#include "../hot_key_box/hot_key_box.h"
+#include "../password_box/password_box.h"
+#include "../range_slider/range_slider.h"
+#include "../search_combo/search_combo.h"
+#include "../search_fields/search_fields.h"
+#include "../spin_box/spin_box.h"
+#include "../time_picker/time_picker.h"
 #include <cwctype>
 
 namespace ui {
@@ -9,12 +20,57 @@ namespace {
 
 RichEdit* EditorOf(Control* control) {
     if (auto* picker = dynamic_cast<PathPicker*>(control)) return picker->GetEditor();
+    if (auto* date = dynamic_cast<DatePicker*>(control)) return date->GetEditor();
+    if (auto* time = dynamic_cast<TimePicker*>(control)) return time->GetEditor();
+    if (auto* instant = dynamic_cast<DateTimePicker*>(control)) return instant->GetEditor();
+    if (auto* search = dynamic_cast<SearchBox*>(control)) return search->GetEditor();
+    if (auto* choice = dynamic_cast<SearchComboBox*>(control)) return choice->GetEditor();
+    if (auto* spin = dynamic_cast<SpinBox*>(control)) return spin->GetEditor();
+    if (auto* password = dynamic_cast<PasswordBox*>(control)) return password->GetEditor();
     return dynamic_cast<RichEdit*>(control);
+}
+
+std::wstring ReadInput(Control* input) {
+    if (auto* picker = dynamic_cast<PathPicker*>(input)) return picker->GetPath();
+    if (auto* date = dynamic_cast<DatePicker*>(input)) return date->GetValue();
+    if (auto* time = dynamic_cast<TimePicker*>(input)) return time->GetValue();
+    if (auto* instant = dynamic_cast<DateTimePicker*>(input)) return instant->GetValue();
+    if (auto* range = dynamic_cast<DateRangePicker*>(input)) return range->GetValueText();
+    if (auto* calendar = dynamic_cast<Calendar*>(input)) return calendar->GetValue();
+    if (auto* key = dynamic_cast<HotKeyBox*>(input)) return key->GetValue();
+    if (auto* color = dynamic_cast<ColorPicker*>(input)) return ColorPicker::FormatColor(color->GetColor());
+    if (auto* check = dynamic_cast<CheckBox*>(input)) return check->IsSelected() ? L"true" : L"";
+    if (auto* check = dynamic_cast<CheckBoxBox*>(input)) return check->IsSelected() ? L"true" : L"";
+    if (auto* combo = dynamic_cast<Combo*>(input)) return combo->GetText();
+    if (auto* combo = dynamic_cast<SearchComboBox*>(input)) {
+        const auto index = combo->GetCurSel();
+        return index >= 0 ? combo->GetItems()[index] : std::wstring();
+    }
+    if (auto* multi = dynamic_cast<MultiSelectComboBox*>(input)) {
+        std::wstring value;
+        for (const auto& key : multi->GetSelectedKeys()) {
+            if (!value.empty()) value += L'|';
+            value += key;
+        }
+        return value;
+    }
+    if (auto* search = dynamic_cast<SearchBox*>(input)) return search->GetText();
+    if (auto* spin = dynamic_cast<SpinBox*>(input)) return spin->FormatValue(spin->GetValue());
+    if (auto* slider = dynamic_cast<Slider*>(input)) return std::to_wstring(slider->GetValue());
+    if (auto* range = dynamic_cast<RangeSlider*>(input))
+        return std::to_wstring(range->GetLowerValue()) + L"/" + std::to_wstring(range->GetUpperValue());
+    if (auto* password = dynamic_cast<PasswordBox*>(input)) return password->GetText();
+    if (auto* edit = dynamic_cast<RichEdit*>(input)) {
+        if (edit->GetTextHost()) return edit->GetText();
+    }
+    return {};
 }
 
 void ValidateChildren(Control* control, ValidationField*& first) {
     if (!control || !control->IsVisible() || !control->IsEnabled()) return;
     if (auto* field = dynamic_cast<ValidationField*>(control)) {
+        auto* input = field->GetInput();
+        if (input && (!input->IsVisible() || !input->IsEnabled())) return;
         auto* editor = field->GetEditor();
         if (editor && (!editor->IsVisible() || !editor->IsEnabled())) return;
         if (!field->Validate() && !first) first = field;
@@ -42,13 +98,18 @@ ValidationField::ValidationField() : label_(new Label), help_(new Label), error_
     help_->SetStateTextColor(kControlStateNormal, input_detail::SkinColor(input_detail::kMuted));
     error_->SetStateTextColor(kControlStateNormal, input_detail::SkinColor(L"#a3322d"));
     AttachBubbledEvent(kEventKillFocus, [this](EventArgs* e) {
-        if (e->pSender == GetEditor()) Validate();
+        auto* input = GetInput();
+        for (auto* sender = e->pSender; input && sender; sender = sender->GetParent()) {
+            if (sender == input) { Validate(); break; }
+        }
         return true;
     });
-    AttachBubbledEvent(kEventTextChange, [this](EventArgs* e) {
-        if (e->pSender == GetEditor() && !GetError().empty()) Validate();
-        return true;
-    });
+    for (const auto event : {kEventTextChange, kEventValueChange, kEventSelect, kEventUnSelect}) {
+        AttachBubbledEvent(event, [this](EventArgs* e) {
+            if (!GetError().empty() && (e->pSender == GetInput() || reader_)) Validate();
+            return true;
+        });
+    }
 }
 
 void ValidationField::Paint(IRenderContext* render, const UiRect& rect) {
@@ -57,17 +118,32 @@ void ValidationField::Paint(IRenderContext* render, const UiRect& rect) {
 }
 
 bool ValidationField::Add(Control* child) {
-    if (!EditorOf(child) || GetEditor()) return false;
+    if (!child || GetInput()) return false;
     if (child->GetFixedHeight() == DUI_LENGTH_STRETCH) child->SetFixedHeight(36);
     return VBox::AddAt(child, 1);
 }
 
-RichEdit* ValidationField::GetEditor() const {
-    return GetCount() > 1 ? EditorOf(GetItemAt(1)) : nullptr;
+Control* ValidationField::GetInput() const {
+    return GetCount() == 4 ? GetItemAt(1) : nullptr;
+}
+
+RichEdit* ValidationField::GetEditor() const { return EditorOf(GetInput()); }
+
+std::wstring ValidationField::GetValue() const {
+    auto* input = GetInput();
+    if (!input) return {};
+    auto reader = reader_;
+    return reader ? reader(input) : ReadInput(input);
 }
 
 void ValidationField::FocusEditor() {
-    if (auto* editor = GetEditor()) editor->SetFocus();
+    auto* input = GetInput();
+    if (!input) return;
+    auto focus = focus_;
+    if (focus) focus(input);
+    else if (auto* editor = GetEditor()) editor->SetFocus();
+    else if (auto* calendar = dynamic_cast<Calendar*>(input)) calendar->FocusDate();
+    else input->SetFocus();
 }
 
 void ValidationField::ShowError(const std::wstring& message) {
@@ -79,16 +155,17 @@ void ValidationField::ShowError(const std::wstring& message) {
 void ValidationField::ClearError() { ShowError(L""); }
 
 bool ValidationField::Validate(bool focusOnError) {
-    std::wstring value;
-    if (auto* picker = GetCount() > 1 ? dynamic_cast<PathPicker*>(GetItemAt(1)) : nullptr)
-        value = picker->GetPath();
-    else if (auto* editor = GetEditor()) {
-        if (editor->GetTextHost()) value = editor->GetText();
-    }
+    const auto alive = GetWeakFlag();
+    const auto value = GetValue();
+    if (alive.expired()) return false;
     std::wstring error;
     if (required_ && std::all_of(value.begin(), value.end(), [](wchar_t c) { return std::iswspace(c) != 0; }))
         error = required_message_.empty() ? L"此项不能为空。" : required_message_;
-    else if (validator_) error = validator_(value);
+    else if (validator_) {
+        auto validator = validator_;
+        error = validator(value);
+        if (alive.expired()) return false;
+    }
     ShowError(error);
     if (focusOnError && !error.empty()) FocusEditor();
     return error.empty();

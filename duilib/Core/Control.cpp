@@ -915,7 +915,7 @@ bool Control::ButtonUp(EventArgs& msg)
 			player->Stop();
 
 		Invalidate();
-		if( IsPointInWithScrollOffset(msg.ptMouse) ) {
+		if( !msg.cancelled && IsPointInWithScrollOffset(msg.ptMouse) ) {
 			if (msg.Type == kEventPointUp) {
 				m_uButtonState = kControlStateNormal;
 				m_nHotAlpha = 0;

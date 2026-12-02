@@ -201,6 +201,7 @@ struct EventArgs
 	WPARAM wParam;
 	LPARAM lParam;
 	FLOAT pressure;
+	bool cancelled = false; // Synthetic release when the window closes or native focus is lost.
 };
 
 EventType StringToEnum(const std::wstring& messageType);

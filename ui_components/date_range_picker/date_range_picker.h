@@ -12,6 +12,10 @@ public:
     const std::wstring& GetStartDate() const { return start_; }
     const std::wstring& GetEndDate() const { return end_; }
     bool SetValue(const std::wstring& start, const std::wstring& end, bool notify = true);
+    // Empty or ISO start/end (yyyy-MM-dd/yyyy-MM-dd), with both dates inclusive.
+    std::wstring GetValueText() const;
+    bool ParseValueText(const std::wstring& text, std::wstring& start, std::wstring& end) const;
+    bool SetValueText(const std::wstring& text, bool notify = true);
     bool SetRange(const std::wstring& minimum, const std::wstring& maximum);
     void OpenDropDown();
     void CloseDropDown();

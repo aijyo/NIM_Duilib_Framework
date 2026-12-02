@@ -91,7 +91,7 @@ public:
     int GetRowCount() const { return row_count_; }
     int GetSourceRow(int displayRow) const;
     std::wstring GetCellText(int displayRow, int column) const;
-    void SortByColumn(int column);
+    virtual void SortByColumn(int column);
     void AttachSort(SortCallback callback) { on_sort_ = std::move(callback); }
     // Invoked for visible data cells. The row is a source index even after sorting.
     void SetCellPresentation(CellPresentation callback);
@@ -107,7 +107,7 @@ public:
     void SetCellCanEditCallback(CellCanEditCallback callback) { can_edit_ = std::move(callback); }
     void AttachCellEdit(const EventCallback& callback) { OnEvent[kEventValueChange] += callback; }
 
-    bool BeginEdit(int displayRow, int column);
+    virtual bool BeginEdit(int displayRow, int column);
     bool CommitEdit();
     void CancelEdit();
     bool IsEditing() const { return active_editor_ != nullptr; }
@@ -134,7 +134,7 @@ public:
     bool IsCellSelected(int displayRow, int sourceColumn) const;
     // Unicode TSV in visible row/column order, with action buttons omitted from whole rows.
     std::wstring GetSelectionText() const;
-    bool CopySelectionToClipboard() const;
+    virtual bool CopySelectionToClipboard() const;
     void AttachSelect(const EventCallback& callback) { OnEvent[kEventSelect] += callback; }
     void EnsureRowVisible(int displayRow);
     void EnsureColumnVisible(int column);
@@ -153,6 +153,22 @@ public:
 
 protected:
     CSize CalcRequiredSize(const UiRect& viewport) override;
+    // Derived views can supply an already filtered/ordered projection to their virtual reader.
+    // A null selection keeps existing indices (append-only). Other projections remap by stable key.
+    void SetProjectionReader(CellText reader);
+    void RefreshProjectedRows(int count, const std::vector<int>* selected, int focus, int anchor);
+    int MaxProjectedRows() const;
+    virtual int ReservedRows() const { return source_count_; }
+    void NotifySorted(int column, bool ascending) { if (on_sort_) on_sort_(column, ascending); }
+    int GetAnchorRow() const { return anchor_; }
+    int GetCellPaddingPixels() const { return cell_padding_; }
+    int GetRowPixelHeight() const { return row_height_; }
+    int RowAt(int y) const;
+    virtual void OnSelecting(bool, bool) {}
+    virtual void OnClosingEditor() {}
+    virtual void PaintCellPrefix(IRenderContext*, int, int, UiRect&, DWORD, const std::wstring&) {}
+    virtual std::wstring GetHeaderText(int column) const;
+    bool CopyTextToClipboard(const std::wstring& text) const;
 
 private:
     class InlineComboEditor;
@@ -179,7 +195,6 @@ private:
     void PaintCell(IRenderContext* render, const UiRect& cell, int row, int sourceColumn);
     int ColumnWidth(size_t column, int viewportWidth) const;
     int ColumnAt(int x, bool divider) const;
-    int RowAt(int y) const;
     void PaintLine(IRenderContext* render, const UiRect& line, int displayRow);
     void PaintEditError(IRenderContext* render);
     bool HandleKey(TCHAR key, bool ctrl, bool shift);
@@ -196,6 +211,7 @@ private:
     bool reorderable_ = false;
     std::vector<Row> rows_;
     CellText reader_;
+    bool projected_ = false;
     SortCallback on_sort_;
     CellPresentation presentation_;
     CellValidator validator_;

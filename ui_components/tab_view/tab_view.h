@@ -45,6 +45,8 @@ public:
     bool SelectItem(int index);
     int GetCurSel() const;
     bool ClosePage(std::size_t index);
+    void SetReorderable(bool value) { reorderable_ = value; }
+    bool IsReorderable() const { return reorderable_; }
     void ScrollHeader(int deltaPixels);
     int GetHeaderScrollPos() const;
     void SetPos(UiRect rect) override;
@@ -64,6 +66,7 @@ private:
     int pending_index_ = -1;
     int tab_width_ = 136;
     bool reveal_ = false;
+    bool reorderable_ = false;
     std::wstring selected_color_;
     std::wstring accent_color_;
     std::wstring tab_font_ = L"system_14";

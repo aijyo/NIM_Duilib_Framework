@@ -19,6 +19,7 @@ public:
 	UINT GetVirtualKey() const { return m_uKey; }
 	UINT GetModifiers() const { return m_uModifiers; }
 	bool MatchesKey(WPARAM virtualKey) const;
+	static bool NormalizeValue(const std::wstring& text, std::wstring& canonical);
 	bool SetValue(const std::wstring& value, bool notify = false);
 	void Clear(bool notify = true);
 	void AttachValueChange(const EventCallback& cb) { OnEvent[kEventValueChange] += cb; }

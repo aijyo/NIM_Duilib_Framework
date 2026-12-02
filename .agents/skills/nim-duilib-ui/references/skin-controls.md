@@ -2,6 +2,8 @@
 
 ## 由界面需求选组件
 
+已链接 `ui_components` 的应用可在 `GlobalManager::Startup` 注册 `nim_comp::CreateAdvancedControl`。先按 [扩展组件接口](../../../../ui_components/advanced_controls.md) 选择 `PasswordBox`、`MultiSelectComboBox`、`ValidationField`、`NavigationView` 和 `DataGrid`。WPF 的 WrapPanel、行内文字、层级表格、运行日志，以及快捷键和表单值绑定，见 [WPF 页面映射与 XML 示例](../../../../docs/WPF-UI.md)。下表适用于只链接核心库或需要组合基础控件的窗口。
+
 | 界面需求 | 这个分支的写法 | 参考 |
 | --- | --- | --- |
 | 标题栏、表单、左右分栏 | 用 `VBox` 排行，`HBox` 排列，`Box` 让子项在同一区域叠放。标题栏用 `Window.caption` 指定可拖区域 | [基础窗口](../../../../bin/resources/themes/default/basic/basic.xml) · [登录表单](../../../../bin/resources/themes/default/layouts/login.xml) |

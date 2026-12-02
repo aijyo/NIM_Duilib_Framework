@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "feedback.h"
+#include <sstream>
 
 namespace ui {
 namespace {
@@ -194,6 +195,165 @@ CommandBar::CommandBar()
     SetAttribute(L"padding", L"8,4,8,4");
     SetAttribute(L"childmargin", L"6");
     ApplyDefault(this, L"preset_command_bar");
+    AttachBubbledEvent(kEventClick, [this](EventArgs* event) {
+        if (!more_name_.empty() && event->pSender == ChildNamed(more_name_)) {
+            OpenOverflowMenu();
+            return false;
+        }
+        return true;
+    });
+}
+
+Control* CommandBar::ChildNamed(const std::wstring& name) const
+{
+    if (!name.empty())
+        for (int i = 0; i < GetCount(); ++i)
+            if (GetItemAt(i)->GetName() == name) return GetItemAt(i);
+    return nullptr;
+}
+
+void CommandBar::RestoreCommands()
+{
+    for (const auto& name : overflow_)
+        if (auto* command = ChildNamed(name)) command->SetInternVisible(IsVisible());
+    overflow_.clear();
+    if (auto* more = ChildNamed(more_name_)) more->SetInternVisible(IsVisible());
+}
+
+void CommandBar::SetAttribute(const std::wstring& name, const std::wstring& value)
+{
+    if (name != L"secondarycommands" && name != L"overflowbutton") {
+        HBox::SetAttribute(name, value);
+        return;
+    }
+    ++layout_generation_;
+    RestoreCommands();
+    if (name == L"overflowbutton") more_name_ = value;
+    else {
+        secondary_.clear();
+        std::wistringstream names(value);
+        std::wstring key;
+        while (std::getline(names, key, L',')) {
+            const auto start = key.find_first_not_of(L" \t");
+            if (start == key.npos) continue;
+            key = key.substr(start, key.find_last_not_of(L" \t") - start + 1);
+            if (std::find(secondary_.begin(), secondary_.end(), key) == secondary_.end())
+                secondary_.push_back(key);
+        }
+    }
+    Arrange();
+}
+
+bool CommandBar::HideForLayout(const std::wstring& name, unsigned generation)
+{
+    auto* item = ChildNamed(name);
+    if (!item) return true;
+    // Losing focus can synchronously remove a command or its entire window.
+    auto* window = GetWindow();
+    for (auto* focus = window ? window->GetFocus() : nullptr; focus; focus = focus->GetParent()) {
+        if (focus == item) {
+            auto alive = GetWeakFlag();
+            window->SetFocus(nullptr);
+            if (alive.expired() || layout_generation_ != generation) return false;
+            item = ChildNamed(name);
+            break;
+        }
+    }
+    if (item) item->SetInternVisible(false);
+    return true;
+}
+
+void CommandBar::SetPos(UiRect rect)
+{
+    const unsigned generation = ++layout_generation_;
+    auto* more = ChildNamed(more_name_);
+    if (!more || !IsVisible()) {
+        RestoreCommands();
+        HBox::SetPos(rect);
+        return;
+    }
+    RestoreCommands();
+    if (more->IsVisible()) {
+        const UiRect padding = GetLayout()->GetPadding();
+        CSize available((std::max)(0L, rect.GetWidth() - padding.left - padding.right),
+                        (std::max)(0L, rect.GetHeight() - padding.top - padding.bottom));
+        const int gap = GetLayout()->GetChildMargin();
+        auto width = [&](Control* item) {
+            const int measured = item->EstimateSize(available).cx;
+            int extent = (std::max)(0, (std::max)(item->GetMinWidth(), measured));
+            if (item->GetMaxWidth() >= 0) extent = (std::min)(extent, item->GetMaxWidth());
+            const UiRect margin = item->GetMargin();
+            return extent + margin.left + margin.right + gap;
+        };
+        long long needed = -gap;
+        for (int i = 0; i < GetCount(); ++i) {
+            auto* item = GetItemAt(i);
+            if (item != more && item->IsVisible() && !item->IsFloat()) needed += width(item);
+        }
+        if (needed > available.cx) {
+            needed += width(more);
+            for (auto it = secondary_.rbegin(); it != secondary_.rend() && needed > available.cx; ++it) {
+                auto* item = ChildNamed(*it);
+                if (!item || item == more || !item->IsVisible() || item->IsFloat() ||
+                    (!dynamic_cast<Button*>(item) && !dynamic_cast<ButtonBox*>(item))) continue;
+                needed -= width(item);
+                overflow_.push_back(*it);
+            }
+            std::reverse(overflow_.begin(), overflow_.end());
+        }
+        auto toHide = overflow_;
+        if (toHide.empty()) toHide.push_back(more_name_);
+        for (const auto& name : toHide)
+            if (!HideForLayout(name, generation)) return;
+    }
+    HBox::SetPos(rect);
+}
+
+bool CommandBar::InvokeCommand(const std::wstring& name)
+{
+    auto* item = ChildNamed(name);
+    if (!item || item->GetName() == more_name_ || !IsVisible() || !IsEnabled() || !item->IsEnabled())
+        return false;
+    const bool hidden = std::find(overflow_.begin(), overflow_.end(), name) != overflow_.end();
+    if (hidden) item->SetInternVisible(true);
+    const bool canInvoke = item->IsActivatable() && (dynamic_cast<Button*>(item) || dynamic_cast<ButtonBox*>(item));
+    const auto alive = GetWeakFlag();
+    if (canInvoke) item->Activate();
+    if (hidden && !alive.expired()) SetPos(GetPos());
+    return canInvoke;
+}
+
+bool CommandBar::OpenOverflowMenu()
+{
+    auto* more = ChildNamed(more_name_);
+    if (!more || !more->IsActivatable() || !GetWindow() || overflow_.empty()) return false;
+    HMENU menu = ::CreatePopupMenu();
+    if (!menu) return false;
+    const auto commands = overflow_;
+    for (size_t i = 0; i < commands.size(); ++i) {
+        auto* item = ChildNamed(commands[i]);
+        if (!item) continue;
+        auto* label = dynamic_cast<Label*>(item);
+        auto* labelBox = dynamic_cast<LabelBox*>(item);
+        std::wstring caption = label ? label->GetText() : labelBox ? labelBox->GetText() : L"";
+        if (caption.empty()) caption = item->GetToolTipText();
+        if (caption.empty()) caption = commands[i];
+        auto* check = dynamic_cast<CheckBox*>(item);
+        auto* checkBox = dynamic_cast<CheckBoxBox*>(item);
+        UINT flags = MF_STRING | (item->IsEnabled() ? MF_ENABLED : MF_GRAYED);
+        if ((check && check->IsSelected()) || (checkBox && checkBox->IsSelected())) flags |= MF_CHECKED;
+        ::AppendMenuW(menu, flags, i + 1, caption.c_str());
+    }
+    auto rect = more->GetPosWithScrollOffset();
+    POINT pt = {rect.left, rect.bottom};
+    HWND owner = GetWindow()->GetHWND();
+    ::ClientToScreen(owner, &pt);
+    auto alive = GetWeakFlag();
+    const UINT choice = ::TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
+                                            pt.x, pt.y, owner, nullptr);
+    ::DestroyMenu(menu);
+    if (choice && choice <= commands.size() && !alive.expired()) InvokeCommand(commands[choice - 1]);
+    return true;
 }
 
 } // namespace ui

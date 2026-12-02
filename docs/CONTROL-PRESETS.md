@@ -32,11 +32,11 @@
 
 | 控件 | 可配置的部件与行为 |
 | --- | --- |
-| `ValidationField` | 用 `labelclass`、`helpclass`、`errorclass` 设置各行外观。嵌入的 `RichEdit` 或 `PathPicker` 使用自己的样式。`SetValidator` 接受业务校验回调，返回空字符串表示通过，否则将返回值显示为错误。`ValidateAll(form)` 校验该容器中的可见、启用字段，并把焦点移到第一个出错的编辑器。 |
+| `ValidationField` | 用 `labelclass`、`helpclass`、`errorclass` 设置各行外观。嵌入一个输入控件。文本、日期、数值、范围、复选、搜索和多选等控件会自动取值，自定义控件可设置 `SetValueReader` 和 `SetFocusAction`。`SetValidator` 接受业务校验回调，返回空字符串表示通过，否则将返回值显示为错误。`ValidateAll(form)` 校验该容器中的可见、启用字段，并把焦点移到第一个出错的编辑器。 |
 | `PathPicker` | `mode` 可选 `open`、`save`、`folder`。`filter` 以竖线分隔显示名和匹配模式，`defaultext="swf"` 设置默认扩展名。手输或选中路径后可通过 `AttachPathChange` 读取 `GetPath()`。取消选择会保留原值。 |
 | `EmptyState` | `kind="empty"` 表示尚无数据，`kind="nomatch"` 表示筛选无结果。`titleclass`、`descriptionclass`、`actionclass` 控制各部件。数据变化时由宿主设置可见性，按钮通过 `AttachAction` 绑定添加、清除筛选等动作。 |
 | `InfoBar` | `severity` 支持 `info`、`success`、`warning`、`error`。用 `infoclass`、`successclass`、`warningclass`、`errorclass` 配置各状态的背景等属性。徽标、正文、操作、关闭按钮分别支持 `badgeclass`、`textclass`、`actionclass`、`closeclass`。`AttachAction` 可绑定重试。`closable="true"` 允许关闭并折叠该行，再次提示时调用 `SetVisible(true)`。 |
-| `CommandBar` | 子项按 XML 顺序排列。可直接放文字按钮、图标按钮、分隔线、弹性空位和其他控件。用 `childmargin` 调整间距，每个按钮使用原生的 `AttachClick`、`SetEnabled` 和状态样式。 |
+| `CommandBar` | 子项按 XML 顺序排列。可直接放文字按钮、图标按钮、分隔线、弹性空位和其他控件。用 `childmargin` 调整间距，每个按钮使用原生的 `AttachClick`、`SetEnabled` 和状态样式。用 `overflowbutton` 指定“更多”按钮名，`secondarycommands` 以逗号按优先级排列可收纳的按钮，末项最先收起。宿主快捷键可调用 `InvokeCommand(name)`。 |
 
 ## 路径框的显示与样式
 

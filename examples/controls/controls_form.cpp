@@ -1,4 +1,4 @@
-#include "stdafx.h"
+﻿#include "stdafx.h"
 #include "controls_form.h"
 #include "advanced_form.h"
 #include "interactive_form.h"

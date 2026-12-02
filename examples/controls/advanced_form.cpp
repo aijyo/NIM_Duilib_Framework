@@ -23,6 +23,7 @@ public:
         project_ = static_cast<ui::SearchComboBox*>(FindControl(L"project"));
         date_ = static_cast<ui::DatePicker*>(FindControl(L"deadline"));
         calendar_ = static_cast<ui::Calendar*>(FindControl(L"calendar"));
+        InitDiagnostics();
         auto reset = static_cast<ui::Button*>(FindControl(L"reset_filters"));
 
         SYSTEMTIME now;
@@ -63,6 +64,27 @@ public:
     }
 
 private:
+    void InitDiagnostics()
+    {
+        auto* tree = static_cast<ui::TreeGrid*>(FindControl(L"inspect_tree"));
+        auto* log = static_cast<ui::LogView*>(FindControl(L"inspect_log"));
+        tree->SetNodes({
+            {L"workspace", L"", {L"任务工作台", L"运行中"}, true},
+            {L"source", L"workspace", {L"数据源", L"就绪"}, false},
+            {L"view", L"workspace", {L"视图", L"就绪"}, false}
+        });
+        log->AppendBatch({{ui::LogView::Level::Info, L"任务工作台已就绪"}});
+        static_cast<ui::RichTextBlock*>(FindControl(L"inspect_hint"))->SetLinkCallback(
+            [tree](const std::wstring& key) { tree->SelectNode(key); });
+        static_cast<ui::Button*>(FindControl(L"inspect_refresh"))->AttachClick([tree, log](ui::EventArgs*) {
+            tree->SetExpanded(L"workspace", true);
+            log->AppendBatch({{ui::LogView::Level::Info, L"数据源就绪"}, {ui::LogView::Level::Info, L"视图就绪"}});
+            return true;
+        });
+        static_cast<ui::Button*>(FindControl(L"inspect_copy"))->AttachClick([log](ui::EventArgs*) { return log->CopyAllToClipboard(); });
+        static_cast<ui::Button*>(FindControl(L"inspect_clear"))->AttachClick([log](ui::EventArgs*) { log->Clear(); return true; });
+    }
+
     const std::wstring& DueDate(int task) const { return dates_[task % dates_.size()]; }
 
     void RefreshTasks()

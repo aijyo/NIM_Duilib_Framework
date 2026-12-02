@@ -87,6 +87,15 @@ class SkinValidationTests(unittest.TestCase):
 </Box></Window>""")
         self.assertIn("warning [receiver-scope]", self.cli(self.skin).stdout)
 
+    def test_host_advanced_factory(self):
+        self.write("main/page.xml", '<Window><WrapPanel><RichTextBlock><RichTextRun text="ok"/></RichTextBlock>'
+                   "<TreeGrid/><LogView/></WrapPanel></Window>")
+        self.assertIn("[unknown-tag]", self.cli(self.skin, "--strict").stdout)
+        result = self.cli(self.skin, "--advanced", "--strict")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.write("main/page.xml", "<Window><VBox><NotRegistered/></VBox></Window>")
+        self.assertIn("[unknown-tag]", self.cli(self.skin, "--advanced", "--strict").stdout)
+
     def test_class_inheritance_and_window_image_dir(self):
         self.write("global.xml", """<Global>
 <Class name="icon" bkimage="file='icon.png' corner='1,1,1,1'"/>

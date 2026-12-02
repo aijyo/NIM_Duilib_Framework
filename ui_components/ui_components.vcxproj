@@ -245,6 +245,10 @@
     <ClInclude Include="property_grid\property_grid.h" />
     <ClInclude Include="search_fields\search_fields.h" />
     <ClInclude Include="split_view\split_view.h" />
+    <ClInclude Include="wrap_panel\wrap_panel.h" />
+    <ClInclude Include="rich_text_block\rich_text_block.h" />
+    <ClInclude Include="tree_grid\tree_grid.h" />
+    <ClInclude Include="log_view\log_view.h" />
     <ClInclude Include="tab_view\tab_view.h" />
     <ClInclude Include="input_popup.h" />
     <ClInclude Include="skin_color_bindings.h" />
@@ -318,6 +322,10 @@
     <ClCompile Include="property_grid\property_grid.cpp" />
     <ClCompile Include="search_fields\search_fields.cpp" />
     <ClCompile Include="split_view\split_view.cpp" />
+    <ClCompile Include="wrap_panel\wrap_panel.cpp" />
+    <ClCompile Include="rich_text_block\rich_text_block.cpp" />
+    <ClCompile Include="tree_grid\tree_grid.cpp" />
+    <ClCompile Include="log_view\log_view.cpp" />
     <ClCompile Include="tab_view\tab_view.cpp" />
     <ClCompile Include="menu\ui_menu.cpp" />
     <ClCompile Include="modal_wnd\async_do_modal.cpp" />

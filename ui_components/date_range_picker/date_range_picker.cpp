@@ -135,6 +135,32 @@ bool DateRangePicker::InBounds(const std::wstring& date) const
            (maximum_.empty() || date <= maximum_);
 }
 
+std::wstring DateRangePicker::GetValueText() const
+{
+    return start_.empty() ? std::wstring() : start_ + L"/" + end_;
+}
+
+bool DateRangePicker::ParseValueText(const std::wstring& text, std::wstring& start, std::wstring& end) const
+{
+    if (text.empty()) {
+        start.clear();
+        end.clear();
+        return true;
+    }
+    if (text.size() != 21 || text[10] != L'/') return false;
+    const auto first = text.substr(0, 10), last = text.substr(11);
+    if (!InBounds(first) || !InBounds(last) || first > last) return false;
+    start = first;
+    end = last;
+    return true;
+}
+
+bool DateRangePicker::SetValueText(const std::wstring& text, bool notify)
+{
+    std::wstring start, end;
+    return ParseValueText(text, start, end) && SetValue(start, end, notify);
+}
+
 bool DateRangePicker::SetValue(const std::wstring& start, const std::wstring& end, bool notify)
 {
     if (!(start.empty() && end.empty()) && (!InBounds(start) || !InBounds(end) || start > end))
@@ -211,7 +237,8 @@ void DateRangePicker::SetAttribute(const std::wstring& name, const std::wstring&
         if (!value.empty() && !Calendar::IsValidDate(value)) return;
         (name == L"startdate" ? xml_start_ : xml_end_) = value;
         SetValue(xml_start_, xml_end_, false);
-    } else if (name == L"mindate") SetRange(value, maximum_);
+    } else if (name == L"value") SetValueText(value, false);
+    else if (name == L"mindate") SetRange(value, maximum_);
     else if (name == L"maxdate") SetRange(minimum_, value);
     else if (name == L"prompttext") { prompt_ = value; UpdateText(); }
     else if (name == L"normaltextcolor") { value_color_ = input_detail::SkinColor(value); UpdateText(); }

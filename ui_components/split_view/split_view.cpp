@@ -1,11 +1,17 @@
 #include "stdafx.h"
 #include "split_view.h"
+#pragma comment(lib, "advapi32.lib")
 
 namespace ui {
 namespace {
 int Pixels(int logical)
 {
     return DpiManager::GetInstance()->ScaleInt(logical);
+}
+
+std::wstring PositionSettings()
+{
+    return L"Software\\NIM_Duilib_Framework\\Splitters\\" + nbase::win32::GetCurrentModuleName();
 }
 
 int Logical(int pixels)
@@ -36,15 +42,43 @@ void SplitView::SetHorizontal(bool horizontal)
 
 void SplitView::SetPosition(int position)
 {
+    restored_position_ = -1;
     position_ = (std::max)(-1, position);
     SetPos(GetPos());
 }
 
 int SplitView::GetPosition() const
 {
-    if (::IsRectEmpty(&divider_)) return position_;
+    if (::IsRectEmpty(&divider_)) return restored_position_ >= 0 ? restored_position_ : position_;
     UiRect content = GetPaddingPos();
     return Logical(horizontal_ ? divider_.left - content.left : divider_.top - content.top);
+}
+
+void SplitView::SetPersistKey(const std::wstring& key)
+{
+    persist_key_ = key;
+    restored_position_ = -1;
+    HKEY settings = nullptr;
+    if (!key.empty() && RegOpenKeyExW(HKEY_CURRENT_USER, PositionSettings().c_str(), 0,
+                                      KEY_QUERY_VALUE, &settings) == ERROR_SUCCESS) {
+        DWORD type, value, size = sizeof(value);
+        if (RegQueryValueExW(settings, key.c_str(), nullptr, &type, reinterpret_cast<BYTE*>(&value),
+                             &size) == ERROR_SUCCESS && type == REG_DWORD && size == sizeof(value)
+                             && value <= INT_MAX)
+            restored_position_ = static_cast<int>(value);
+        RegCloseKey(settings);
+    }
+    SetPos(GetPos());
+}
+
+void SplitView::SaveDragPosition() const
+{
+    HKEY settings = nullptr;
+    if (persist_key_.empty() || RegCreateKeyExW(HKEY_CURRENT_USER, PositionSettings().c_str(), 0, nullptr,
+        0, KEY_SET_VALUE, nullptr, &settings, nullptr) != ERROR_SUCCESS) return;
+    DWORD value = static_cast<DWORD>(GetPosition());
+    RegSetValueExW(settings, persist_key_.c_str(), 0, REG_DWORD, reinterpret_cast<const BYTE*>(&value), sizeof(value));
+    RegCloseKey(settings);
 }
 
 void SplitView::SetMinimumSizes(int first, int second)
@@ -62,8 +96,9 @@ void SplitView::SetDividerWidth(int width)
 
 void SplitView::SetAttribute(const std::wstring& name, const std::wstring& value)
 {
-    if (name == L"orientation") SetHorizontal(value != L"vertical");
-    else if (name == L"position") SetPosition(_wtoi(value.c_str()));
+    if (name == L"persistkey") SetPersistKey(value);
+    else if (name == L"orientation") SetHorizontal(value != L"vertical");
+    else if (name == L"position") { position_ = (std::max)(-1, _wtoi(value.c_str())); SetPos(GetPos()); }
     else if (name == L"firstmin") SetMinimumSizes(_wtoi(value.c_str()), second_min_);
     else if (name == L"secondmin") SetMinimumSizes(first_min_, _wtoi(value.c_str()));
     else if (name == L"dividerwidth") SetDividerWidth(_wtoi(value.c_str()));
@@ -95,9 +130,10 @@ void SplitView::SetPos(UiRect rect)
     int low = (std::max)(Pixels(first_min_), horizontal_ ? first->GetMinWidth() : first->GetMinHeight());
     int tail = (std::max)(Pixels(second_min_), horizontal_ ? second->GetMinWidth() : second->GetMinHeight());
     long long minimum = static_cast<long long>(low) + tail;
+    const int position = restored_position_ >= 0 ? restored_position_ : position_;
     int extent = minimum > available
         ? static_cast<int>(static_cast<long long>(available) * low / minimum)
-        : (std::max)(low, (std::min)(available - tail, position_ < 0 ? available / 2 : Pixels(position_)));
+        : (std::max)(low, (std::min)(available - tail, position < 0 ? available / 2 : Pixels(position)));
     UiRect a = content, b = content;
     divider_ = content;
     if (horizontal_) {
@@ -171,9 +207,10 @@ void SplitView::HandleMessage(EventArgs& event)
     if (dragging_ && (released || event.Type == kEventMouseMove || event.Type == kEventPointMove)) {
         UiRect content = GetPaddingPos();
         int pixels = coordinate - (horizontal_ ? content.left : content.top) - drag_offset_;
-        SetPosition((std::max)(0, Logical(pixels)));
+        if (!event.cancelled) SetPosition((std::max)(0, Logical(pixels)));
         position_ = GetPosition(); // Persist the clamped drag position when the window grows.
         if (released) {
+            SaveDragPosition();
             dragging_ = false;
             hovered_ = event.Type == kEventMouseButtonUp && divider_.IsPointIn(point);
             Invalidate();

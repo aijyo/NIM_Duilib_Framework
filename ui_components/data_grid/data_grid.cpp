@@ -739,6 +739,7 @@ void DataGrid::ApplyEditorsSpec(const std::wstring& spec)
 
 void DataGrid::SetRows(std::vector<Row> rows)
 {
+    if (projected_) return;
     CancelEdit();
     FlushRetired(this);
     if (rows.size() > static_cast<size_t>((MaxExtent - header_height_) / row_height_))
@@ -750,6 +751,7 @@ void DataGrid::SetRows(std::vector<Row> rows)
 
 void DataGrid::SetVirtualRows(int count, CellText reader)
 {
+    if (projected_) return;
     CancelEdit();
     FlushRetired(this);
     if (count < 0 || (count && !reader))
@@ -773,8 +775,34 @@ void DataGrid::ResetRows(int count)
     RebuildView(-1, -1);
 }
 
+void DataGrid::SetProjectionReader(CellText reader)
+{
+    SetVirtualRows(0, std::move(reader));
+    projected_ = true;
+}
+
+int DataGrid::MaxProjectedRows() const
+{
+    return (MaxExtent - header_height_) / row_height_;
+}
+
+void DataGrid::RefreshProjectedRows(int count, const std::vector<int>* selected, int focus, int anchor)
+{
+    if (!reader_ || count < 0 || count > MaxProjectedRows())
+        throw std::length_error("Invalid virtual grid projection");
+    source_count_ = filtered_count_ = count;
+    order_.clear();
+    if (selected) {
+        selection_ = RowSelection();
+        for (int row : *selected)
+            if (row >= 0 && row < count) selection_.Add(row, row + 1);
+    }
+    UpdatePage(1, focus, anchor);
+}
+
 void DataGrid::SetVirtualRowMutators(RowAppender append, RowRemover remove)
 {
+    if (projected_) return;
     append_ = std::move(append);
     remove_ = std::move(remove);
 }
@@ -852,6 +880,7 @@ int DataGrid::GetDisplayRow(int source) const
 
 bool DataGrid::SetPage(int page, int pageSize)
 {
+    if (projected_) return page == 1 && pageSize == 0;
     if (page < 0 || pageSize < 0) return false;
     if (pageSize == page_size_ && page == GetPage()) return true;
     if (IsEditing() && !CommitEdit()) {
@@ -877,6 +906,7 @@ bool DataGrid::ShowSourceRow(int source)
 
 bool DataGrid::SetFilterText(const std::wstring& query)
 {
+    if (projected_) return query.empty();
     const std::wstring text = nbase::StringTrim(query.c_str());
     if (text == filter_) return true;
     if (IsEditing() && !CommitEdit()) return false;
@@ -977,6 +1007,7 @@ void DataGrid::SetCellPresentation(CellPresentation callback)
 
 void DataGrid::SortByColumn(int column)
 {
+    if (projected_) return;
     if (column < 0 || static_cast<size_t>(column) >= columns_.size()) return;
     if (columns_[column].editor == EditorType::Action) return;
     if (page_size_ && IsEditing()) {
@@ -988,7 +1019,7 @@ void DataGrid::SortByColumn(int column)
     sort_column_ = column;
     SortView();
     UpdatePage(page_, focusedSource, anchorSource);
-    if (on_sort_) on_sort_(column, ascending_);
+    NotifySorted(column, ascending_);
 }
 
 void DataGrid::SortView()
@@ -1050,7 +1081,7 @@ void DataGrid::SetAttribute(const std::wstring& name, const std::wstring& value)
         int height = (std::max)(1, Pixels(size));
         int row = name == L"rowheight" ? height : row_height_;
         int header = name == L"headerheight" ? height : header_height_;
-        if (source_count_ > (MaxExtent - header) / row) return;
+        if (ReservedRows() > (MaxExtent - header) / row) return;
         row_height_ = row;
         header_height_ = header;
         if (name == L"rowheight") SetVerScrollUnitPixels(size);
@@ -1311,6 +1342,7 @@ void DataGrid::UpdateSelection(int row, int column, bool ctrl, bool shift)
         anchor_column_ = selection_column_ = -1;
     }
     if (column >= 0) focus_column_ = column;
+    OnSelecting(ctrl, shift);
     if (!ctrl) selection_ = RowSelection();
     if (shift) {
         if (anchor_ < 0) anchor_ = previous < 0 ? row : previous;
@@ -1410,9 +1442,14 @@ std::wstring DataGrid::GetSelectionText() const
 
 bool DataGrid::CopySelectionToClipboard() const
 {
-    HWND owner = GetWindow() ? GetWindow()->GetHWND() : nullptr;
     std::wstring text;
-    if (!owner || !BuildSelectionText(text)) return false;
+    return GetWindow() && BuildSelectionText(text) && CopyTextToClipboard(text);
+}
+
+bool DataGrid::CopyTextToClipboard(const std::wstring& text) const
+{
+    HWND owner = GetWindow() ? GetWindow()->GetHWND() : nullptr;
+    if (!owner) return false;
     const size_t bytes = (text.size() + 1) * sizeof(wchar_t);
     HGLOBAL data = ::GlobalAlloc(GMEM_MOVEABLE, bytes);
     if (!data) return false;
@@ -1683,6 +1720,7 @@ void DataGrid::CloseEditor(bool restoreFocus)
 {
     if (!active_editor_ || closing_editor_) return;
     closing_editor_ = true;
+    OnClosingEditor();
 
     Control* editor = active_editor_;
     if (active_combo_editor_) active_combo_editor_->ClosePopup();
@@ -1799,6 +1837,13 @@ void DataGrid::MoveEditByTab(int direction)
     }
 }
 
+std::wstring DataGrid::GetHeaderText(int column) const
+{
+    std::wstring text = columns_[column].title;
+    if (sort_column_ == column) text += ascending_ ? L" \u25b4" : L" \u25be";
+    return text;
+}
+
 void DataGrid::PaintCell(IRenderContext* render, const UiRect& fullCell, int row, int column)
 {
     const bool header = row < 0;
@@ -1827,13 +1872,13 @@ void DataGrid::PaintCell(IRenderContext* render, const UiRect& fullCell, int row
             }
         }
     } else {
-        std::wstring text = header ? columns_[column].title : GetCellText(row, column);
-        if (header && sort_column_ == column) text += ascending_ ? L" \u25b4" : L" \u25be";
+        std::wstring text = header ? GetHeaderText(column) : GetCellText(row, column);
         UiRect cell = fullCell;
         cell.left += cell_padding_;
         cell.right -= cell_padding_;
+        const auto& font = header && !header_font_.empty() ? header_font_ : font_;
+        if (!header && !cell.IsRectEmpty()) PaintCellPrefix(render, row, column, cell, text_color_, font);
         if (!cell.IsRectEmpty() && !text.empty()) {
-            const auto& font = header && !header_font_.empty() ? header_font_ : font_;
             CellStyle style = {header ? header_text_color_ : 0, 0};
             if (!header && presentation_)
                 style = presentation_(GetSourceRow(row), column, text);

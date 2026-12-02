@@ -51,5 +51,10 @@ ui::Control* nim_comp::CreateAdvancedControl(const std::wstring& name)
     if (name == L"EmptyState") return new ui::EmptyState;
     if (name == L"InfoBar") return new ui::InfoBar;
     if (name == L"CommandBar") return new ui::CommandBar;
+    if (name == L"WrapPanel") return new ui::WrapPanel;
+    if (name == L"RichTextBlock") return new ui::RichTextBlock;
+    if (name == L"RichTextRun") return new ui::RichTextRun;
+    if (name == L"TreeGrid") return new ui::TreeGrid;
+    if (name == L"LogView") return new ui::LogView;
     return nullptr;
 }

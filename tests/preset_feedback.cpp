@@ -163,6 +163,70 @@ void CheckStack(FeedbackWindow* window)
     stack->Show(L"pending at window destruction");
 }
 
+struct MenuTest {
+    HWND owner;
+    DWORD start;
+    bool cancel;
+    bool sawItems = false;
+    bool statesMatch = false;
+    bool sentFinalKey = false;
+};
+MenuTest* activeMenuTest = nullptr;
+
+BOOL CALLBACK InspectPopup(HWND window, LPARAM data)
+{
+    wchar_t type[32] = {};
+    if (!::GetClassNameW(window, type, 32) || wcscmp(type, L"#32768") != 0) return TRUE;
+    MENUBARINFO info = {sizeof(info)};
+    if (!::GetMenuBarInfo(window, OBJID_CLIENT, 0, &info) || ::GetMenuItemCount(info.hMenu) != 2) return TRUE;
+    auto test = reinterpret_cast<MenuTest*>(data);
+    const UINT first = ::GetMenuState(info.hMenu, 0, MF_BYPOSITION);
+    const UINT last = ::GetMenuState(info.hMenu, 1, MF_BYPOSITION);
+    test->sawItems = true;
+    const UINT unavailable = MF_DISABLED | MF_GRAYED;
+    test->statesMatch = (first & unavailable) != 0 && (last & unavailable) == 0;
+    if (!test->sentFinalKey) {
+        // The first Down can highlight a disabled row. Wait for the enabled row
+        // to actually be highlighted before sending Enter.
+        const UINT key = test->cancel ? VK_ESCAPE : (last & MF_HILITE) ? VK_RETURN : VK_DOWN;
+        test->sentFinalKey = key != VK_DOWN;
+        ::PostMessageW(test->owner, WM_KEYDOWN, key, 1);
+    }
+    return FALSE;
+}
+
+void CALLBACK DriveOverflow(HWND, UINT, UINT_PTR, DWORD)
+{
+    auto test = activeMenuTest;
+    if (!test) return;
+    if (::GetTickCount() - test->start > 5000) {
+        ::EndMenu();
+        return;
+    }
+    GUITHREADINFO thread = {sizeof(thread)};
+    if (::GetGUIThreadInfo(::GetCurrentThreadId(), &thread) && thread.hwndMenuOwner == test->owner)
+        ::EnumThreadWindows(::GetCurrentThreadId(), InspectPopup, reinterpret_cast<LPARAM>(test));
+}
+
+void ClickOverflow(FeedbackWindow* window, ui::Button* more, bool cancel)
+{
+    const auto bounds = more->GetPosWithScrollOffset();
+    const POINT center = {(bounds.left + bounds.right) / 2, (bounds.top + bounds.bottom) / 2};
+    Require(window->FindControl(center) == more, "More button is reachable in the actual window");
+    MenuTest test;
+    test.owner = window->GetHWND();
+    test.start = ::GetTickCount();
+    test.cancel = cancel;
+    activeMenuTest = &test;
+    UINT_PTR timer = ::SetTimer(nullptr, 0, 30, DriveOverflow);
+    Require(timer != 0, "install menu keyboard driver");
+    Click(window, more);
+    ::KillTimer(nullptr, timer);
+    activeMenuTest = nullptr;
+    Require(test.sawItems && test.statesMatch && test.sentFinalKey,
+            "native popup belongs to the window and retains disabled/enabled command state");
+}
+
 void CheckCommands(FeedbackWindow* window)
 {
     auto bar = dynamic_cast<ui::CommandBar*>(window->FindControl(L"bar"));
@@ -189,6 +253,31 @@ void CheckCommands(FeedbackWindow* window)
     help->SetFocus();
     window->SendMessage(WM_KEYDOWN, VK_RETURN);
     Require(opened == 1 && forbidden == 0 && helped == 1, "mouse, disabled and keyboard command activation");
+    auto* more = new ui::Button;
+    more->SetName(L"more");
+    more->SetFixedWidth(38);
+    more->SetFixedHeight(30);
+    more->SetText(L"More");
+    bar->Add(more);
+    bar->SetAttribute(L"secondarycommands", L"locked,help");
+    bar->SetAttribute(L"overflowbutton", L"more");
+    bar->SetPos(ui::UiRect(0, 0, Scaled(106), Scaled(44)));
+    Require(more->IsVisible() && !help->IsVisible() && !locked->IsVisible() &&
+            bar->GetOverflowCommands().size() == 2, "collapse secondary commands into More");
+    Require(!bar->InvokeCommand(L"locked") && bar->InvokeCommand(L"help") && helped == 2 &&
+            !help->IsVisible(), "menu and keyboard invoke the original enabled command");
+    window->GetRoot()->SetPos(ui::UiRect(0, 0, 540, 470));
+    const auto barBounds = bar->GetPos();
+    bar->SetPos(ui::UiRect(barBounds.left, barBounds.top, barBounds.left + Scaled(130), barBounds.bottom));
+    ClickOverflow(window, more, true);
+    Require(helped == 2 && forbidden == 0, "Escape dismisses the native menu without an action");
+    ClickOverflow(window, more, false);
+    Require(helped == 3 && forbidden == 0 && !help->IsVisible(),
+            "click More, navigate with arrows and Enter invokes the original action exactly once");
+    help->SetVisible_(false);
+    bar->SetPos(ui::UiRect(0, 0, Scaled(600), Scaled(44)));
+    Require(!more->IsVisible() && !help->IsVisible() && locked->IsVisible() &&
+            !bar->InvokeCommand(L"help"), "explicitly hidden commands stay hidden when toolbar grows");
 }
 
 } // namespace

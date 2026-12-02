@@ -27,6 +27,7 @@ public:
 	bool SetRange(const std::wstring& minimum, const std::wstring& maximum);
 	RichEdit* GetEditor() const { return m_pEdit; }
 	bool CommitEdit();
+	bool NormalizeValue(const std::wstring& value, std::wstring& normalized) const;
 	void OpenDropDown();
 	void CloseDropDown();
 	bool IsDropDownOpen() const;

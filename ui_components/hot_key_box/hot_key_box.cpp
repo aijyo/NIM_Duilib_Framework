@@ -91,6 +91,29 @@ UINT ModifierBit(UINT key, LPARAM data)
 	}
 }
 
+bool ParseChord(const std::wstring& value, UINT& key, UINT& mask)
+{
+	const std::wstring text = nbase::StringTrim(value.c_str());
+	if (text.empty()) {
+		key = mask = 0;
+		return true;
+	}
+	mask = 0;
+	size_t start = 0;
+	for (size_t end = text.find(L'+'); end != std::wstring::npos; end = text.find(L'+', start)) {
+		const auto token = nbase::StringTrim(text.substr(start, end - start).c_str());
+		UINT bit = 0;
+		for (const auto& item : modifiers)
+			if (!_wcsicmp(token.c_str(), item.name)) bit = item.key;
+		if (!bit || (mask & bit)) return false;
+		mask |= bit;
+		start = end + 1;
+	}
+	key = ParseKey(nbase::StringTrim(text.c_str() + start));
+	if (!key || (!mask && (key == VK_DELETE || key == VK_BACK))) return false;
+	return true;
+}
+
 UINT PressedModifiers()
 {
 	UINT held = 0;
@@ -139,26 +162,18 @@ bool HotKeyBox::MatchesKey(WPARAM key) const
 	return m_uKey && m_uKey == key && m_uModifiers == FoldModifiers(PressedModifiers());
 }
 
+bool HotKeyBox::NormalizeValue(const std::wstring& value, std::wstring& canonical)
+{
+	UINT key, mask;
+	if (!ParseChord(value, key, mask)) return false;
+	canonical = FormatModifiers(mask) + FormatKey(key);
+	return true;
+}
+
 bool HotKeyBox::SetValue(const std::wstring& value, bool notify)
 {
-	const std::wstring text = nbase::StringTrim(value.c_str());
-	if (text.empty()) {
-		Clear(notify);
-		return true;
-	}
-	UINT mask = 0;
-	size_t start = 0;
-	for (size_t end = text.find(L'+'); end != std::wstring::npos; end = text.find(L'+', start)) {
-		const auto token = nbase::StringTrim(text.substr(start, end - start).c_str());
-		UINT bit = 0;
-		for (const auto& item : modifiers)
-			if (!_wcsicmp(token.c_str(), item.name)) bit = item.key;
-		if (!bit || (mask & bit)) return false;
-		mask |= bit;
-		start = end + 1;
-	}
-	const UINT key = ParseKey(nbase::StringTrim(text.c_str() + start));
-	if (!key || (!mask && (key == VK_DELETE || key == VK_BACK))) return false;
+	UINT key, mask;
+	if (!ParseChord(value, key, mask)) return false;
 	Commit(key, mask, notify);
 	return true;
 }

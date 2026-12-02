@@ -26,20 +26,17 @@ Controls 的“动画”提供独立的入场和退场预览。新控件可以�
 
 课程筛选已接入双端滑块和局部加载指示器。任务管理已接入窗内堆叠通知和贴边详情抽屉。[四个控件的配置与接口](../ui_components/advanced_controls.md#区间筛选加载状态与任务反馈)
 
-## 建议新增的基础控件
+## 已覆盖的迁移场景
 
-| 优先级 | 候选 | 适用场景与首版交互 | 可复用的实现 |
-| --- | --- | --- | --- |
-| 中 | 面包屑 BreadcrumbBar | 在多级课程目录中显示当前位置，点击祖先直接返回。窄窗口将较早层级收入省略菜单，保留当前项。 | [TreeNode 层级](../duilib/Control/TreeView.h) · [Flyout](../ui_components/flyout/flyout.h) · [Windows 面包屑](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/breadcrumbbar) |
-| 中 | 轻量富文本标签 | 在 XML 中直接声明强调文字和链接，适合条款、帮助提示和搜索高亮。支持自动换行、按链接键通知宿主。现有 RichEdit 已提供可编程插入链接和富文本编辑。 | [Label](../duilib/Control/Label.h) · [RichEdit](../duilib/Control/RichEdit.h) · [上游 CTextUI](https://raw.githubusercontent.com/duilib/duilib/85658d47036445626f5a24d5287f348fff871604/DuiLib/Control/UIText.h) |
+面包屑和自适应侧栏已由 `BreadcrumbBar`、`NavigationView` 提供。任务工作台的“诊断”页使用 `WrapPanel`、`RichTextBlock`、`TreeGrid` 和 `LogView`。输入校验、属性编辑器、半选复选框、工具栏溢出、分栏位置和页签拖动的用法见 [WPF 页面与 Duilib 控件对照](WPF-UI.md)。
 
-## 建议新增的高级控件
+## 后续候选
 
-| 优先级 | 候选 | 适用场景与首版交互 | 可复用的实现 |
-| --- | --- | --- | --- |
-| 中 | 自适应导航 NavigationView | 在多页面桌面程序中以稳定键关联菜单和页面，支持分组、选中高亮。宽窗口常驻侧栏，窄窗口收成图标或展开浮层，切换宽度保留当前页。 | [现有侧栏布局](../bin/resources/themes/default/layouts/wechat.xml) · [TabBox](../duilib/Box/TabBox.h) · [Windows 导航视图](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/navigationview) |
-| 中 | 树形表格 TreeGrid | 同屏展示“项目 → 任务”的层级、工时和状态。首列支持展开，其余列显示数据；排序限于同级，折叠再展开保留节点选中状态。 | [TreeNode](../duilib/Control/TreeView.h) · [DataGrid 虚拟行与列](../ui_components/data_grid/data_grid.h) |
-| 按场景 | 停靠面板 DockPanel | 多文档工作台可把页签移入另一个分组或拆成浮窗。支持保存和恢复布局，并在浮窗关闭后恢复焦点。 | [SplitView](../ui_components/split_view/split_view.h) · [TabView](../ui_components/tab_view/tab_view.h) |
-| 按场景 | 媒体时间轴 | 课程回放可显示时间刻度、章节标记和拖动预览。接入前需要播放器提供时长、位置及跳转接口，目前 FlashPlayer 的公开接口提供装载、暂停和继续。 | [Slider](../duilib/Control/Slider.h) · [FlashPlayer 接口](../ui_components/flash_player/flash_player.h) |
+| 场景 | 现有基础 | 值得增加的交互 |
+| --- | --- | --- |
+| 虚拟表格模板列 | `DataGrid` 已支持文字、数值、枚举编辑、按钮列和单元格着色 | 优先支持复选框、快捷键、图文和按单元格显示提示。模板复用时把事件绑定到当前记录，滚出视口后能正确提交或取消编辑。 |
+| 靠边布局 | `FormGrid` 和嵌套的 `HBox`、`VBox` 已能组合工具栏和内容 | 当子项可动态增删时，按声明顺序贴左、上、右、下边，最后一个孩子填满余量。 |
+| 富内容提示和文件拖放 | 普通 `tooltiptext`、`PathPicker` 和 `Flyout` 可直接复用 | 为确实需要图文解释的字段提供复用提示模板，为导入区补多文件拖入、预览和拒绝反馈。 |
+| 多文档编辑器 | `SplitView` 与 `TabView` 已能分栏、拖动页签 | 在需要分组、浮窗和整套工作区恢复的产品中评估停靠管理器。 |
 
 上游的复杂控件还包括通用 ActiveX 宿主。本次课程播放需求已经有独立的 `FlashPlayer`。将来有嵌入其他 COM 文档或设备组件的具体场景时，再评估单独提供通用宿主。[上游 ActiveX 接口](https://github.com/duilib/duilib/blob/85658d47036445626f5a24d5287f348fff871604/DuiLib/Control/UIActiveX.h#L43) · [本地 FlashPlayer](FLASH.md)

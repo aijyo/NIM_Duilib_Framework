@@ -39,6 +39,10 @@
 #include "search_fields/search_fields.h"
 #include "split_view/split_view.h"
 #include "tab_view/tab_view.h"
+#include "wrap_panel/wrap_panel.h"
+#include "rich_text_block/rich_text_block.h"
+#include "tree_grid/tree_grid.h"
+#include "log_view/log_view.h"
 
 namespace nim_comp {
 // Pass to GlobalManager::Startup or call from a host's existing XML factory.

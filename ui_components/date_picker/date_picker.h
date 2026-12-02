@@ -63,6 +63,7 @@ public:
     bool SetRange(const std::wstring& minimum, const std::wstring& maximum);
     void SetShowTime(bool enabled);
     bool IsShowTime() const { return show_time_; }
+    bool NormalizeValue(const std::wstring& value, std::wstring& normalized) const;
     RichEdit* GetEditor() const { return edit_; }
     bool CommitEdit();
     void OpenDropDown();

@@ -1,4 +1,5 @@
 #include "ui_components/split_view/split_view.h"
+#include "base/win32/path_util.h"
 #include "ui_components/tab_view/tab_view.h"
 #include <cstdio>
 #include <cstdlib>
@@ -30,6 +31,54 @@ public:
     }
 };
 
+void CheckCloseDuringSplitDrag()
+{
+    auto* win = new WorkspaceWindow;
+    HWND hwnd = win->Create(nullptr, L"", WS_POPUP, 0, false);
+    Check(hwnd != nullptr, "create window for interrupted drag");
+    win->SetWindowResourcePath(L"controls");
+    win->GetRoot()->SetPos(ui::UiRect(0, 0, 300, 180));
+    auto split = dynamic_cast<ui::SplitView*>(win->FindControl(L"split"));
+    Check(split && win->FindControl(POINT{63, 30}) == split, "hit divider in closing window");
+    const std::wstring key = L"regression.close." + std::to_wstring(GetCurrentProcessId()) + L"." +
+                             std::to_wstring(GetTickCount());
+    split->SetPersistKey(key);
+    win->SendMessage(WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(63, 30));
+    win->SendMessage(WM_MOUSEMOVE, MK_LBUTTON, MAKELPARAM(123, 30));
+    const int last = split->GetPosition();
+    win->SendMessage(WM_CLOSE);
+    ui::SplitView next;
+    next.SetPersistKey(key);
+    const std::wstring settingsPath = L"Software\\NIM_Duilib_Framework\\Splitters\\" +
+                                      nbase::win32::GetCurrentModuleName();
+    HKEY settings = nullptr;
+    if (::RegOpenKeyExW(HKEY_CURRENT_USER, settingsPath.c_str(), 0, KEY_SET_VALUE, &settings) == ERROR_SUCCESS) {
+        ::RegDeleteValueW(settings, key.c_str());
+        ::RegCloseKey(settings);
+    }
+    Check(last == 120 && next.GetPosition() == last, "closing while dragging saves last actual pointer position");
+}
+
+void CheckCloseDuringButtonPress()
+{
+    auto* win = new WorkspaceWindow;
+    HWND hwnd = win->Create(nullptr, L"", WS_POPUP, 0, false);
+    Check(hwnd != nullptr, "create window for interrupted button press");
+    win->SetWindowResourcePath(L"controls");
+    win->GetRoot()->SetPos(ui::UiRect(0, 0, 300, 180));
+    auto button = dynamic_cast<ui::Button*>(win->FindControl(L"three"));
+    Check(button != nullptr, "find visible command in selected page");
+    const auto bounds = button->GetPosWithScrollOffset();
+    const POINT point = {bounds.left + 5, bounds.top + 5};
+    Check(win->FindControl(point) == button, "command receives press before close");
+    int clicks = 0;
+    button->AttachClick([&](ui::EventArgs*) { ++clicks; return true; });
+    win->SendMessage(WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(point.x, point.y));
+    Check(button->IsMouseFocused(), "command is still pressed");
+    win->SendMessage(WM_CLOSE);
+    Check(clicks == 0, "closing a window cancels an ordinary pressed command");
+}
+
 void CheckSplitView(WorkspaceWindow& window)
 {
     auto split = dynamic_cast<ui::SplitView*>(window.FindControl(L"split"));
@@ -45,6 +94,8 @@ void CheckSplitView(WorkspaceWindow& window)
           "thin divider leaves the outer hit area visually quiet");
     POINT grip = {60, 30};
     Check(window.FindControl(grip) == split, "divider receives pointer input");
+    const std::wstring key = L"regression." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount());
+    split->SetPersistKey(key);
     int commits = 0;
     split->AttachDragEnd([&commits](ui::EventArgs* e) {
         Check(e->wParam == 154, "report the clamped logical position");
@@ -63,6 +114,19 @@ void CheckSplitView(WorkspaceWindow& window)
     Check(commits == 0 && split->GetPosition() == 154, "drag respects far pane minimum");
     window.SendMessage(WM_LBUTTONUP, 0, MAKELPARAM(190, 30));
     Check(commits == 1, "drag commits exactly once");
+    ui::SplitView reopened;
+    reopened.SetPersistKey(key);
+    reopened.SetAttribute(L"position", L"17"); // XML defaults must be order-independent.
+    Check(reopened.GetPosition() == 154, "restore last completed drag across instances");
+    reopened.SetPosition(25);
+    Check(reopened.GetPosition() == 25, "explicit application position overrides restored value");
+    std::wstring settingsPath = L"Software\\NIM_Duilib_Framework\\Splitters\\" + nbase::win32::GetCurrentModuleName();
+    HKEY settings = nullptr;
+    if (::RegOpenKeyExW(HKEY_CURRENT_USER, settingsPath.c_str(), 0, KEY_SET_VALUE, &settings) == ERROR_SUCCESS) {
+        ::RegDeleteValueW(settings, key.c_str());
+        ::RegCloseKey(settings);
+    }
+    split->SetPersistKey(L"");
     split->SetHorizontal(false);
     split->SetPosition(5);
     Check(split->GetDividerRect().top == 30 && split->GetItemAt(1)->GetPos().top == 36, "vertical minimum");
@@ -83,6 +147,16 @@ void CheckTabView(WorkspaceWindow& window)
     auto layout = [&] { tabs->SetPos(ui::UiRect(0, 80, 210, 180)); };
     layout();
     auto original = tabs->GetItemAt(2);
+    auto* firstPage = tabs->GetItemAt(0);
+    tabs->SetReorderable(true);
+    tabs->ScrollHeader(-1000);
+    window.SendMessage(WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(15, 92));
+    window.SendMessage(WM_MOUSEMOVE, MK_LBUTTON, MAKELPARAM(142, 92));
+    window.SendMessage(WM_LBUTTONUP, 0, MAKELPARAM(142, 92));
+    Check(tabs->GetItemAt(1) == firstPage && tabs->GetItemAt(tabs->GetCurSel()) == original,
+          "drag title reorders inactive page and retains selected page");
+    Check(tabs->SetItemIndex(firstPage, 0), "restore tab order");
+    layout();
     auto two = window.FindControl(L"two");
     auto three = window.FindControl(L"three");
     auto four = window.FindControl(L"four");
@@ -212,4 +286,6 @@ void RunAdvancedWorkspaceTests()
     CheckSplitView(*window);
     CheckTabView(*window);
     ::DestroyWindow(handle);
+    CheckCloseDuringSplitDrag();
+    CheckCloseDuringButtonPress();
 }

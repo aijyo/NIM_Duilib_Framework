@@ -106,6 +106,10 @@
     <ClInclude Include="property_grid\property_grid.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="search_fields\search_fields.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="split_view\split_view.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="wrap_panel\wrap_panel.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="rich_text_block\rich_text_block.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="tree_grid\tree_grid.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="log_view\log_view.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="tab_view\tab_view.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="input_popup.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="skin_color_bindings.h"><Filter>advanced_controls</Filter></ClInclude>
@@ -234,6 +238,10 @@
     <ClCompile Include="property_grid\property_grid.cpp"><Filter>advanced_controls</Filter></ClCompile>
     <ClCompile Include="search_fields\search_fields.cpp"><Filter>advanced_controls</Filter></ClCompile>
     <ClCompile Include="split_view\split_view.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="wrap_panel\wrap_panel.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="rich_text_block\rich_text_block.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="tree_grid\tree_grid.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="log_view\log_view.cpp"><Filter>advanced_controls</Filter></ClCompile>
     <ClCompile Include="tab_view\tab_view.cpp"><Filter>advanced_controls</Filter></ClCompile>
     <ClCompile Include="menu\ui_menu.cpp">
       <Filter>menu</Filter>

@@ -10,7 +10,7 @@ class SearchComboBox;
 
 class PropertyItem : public VBox {
 public:
-    enum class Type { Text, Bool, Number, Enum, Color };
+    enum class Type { Text, Bool, Number, Enum, Color, File, Folder, Date, Time, DateTime, DateRange, HotKey };
     PropertyItem();
     const std::wstring& GetKey() const { return key_; }
     const std::wstring& GetValue() const { return value_; }
@@ -26,6 +26,7 @@ public:
 private:
     friend class PropertyGrid;
     void AttachTo(PropertyGrid* grid);
+    template<class T> T* CreateValueEditor();
     bool Store(const std::wstring& proposed, bool notify, bool fromEditor);
     bool Normalize(const std::wstring& raw, std::wstring& canonical) const;
     void DisplayValue();
