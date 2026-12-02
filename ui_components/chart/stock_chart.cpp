@@ -31,6 +31,8 @@ int64_t StockChart::Impl::Time(size_t index) const {
     return data.IsMinute() ? data.Minute(index).time : data.Bar(index).time;
 }
 std::wstring StockChart::Impl::FormatTime(int64_t time, bool withDate) const {
+    if (timeFormat)
+        return timeFormat(time, withDate);
     const int offset = utcOffset * 60;
     if ((offset > 0 && time > (std::numeric_limits<int64_t>::max)() - offset) ||
         (offset < 0 && time < (std::numeric_limits<int64_t>::min)() - offset))
@@ -77,6 +79,7 @@ bool StockChart::Impl::View(StockRange range) {
         return false;
     view = StockRange{first, first + span};
     DirtyView();
+    if (viewListener) viewListener(view);
     return true;
 }
 StockChart::Impl::Drag StockChart::Impl::HitTestNavigator(const Layout& l, CPoint pt) const {
@@ -118,25 +121,40 @@ void StockChart::ResetSeries() {
         s.view.begin = s.view.end - 120;
     s.ResetSurface();
     s.hover = false;
+    s.linkedCursor = false;
     s.drag = Impl::None;
     SetMouseFocused(false);
     Invalidate();
+    if (s.viewListener) s.viewListener(s.view);
 }
 bool StockChart::SetBars(std::vector<StockBar> bars) {
     if (!impl_->data.SetBars(std::move(bars)))
         return false;
+    impl_->indicators.clear();
+    impl_->secondaryPanel = false;
     ResetSeries();
     return true;
 }
 bool StockChart::SetIntradayPoints(std::vector<StockMinute> points) {
     if (!impl_->data.SetMinutes(std::move(points)))
         return false;
+    impl_->indicators.clear();
+    impl_->secondaryPanel = false;
     ResetSeries();
     return true;
 }
 bool StockChart::SetSessions(std::vector<StockSession> sessions) {
     if (!impl_->data.SetSessions(std::move(sessions)))
         return false;
+    ResetSeries();
+    return true;
+}
+bool StockChart::SetIntradaySessionData(std::vector<StockSession> sessions, std::vector<StockMinute> points) {
+    StockChartData next;
+    if (!next.SetSessions(std::move(sessions)) || !next.SetMinutes(std::move(points))) return false;
+    impl_->data = std::move(next);
+    impl_->indicators.clear();
+    impl_->secondaryPanel = false;
     ResetSeries();
     return true;
 }
@@ -299,9 +317,52 @@ void StockChart::SetBarPeriod(StockBarPeriod period) {
     Invalidate();
 }
 void StockChart::SetPreviousClose(double price) {
-    impl_->previousClose = std::isfinite(price) && price > 0 ? price : 0;
-    impl_->DirtyView();
+    const double next = std::isfinite(price) && price > 0 ? price : 0;
+    if (impl_->previousClose == next) return;
+    const bool haveReference = impl_->previousClose > 0;
+    impl_->previousClose = next;
+    if (impl_->data.IsMinute() && haveReference != (next > 0)) impl_->ResetSurface();
+    else impl_->DirtyView();
     Invalidate();
+}
+void StockChart::SetPriceFormatter(std::function<std::wstring(double)> format) {
+    impl_->priceFormat = std::move(format);
+    Invalidate();
+}
+void StockChart::SetVolumeFormatter(std::function<std::wstring(uint64_t)> format) {
+    impl_->volumeFormat = std::move(format);
+    Invalidate();
+}
+void StockChart::SetTimeFormatter(std::function<std::wstring(int64_t, bool)> format) {
+    impl_->timeFormat = std::move(format);
+    Invalidate();
+}
+void StockChart::SetViewListener(std::function<void(StockRange)> listener) {
+    impl_->viewListener = std::move(listener);
+}
+void StockChart::SetSampleDetailFormatter(std::function<std::wstring(int64_t)> format) {
+    impl_->sampleDetail = std::move(format);
+    Invalidate();
+}
+void StockChart::SetCursorListener(std::function<void(bool, int64_t)> listener) {
+    impl_->cursorListener = std::move(listener);
+}
+void StockChart::SetCursorTime(bool active, int64_t time) {
+    if (impl_->linkedCursor == active && (!active || impl_->cursorTime == time)) return;
+    impl_->linkedCursor = active;
+    impl_->cursorTime = time;
+    Invalidate();
+}
+bool StockChart::GetCursorTime(int64_t& time) const {
+    const auto& s = *impl_;
+    if (s.hover && s.drag == Impl::None && s.layout.price.GetWidth() > 0) {
+        const size_t i = s.data.Hit(s.view.begin + double(s.pointer.x - s.layout.price.left) /
+                                    s.layout.price.GetWidth() * (s.view.end - s.view.begin));
+        if (i != StockChartData::npos) { time = s.Time(i); return true; }
+    }
+    if (!s.linkedCursor) return false;
+    time = s.cursorTime;
+    return true;
 }
 void StockChart::SetMovingAverages(std::vector<StockMaStyle> lines) {
     impl_->averages.clear();
@@ -312,6 +373,13 @@ void StockChart::SetMovingAverages(std::vector<StockMaStyle> lines) {
         impl_->averages.back().style = s;
     }
     impl_->DirtyView();
+    Invalidate();
+}
+void StockChart::SetVolumeVisible(bool visible) {
+    if (impl_->volumeVisible == visible)
+        return;
+    impl_->volumeVisible = visible;
+    impl_->ResetSurface();
     Invalidate();
 }
 void StockChart::SetEventMarkers(std::vector<StockChartEvent> markers) {
@@ -337,6 +405,15 @@ void StockChart::SetAttribute(const std::wstring& name, const std::wstring& valu
     }
     if (name == L"utcoffsetminutes") {
         SetDisplayUtcOffsetMinutes(_wtoi(value.c_str()));
+        return;
+    }
+    if (name == L"showvolume") {
+        SetVolumeVisible(value == L"true");
+        return;
+    }
+    if (name == L"indicatorreadout") {
+        impl_->indicatorReadout = value == L"true";
+        Invalidate();
         return;
     }
     if (name == L"previousclose") {
@@ -395,13 +472,13 @@ void StockChart::SetAttribute(const std::wstring& name, const std::wstring& valu
 
 UiRect StockChart::GetPlotRect() const {
     UiRect r = GetPosWithScrollOffset();
-    UiRect plot = Impl::Measure(r.GetWidth(), r.GetHeight(), DpiManager::GetInstance()->GetScale()).price;
+    UiRect plot = impl_->Measure(r.GetWidth(), r.GetHeight(), DpiManager::GetInstance()->GetScale()).price;
     plot.Offset(r.left, r.top);
     return plot;
 }
 UiRect StockChart::GetNavigatorRect() const {
     UiRect r = GetPosWithScrollOffset();
-    UiRect nav = Impl::Measure(r.GetWidth(), r.GetHeight(), DpiManager::GetInstance()->GetScale()).nav;
+    UiRect nav = impl_->Measure(r.GetWidth(), r.GetHeight(), DpiManager::GetInstance()->GetScale()).nav;
     nav.Offset(r.left, r.top);
     return nav;
 }
@@ -419,7 +496,7 @@ void StockChart::HandleMessage(EventArgs& event) {
             CPoint pt = event.ptMouse;
             pt.Offset(-origin.left, -origin.top);
             const Impl::Layout l =
-                Impl::Measure(origin.GetWidth(), origin.GetHeight(), DpiManager::GetInstance()->GetScale());
+                s.Measure(origin.GetWidth(), origin.GetHeight(), DpiManager::GetInstance()->GetScale());
             LPCTSTR cursor = Impl::CursorForNavigator(s.HitTestNavigator(l, pt));
             ::SetCursor(::LoadCursor(nullptr, cursor ? cursor : IDC_ARROW));
             return;
@@ -428,6 +505,7 @@ void StockChart::HandleMessage(EventArgs& event) {
     if (event.Type == kEventMouseLeave) {
         if (s.hover) {
             s.hover = false;
+            if (s.cursorListener) s.cursorListener(false, 0);
             Invalidate();
         }
     }
@@ -436,6 +514,20 @@ void StockChart::HandleMessage(EventArgs& event) {
         return;
     }
     if (event.Type == kEventKeyDown && IsKeyboardEnabled()) {
+        if ((event.wParam == VK_LEFT || event.wParam == VK_RIGHT) && (::GetKeyState(VK_SHIFT) < 0)) {
+            const auto visible = GetVisibleRange();
+            if (visible.first < visible.second) {
+                const auto range = s.data.TimeRange(s.cursorTime, s.cursorTime);
+                size_t index = s.linkedCursor ? s.data.LowerBoundPosition(range.begin) : visible.second - 1;
+                index = (std::max)(visible.first, (std::min)(index, visible.second - 1));
+                if (event.wParam == VK_LEFT && index > visible.first) --index;
+                if (event.wParam == VK_RIGHT && index + 1 < visible.second) ++index;
+                s.hover = false;
+                SetCursorTime(true, s.Time(index));
+                if (s.cursorListener) s.cursorListener(true, s.Time(index));
+            }
+            return;
+        }
         switch (event.wParam) {
         case VK_LEFT:
             PanBy(-1);
@@ -462,7 +554,7 @@ void StockChart::HandleMessage(EventArgs& event) {
         pt = GetWindow()->GetLastMousePos();
     pt.Offset(-origin.left, -origin.top);
     const Impl::Layout l =
-        Impl::Measure(origin.GetWidth(), origin.GetHeight(), DpiManager::GetInstance()->GetScale());
+        s.Measure(origin.GetWidth(), origin.GetHeight(), DpiManager::GetInstance()->GetScale());
     if (event.Type == kEventSetCursor) {
         const Impl::Drag mode = s.drag != Impl::None ? s.drag : s.HitTestNavigator(l, pt);
         if (LPCTSTR cursor = Impl::CursorForNavigator(mode)) {
@@ -472,7 +564,7 @@ void StockChart::HandleMessage(EventArgs& event) {
         Control::HandleMessage(event);
         return;
     }
-    const bool inPlot = Inside(l.price, pt) || Inside(l.volume, pt);
+    const bool inPlot = Inside(l.price, pt) || Inside(l.volume, pt) || Inside(l.secondary, pt);
     if (event.Type == kEventMouseScrollWheel && inPlot && l.price.GetWidth() > 0) {
         const double anchor = double(pt.x - l.price.left) / l.price.GetWidth();
         ZoomAt(std::pow(1.25, static_cast<int>(event.wParam) / double(WHEEL_DELTA)), anchor);
@@ -495,6 +587,7 @@ void StockChart::HandleMessage(EventArgs& event) {
             s.dragX = pt.x;
             s.dragStart = s.view;
             s.hover = false;
+            if (s.cursorListener) s.cursorListener(false, 0);
             SetMouseFocused(true);
             if (LPCTSTR cursor = Impl::CursorForNavigator(s.drag))
                 ::SetCursor(::LoadCursor(nullptr, cursor));
@@ -531,6 +624,13 @@ void StockChart::HandleMessage(EventArgs& event) {
         const bool changed = (s.hover != inPlot) || (inPlot && (pt.x != s.pointer.x || pt.y != s.pointer.y));
         s.pointer = pt;
         s.hover = inPlot;
+        s.linkedCursor = false;
+        if (changed && s.cursorListener) {
+            const size_t hit = inPlot && l.price.GetWidth() > 0
+                ? s.data.Hit(s.view.begin + double(pt.x - l.price.left) / l.price.GetWidth() * (s.view.end - s.view.begin))
+                : StockChartData::npos;
+            s.cursorListener(hit != StockChartData::npos, hit == StockChartData::npos ? 0 : s.Time(hit));
+        }
         if (changed)
             Invalidate();
         if (inPlot)

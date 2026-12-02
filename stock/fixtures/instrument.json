@@ -1,0 +1,12 @@
+{
+  "id": "SYN.INDEX",
+  "market": "SIM",
+  "symbol": "DEMO",
+  "name": "Synthetic market index",
+  "type": "index",
+  "currency": "POINT",
+  "volume_unit": "shares",
+  "timezone": "Asia/Shanghai",
+  "calendar": "SIM",
+  "lot_size": "1"
+}

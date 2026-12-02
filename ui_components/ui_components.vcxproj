@@ -307,6 +307,7 @@
     <ClCompile Include="range_slider\range_slider.cpp" />
     <ClCompile Include="chart\stock_chart.cpp" />
     <ClCompile Include="chart\stock_chart_scene.cpp" />
+    <ClCompile Include="chart\stock_chart_indicator.cpp" />
     <ClCompile Include="chart\stock_chart_data.cpp" />
     <ClCompile Include="chart\stock_chart_renderer.cpp" />
     <ClCompile Include="busy_indicator\busy_indicator.cpp" />

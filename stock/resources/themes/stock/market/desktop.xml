@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="1180,800" mininfo="860,660" caption="0,0,0,44" sizebox="4,4,4,4" shadowattached="false">
+  <Class name="action_btn" width="86" height="28" valign="center" align="center,vcenter" font="body"
+         normaltextcolor="ink" normalcolor="soft" hotcolor="hover" pushedcolor="pressedsoft"
+         disabledcolor="soft" disabledtextcolor="disabled" borderround="4,4" cursortype="hand"/>
+  <Class name="window_btn" width="40" height="44" align="center,vcenter" font="window_symbol" normaltextcolor="paper"
+         normalcolor="navy" hotcolor="navyhot" pushedcolor="action" cursortype="hand"/>
+  <Class name="choice" width="stretch" height="28" valign="center" align="center,vcenter" font="tab"
+         normaltextcolor="muted" normalcolor="soft" hotcolor="hover" selectedtextcolor="paper"
+         selectednormalcolor="action" selectedhotcolor="actionhot" selectedpushedcolor="actionhot"
+         borderround="4,4" cursortype="hand"/>
+  <Class name="param_input" width="92" height="27" valign="center" padding="8,0,8,0" align="left,vcenter" font="numbers"
+         normaltextcolor="ink" disabledtextcolor="disabled" bkcolor="paper" bordercolor="inputline" bordersize="1"
+         borderround="4,4" multiline="false" autohscroll="true" wantreturnmsg="true"/>
+  <Class name="legend_value" width="stretch" height="36" font="numbers" align="left,top" singleline="false"/>
+  <Class name="table_tab" width="82" height="27" valign="center" align="center,vcenter" font="tab"
+         normaltextcolor="muted" hotcolor="soft" selectednormalcolor="tint" selectedhotcolor="hover"
+         selectedtextcolor="accentink" borderround="4,4" cursortype="hand"/>
+  <Class name="table_view" width="stretch" height="stretch" headerheight="27" rowheight="26" cellpadding="12"
+         font="body" headerfont="tab" headercolor="soft" headertextcolor="muted" textcolor="ink"
+         gridlinecolor="line" selectioncolor="tint" hoverrowcolor="soft" activecellbordercolor="action"
+         verticalgridlines="false" bkcolor="paper"/>
+
+  <VBox bkcolor="surface">
+    <HBox height="44" bkcolor="navy" padding="16,0,2,0">
+      <HBox width="25" height="19" valign="center" childmargin="3" mouse="false" childmouse="false">
+        <Control width="4" height="8" valign="bottom" bkcolor="brand"/>
+        <Control width="4" height="13" valign="bottom" bkcolor="brand"/>
+        <Control width="4" height="18" valign="bottom" bkcolor="brand"/>
+      </HBox>
+      <Label text="行情回放" width="96" height="stretch" align="left,vcenter" font="title" normaltextcolor="paper"/>
+      <Control width="1" height="18" valign="center" bkcolor="navyhot" margin="0,0,14,0"/>
+      <Label name="status" width="stretch" height="stretch" align="left,vcenter" font="body" normaltextcolor="navytext" endellipsis="true"/>
+      <Button class="window_btn" name="minbtn" text="−" tooltiptext="最小化"/>
+      <Button class="window_btn" name="maxbtn" text="□" tooltiptext="最大化"/>
+      <Button class="window_btn" name="restorebtn" text="❐" tooltiptext="还原" visible="false"/>
+      <Button class="window_btn" name="closebtn" text="×" tooltiptext="关闭" hotcolor="danger" pushedcolor="danger"/>
+    </HBox>
+
+    <VBox padding="12,10,12,10" childmargin="8">
+      <HBox height="stretch" childmargin="9">
+        <VBox width="stretch" bkcolor="paper" bordersize="1" bordercolor="line" borderround="5,5" padding="8,0,8,0">
+          <HBox height="46" childmargin="6" padding="4,0,2,0">
+            <Label name="instrument_caption" width="stretch" height="stretch" align="left,vcenter" font="symbol" normaltextcolor="ink" endellipsis="true"/>
+            <Button class="action_btn" name="period" text="切换图种" width="74"/>
+            <Button class="action_btn" name="latest" text="回到最新" width="74"/>
+            <Button class="action_btn" name="step" text="下一事件" width="74"/>
+            <Button class="action_btn" name="export" text="导出视窗" width="76" tooltiptext="导出当前视窗的行情及指标 CSV"/>
+          </HBox>
+          <Control height="1" bkcolor="line"/>
+          <MarketChart name="chart" height="stretch" renderer="cpu" indicatorreadout="false"/>
+          <Control height="1" bkcolor="line"/>
+          <Label name="detail" height="26" textpadding="5,0,2,0" normaltextcolor="muted" align="left,vcenter" font="small" endellipsis="true"/>
+        </VBox>
+        <VBox width="284" bkcolor="paper" bordersize="1" bordercolor="line" borderround="5,5" padding="13,0,13,8">
+          <Label text="技术指标" height="45" font="section" normaltextcolor="ink" align="left,vcenter"/>
+          <Control height="1" bkcolor="line"/>
+          <Control height="stretch" maxheight="8"/>
+          <HBox height="27">
+            <Label text="主图叠加" width="82" height="stretch" font="tab" normaltextcolor="ink" align="left,vcenter"/>
+            <Label name="main_indicator_name" width="stretch" height="stretch" font="small" normaltextcolor="muted" align="right,vcenter"/>
+          </HBox>
+          <HBox height="29" childmargin="4">
+            <Option class="choice" group="main_indicators" name="main_none" text="无"/>
+            <Option class="choice" group="main_indicators" name="main_sma" text="SMA" tooltiptext="简单移动平均线"/>
+            <Option class="choice" group="main_indicators" name="main_ema" text="EMA" tooltiptext="指数移动平均线"/>
+            <Option class="choice" group="main_indicators" name="main_boll" text="BOLL" tooltiptext="布林带"/>
+          </HBox>
+          <HBox height="35" childmargin="5">
+            <Label name="main_param_label" width="stretch" height="stretch" align="left,vcenter" font="small" normaltextcolor="muted"/>
+            <RichEdit class="param_input" name="main_params" tooltiptext="多个参数用逗号分隔，按回车应用"/>
+          </HBox>
+          <Control height="1" bkcolor="line"/>
+          <Control height="stretch" maxheight="10"/>
+          <HBox height="27">
+            <Label text="副图指标" width="82" height="stretch" font="tab" normaltextcolor="ink" align="left,vcenter"/>
+            <Label name="sub_indicator_name" width="stretch" height="stretch" font="small" normaltextcolor="muted" align="right,vcenter"/>
+          </HBox>
+          <HBox height="29" childmargin="4">
+            <Option class="choice" group="secondary_indicators" name="sub_vol" text="VOL" tooltiptext="成交量"/>
+            <Option class="choice" group="secondary_indicators" name="sub_macd" text="MACD" tooltiptext="平滑异同移动平均"/>
+            <Option class="choice" group="secondary_indicators" name="sub_rsi" text="RSI" tooltiptext="相对强弱指标"/>
+            <Option class="choice" group="secondary_indicators" name="sub_kdj" text="KDJ" tooltiptext="随机指标"/>
+          </HBox>
+          <HBox height="35" childmargin="5">
+            <Label name="sub_param_label" width="stretch" height="stretch" align="left,vcenter" font="small" normaltextcolor="muted"/>
+            <RichEdit class="param_input" name="sub_params" tooltiptext="多个参数用逗号分隔，按回车应用"/>
+          </HBox>
+          <Control height="stretch" maxheight="8"/>
+          <Button class="action_btn" name="apply_params" text="应用参数" width="stretch" height="28" normalcolor="action"
+                  hotcolor="actionhot" pushedcolor="actionhot" normaltextcolor="paper"/>
+          <Label name="param_error" height="22" font="small" align="left,vcenter" normaltextcolor="danger"/>
+          <Control height="1" bkcolor="line"/>
+          <Control height="stretch" maxheight="6"/>
+          <HBox height="30">
+            <Label text="指标读数" width="stretch" height="stretch" font="tab" align="left,vcenter" normaltextcolor="ink"/>
+            <Label name="readout_mode" width="60" height="stretch" font="small" align="right,vcenter" normaltextcolor="muted"/>
+          </HBox>
+          <HBox height="37" childmargin="3" padding="2,1,2,0">
+            <Label class="legend_value" name="main_legend"/>
+            <Label class="legend_value" name="main_legend_2" visible="false"/>
+            <Label class="legend_value" name="main_legend_3" visible="false"/>
+          </HBox>
+          <HBox height="37" childmargin="3" padding="2,1,2,0">
+            <Label class="legend_value" name="sub_legend"/>
+            <Label class="legend_value" name="sub_legend_2" visible="false"/>
+            <Label class="legend_value" name="sub_legend_3" visible="false"/>
+          </HBox>
+        </VBox>
+      </HBox>
+
+      <VBox height="196" bkcolor="paper" bordersize="1" bordercolor="line" borderround="5,5" padding="1,1,1,1">
+        <HBox height="36" padding="8,0,10,0" childmargin="5">
+          <Option class="table_tab" group="market_tables" name="tab_quotes" text="自选行情" selected="true">
+            <Event type="select" receiver="quotes export_quotes" applyattribute="visible=&quot;true&quot;"/>
+            <Event type="select" receiver="depth trades" applyattribute="visible=&quot;false&quot;"/>
+          </Option>
+          <Option class="table_tab" group="market_tables" name="tab_depth" text="盘口">
+            <Event type="select" receiver="depth" applyattribute="visible=&quot;true&quot;"/>
+            <Event type="select" receiver="quotes trades export_quotes" applyattribute="visible=&quot;false&quot;"/>
+          </Option>
+          <Option class="table_tab" group="market_tables" name="tab_trades" text="逐笔成交">
+            <Event type="select" receiver="trades" applyattribute="visible=&quot;true&quot;"/>
+            <Event type="select" receiver="quotes depth export_quotes" applyattribute="visible=&quot;false&quot;"/>
+          </Option>
+          <Control width="stretch"/>
+          <Button class="action_btn" name="export_quotes" text="导出行情表" width="90" height="25"/>
+        </HBox>
+        <QuoteGrid class="table_view" name="quotes" stretchcolumn="1"
+                  columns="证券,156;名称,130;最新价,120;涨跌幅,114;行情时间 (UTC),166;状态,105"/>
+        <DepthGrid class="table_view" name="depth" visible="false" stretchlastcolumn="true"
+                   columns="档位,110;买价,168;买量,148;卖价,168;卖量,150"/>
+        <TradesGrid class="table_view" name="trades" visible="false" stretchlastcolumn="true"
+                    columns="成交时间 (UTC),182;成交价,144;成交量,124;方向,106;成交 ID,154"/>
+      </VBox>
+    </VBox>
+  </VBox>
+</Window>

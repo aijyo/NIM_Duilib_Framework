@@ -13,9 +13,14 @@ bool Intersects(const RECT& a, const RECT& b) {
     RECT out;
     return ::IntersectRect(&out, &a, &b) != FALSE;
 }
-std::wstring PriceText(double value) {
+std::wstring FixedText(double value) {
     wchar_t buffer[64];
     swprintf_s(buffer, L"%.2f", value);
+    return buffer;
+}
+std::wstring IndicatorTick(double value) {
+    wchar_t buffer[48];
+    swprintf_s(buffer, L"%.5g", value);
     return buffer;
 }
 template <class Visit> void ExtremesInTimeOrder(const StockBucket& bucket, Visit visit) {
@@ -58,34 +63,64 @@ void DrawRun(ChartCanvas& canvas, const std::vector<ChartPoint>& points, DWORD c
 }
 } // namespace
 
-StockChart::Impl::Layout StockChart::Impl::Measure(int width, int height, int dpi) {
+std::wstring StockChart::Impl::PriceText(double value) const {
+    return priceFormat ? priceFormat(value) : FixedText(value);
+}
+std::wstring StockChart::Impl::VolumeText(uint64_t value) const {
+    return volumeFormat ? volumeFormat(value) : std::to_wstring(value);
+}
+StockChart::Impl::Layout StockChart::Impl::Measure(int width, int height, int dpi) const {
     Layout l;
     l.dpi = dpi;
     l.all = UiRect(0, 0, width, height);
     const int margin = (std::min)(Dip(8), width / 12);
-    const int right = (std::max)(margin + 1, width - (std::min)(Dip(76), width / 4));
+    l.percentColumn = data.IsMinute() && previousClose > 0 && width >= Dip(690);
+    const int gutter = (std::min)(Dip(l.percentColumn ? 148 : 86), width / 4);
+    const int right = (std::max)(margin + 1, width - gutter);
     const int navHeight = (std::min)(Dip(40), height / 6);
     const int navBottom = (std::max)(0, height - Dip(4));
     l.nav = UiRect(margin, (std::max)(0, navBottom - navHeight), right, navBottom);
     const int axisHeight = (std::min)(Dip(23), height / 8);
     l.axis = UiRect(margin, (std::max)(0, int(l.nav.top) - axisHeight - Dip(3)), right, l.nav.top);
     const int top = (std::min)(Dip(26), height / 7);
-    const int volumeHeight = (std::max)(0, (int(l.axis.top) - top) / 5);
+    const int available = (std::max)(0, int(l.axis.top) - top);
+    const int gap = (std::min)(Dip(9), available / 20);
+    const int volumeHeight = volumeVisible ? available / (secondaryPanel ? 6 : 4) : 0;
     l.volume = UiRect(margin, l.axis.top - volumeHeight, right, l.axis.top);
-    l.price = UiRect(margin, top, right, (std::max)(top, int(l.volume.top) - Dip(5)));
+    const int secondaryBottom = l.volume.top - (volumeHeight ? gap : 0);
+    const int secondaryHeight = secondaryPanel ? available / (volumeVisible ? 4 : 3) : 0;
+    l.secondary = UiRect(margin, secondaryBottom - secondaryHeight, right, secondaryBottom);
+    l.price = UiRect(margin, top, right, (std::max)(top, int(l.secondary.top) - (secondaryHeight ? gap : 0)));
     return l;
+}
+float StockChart::Impl::ColumnWidth(size_t index, const UiRect& pane) const {
+    double spacing = 1; // Indexed bar and minute axes put one original sample in each slot.
+    if (data.IsMinute() && !data.Sessions().empty()) {
+        const double x = data.Position(index);
+        spacing = 60; // A fixed minute axis is measured in trading seconds.
+        if (index) spacing = (std::min)(spacing, x - data.Position(index - 1));
+        if (index + 1 < data.Size()) spacing = (std::min)(spacing, data.Position(index + 1) - x);
+    }
+    const double pitch = spacing * pane.GetWidth() / (view.end - view.begin);
+    return float(Clamp(pitch * .62, 1, Dip(18)));
 }
 void StockChart::Impl::BuildPlot() {
     stock_profile::Scope profile(stock_profile::Stage::BuildPlot);
     size_t start = 0;
     if (!fullPlot && firstDirty != StockChartData::npos) {
         start = data.RefreshBucketsFrom(view, layout.price.GetWidth(), firstDirty, buckets);
+        // A newly adjacent minute may change its predecessor's volume-column width.
+        if (start && data.IsMinute()) --start;
     } else
         data.BuildBuckets(view, layout.price.GetWidth(), buckets);
     ++diagnostics.geometryBuilds;
     diagnostics.visibleBuckets = buckets.size();
     const Scale previous = scale;
     if (buckets.empty() || layout.price.IsRectEmpty()) {
+        for (auto& indicator : indicators) {
+            indicator.lines.clear();
+            indicator.columns.clear();
+        }
         scene = Scene();
         plotPrefix.clear();
         plotCursors.clear();
@@ -132,6 +167,7 @@ void StockChart::Impl::BuildPlot() {
             }
         }
     }
+    BuildIndicators(low, high);
     const double pad =
         (std::max)((high - low) * 0.045, high == low ? (std::max)(std::fabs(high) * 0.005, 0.01) : 0.0);
     scale.low = low - pad;
@@ -141,6 +177,7 @@ void StockChart::Impl::BuildPlot() {
         scale.high = std::nextafter(low, (std::numeric_limits<double>::infinity)());
     }
     const UiRect& price = layout.price;
+    MapIndicators();
     const auto yp = [&](double v) {
         return float(price.top + (scale.high - v) / (scale.high - scale.low) * (price.GetHeight() - 1));
     };
@@ -230,10 +267,11 @@ void StockChart::Impl::BuildPlot() {
             scene.bodies[side].push_back(ChartRect{x - body / 2, top, x + body / 2, bottom});
         }
         if (b.volume && layout.volume.GetHeight() > 0) {
+            const float volWidth = data.IsMinute() ? (b.first == b.last ? ColumnWidth(b.first, layout.volume) : 1.f) : body;
             const float h =
                 (std::max)(1.0f, float(double(b.volume) / scale.maxVolume * layout.volume.GetHeight()));
             scene.volumes[side].push_back(
-                ChartRect{x - body / 2, layout.volume.bottom - h, x + body / 2, float(layout.volume.bottom)});
+                ChartRect{x - volWidth / 2, layout.volume.bottom - h, x + volWidth / 2, float(layout.volume.bottom)});
         }
         if (marker != events.end() && marker->time <= Time(b.last)) {
             const auto next =
@@ -390,13 +428,32 @@ void StockChart::Impl::DrawScene(ChartCanvas& canvas) const {
             for (const auto& line : averages)
                 DrawRun(canvas, line.points, line.style.color);
         }
+        DrawIndicators(canvas, false);
         const auto markers = InDirty(scene.markers, dirty, margin, pointX);
         if (markers.size)
             canvas.Dots(markers.data, markers.size, style.marker, float((std::max)(2, Dip(3))));
         canvas.ResetClip();
     }
+    if (secondaryPanel && Intersects(dirty, layout.secondary)) {
+        canvas.Clip(RectF(layout.secondary));
+        const auto& r = layout.secondary;
+        const ChartSegment upper = {{float(r.left), float(r.top)}, {float(r.right), float(r.top)}};
+        canvas.Lines(&upper, 1, style.grid);
+        if (hasSecondaryValues && secondaryLow < 0 && secondaryHigh > 0) {
+            const float y = float(r.top + secondaryHigh / (secondaryHigh - secondaryLow) * (r.GetHeight() - 1));
+            const ChartSegment zero = {{float(r.left), y}, {float(r.right), y}};
+            canvas.Lines(&zero, 1, style.grid);
+        }
+        DrawIndicators(canvas, true);
+        canvas.ResetClip();
+    }
     if (Intersects(dirty, layout.volume)) {
         canvas.Clip(RectF(layout.volume));
+        const auto& r = layout.volume;
+        const ChartSegment borders[] = {
+            {{float(r.left), float(r.top)}, {float(r.right), float(r.top)}},
+            {{float(r.left), float(r.bottom - 1)}, {float(r.right), float(r.bottom - 1)}}};
+        canvas.Lines(borders, 2, style.grid);
         for (int side = 0; side < 2; ++side) {
             const auto bars = InDirty(scene.volumes[side], dirty, margin, boxX);
             if (bars.size)
@@ -414,7 +471,7 @@ void StockChart::Impl::DrawScene(ChartCanvas& canvas) const {
 
 bool StockChart::Impl::UpdateSurface(const UiRect& dest) {
     const int w = dest.GetWidth(), h = dest.GetHeight(), dpi = DpiManager::GetInstance()->GetScale();
-    if (layout.all.GetWidth() != w || layout.all.GetHeight() != h || layout.dpi != dpi) {
+    if (fullSurface || layout.all.GetWidth() != w || layout.all.GetHeight() != h || layout.dpi != dpi) {
         if (incrementalPaintRequested)
             requestFullAfterPaint = true;
         layout = Measure(w, h, dpi);
@@ -455,7 +512,7 @@ bool StockChart::Impl::UpdateSurface(const UiRect& dest) {
     } else {
         if (plotDirty) {
             UiRect dirty(layout.price.left, layout.price.top, layout.price.right, layout.volume.bottom);
-            if (!fullPlot && firstDirty < data.Size() && before.low == scale.low &&
+            if (indicators.empty() && !fullPlot && firstDirty < data.Size() && before.low == scale.low &&
                 before.high == scale.high && before.maxVolume == scale.maxVolume) {
                 // Include the previous pixel bucket for the joining segment and for candle
                 // width/antialiasing.
@@ -499,14 +556,14 @@ UiRect StockChart::Impl::Selection() const {
 }
 UiRect StockChart::Impl::QuoteRect(bool inspecting) const {
     // The latest quote has a bounded readout. A hovered aggregate can use the entire row.
-    const int right = inspecting ? int(layout.all.right)
+    const int right = inspecting || sampleDetail ? int(layout.all.right)
                                  : (std::min)(int(layout.all.right),
                                               int(layout.price.left) + Dip(data.IsMinute() ? 480 : 740));
     return UiRect(layout.price.left, 0, right, layout.price.top);
 }
 bool StockChart::Impl::TailDamage(size_t changed, UiRect& damage) const {
     const StockRange domain = data.Domain();
-    if (fullPlot || fullSurface || hover || firstDirty == StockChartData::npos ||
+    if (!indicators.empty() || fullPlot || fullSurface || hover || firstDirty == StockChartData::npos ||
         (!data.IsMinute() && !averages.empty()) ||
         domain.begin != navDomain.begin || domain.end != navDomain.end || changed + 1 != data.Size() ||
         buckets.size() < 2 || overview.size() < 2 || firstDirty < buckets.back().first ||
@@ -574,26 +631,46 @@ void StockChart::Impl::DrawOverlay(IRenderContext* target, const UiRect& dest) c
         r.Offset(dest.left, dest.top);
         return r;
     };
-    const auto text = [&](UiRect r, const std::wstring& value, UINT flags) {
+    const auto coloredText = [&](UiRect r, const std::wstring& value, UINT flags, DWORD color) {
         if (!r.IsRectEmpty())
-            target->DrawText(screen(r), value, style.text, font,
+            target->DrawText(screen(r), value, color, font,
                              flags | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+    };
+    const auto text = [&](UiRect r, const std::wstring& value, UINT flags) {
+        coloredText(r, value, flags, style.text);
     };
     if (!data.Size()) {
         text(layout.all, L"No data", DT_CENTER);
         return;
     }
     const UiRect& p = layout.price;
-    const int lineHeight = (std::max)(1, Dip(18));
-    for (int i = 0; i < 4 && !buckets.empty(); ++i) {
-        const int y = p.top + (p.GetHeight() - 1) * i / 3;
-        const double value = scale.high - (scale.high - scale.low) * i / 3;
-        text(UiRect(p.right + Dip(4), y - lineHeight / 2, layout.all.right, y + lineHeight / 2),
-             PriceText(value), DT_LEFT);
-        if (data.IsMinute() && previousClose > 0 && p.GetHeight() > lineHeight * 7) {
+    const int gap = Dip(3);
+    const int lineHeight = (std::max)(Dip(16), target->MeasureText(L"0.00%", font, DT_SINGLELINE).GetHeight());
+    const int railLeft = p.right + Dip(6), railRight = layout.all.right - Dip(2);
+    const bool percentage = data.IsMinute() && previousClose > 0 &&
+                            (layout.percentColumn || p.GetHeight() >= 4 * lineHeight + 3 * gap);
+    const int groupHeight = percentage && !layout.percentColumn ? 2 * lineHeight : lineHeight;
+    const int priceTicks = p.GetHeight() >= 5 * groupHeight + 4 * gap ? 4 :
+                           p.GetHeight() >= 2 * groupHeight + 3 * gap ? 2 :
+                           p.GetHeight() >= groupHeight + 2 * gap ? 1 : 0;
+    // Every label stays within its own pane, including the bottom price/percentage pair.
+    const auto labelTop = [&](const UiRect& pane, int y, int height) {
+        return (std::max)(int(pane.top) + gap, (std::min)(y - lineHeight / 2, int(pane.bottom) - gap - height));
+    };
+    for (int i = 0; i < priceTicks && !buckets.empty(); ++i) {
+        const double fraction = priceTicks == 1 ? .5 : double(i) / (priceTicks - 1);
+        const int y = int(p.top + fraction * (p.GetHeight() - 1));
+        const int top = labelTop(p, y, groupHeight);
+        const double value = scale.high - (scale.high - scale.low) * fraction;
+        const int split = layout.percentColumn ? railRight - Dip(61) : railRight;
+        text(UiRect(railLeft, top, split, top + lineHeight), PriceText(value), DT_LEFT);
+        if (percentage) {
             const double change = (value / previousClose - 1) * 100;
-            text(UiRect(p.right + Dip(4), y + lineHeight / 2, layout.all.right, y + lineHeight * 3 / 2),
-                 (change > 0 ? L"+" : L"") + PriceText(change) + L"%", DT_LEFT);
+            const int percentTop = layout.percentColumn ? top : top + lineHeight;
+            const int percentLeft = layout.percentColumn ? split + gap : railLeft;
+            const DWORD color = change > 0 ? style.rise : change < 0 ? style.fall : style.text;
+            coloredText(UiRect(percentLeft, percentTop, railRight, percentTop + lineHeight),
+                        (change > 0 ? L"+" : L"") + FixedText(change) + L"%", DT_LEFT, color);
         }
     }
     if (!buckets.empty()) {
@@ -623,9 +700,29 @@ void StockChart::Impl::DrawOverlay(IRenderContext* target, const UiRect& dest) c
         text(UiRect(axis.left, axis.top, middle, axis.bottom), FormatTime(from, false), DT_LEFT);
         if (from != until)
             text(UiRect(middle, axis.top, axis.right, axis.bottom), FormatTime(until, false), DT_RIGHT);
-        if (layout.volume.GetHeight() >= lineHeight) {
-            text(UiRect(p.right + Dip(4), layout.volume.top, layout.all.right, layout.volume.bottom), L"VOL",
-                 DT_LEFT);
+        const auto edgeTicks = [&](const UiRect& pane, const std::wstring& high, const std::wstring& low) {
+            if (pane.GetHeight() < lineHeight + 2 * gap) return;
+            const int upper = labelTop(pane, pane.top, lineHeight);
+            text(UiRect(railLeft, upper, railRight, upper + lineHeight), high, DT_LEFT);
+            if (pane.GetHeight() >= 2 * lineHeight + 3 * gap && low != high) {
+                const int lower = labelTop(pane, pane.bottom - 1, lineHeight);
+                text(UiRect(railLeft, lower, railRight, lower + lineHeight), low, DT_LEFT);
+            }
+        };
+        if (volumeVisible && !layout.volume.IsRectEmpty()) {
+            const bool hasVolume = !scene.volumes[0].empty() || !scene.volumes[1].empty();
+            edgeTicks(layout.volume, VolumeText(hasVolume ? scale.maxVolume : 0), VolumeText(0));
+        }
+        if (secondaryPanel && hasSecondaryValues) {
+            edgeTicks(layout.secondary, IndicatorTick(secondaryHigh), IndicatorTick(secondaryLow));
+            if (secondaryLow < 0 && secondaryHigh > 0 && layout.secondary.GetHeight() > 3 * lineHeight + 4 * gap) {
+                const int zeroY = int(layout.secondary.top + secondaryHigh / (secondaryHigh - secondaryLow) *
+                                      (layout.secondary.GetHeight() - 1));
+                const int top = labelTop(layout.secondary, zeroY, lineHeight);
+                if (top >= layout.secondary.top + lineHeight + 2 * gap &&
+                    top + lineHeight <= layout.secondary.bottom - lineHeight - 2 * gap)
+                    text(UiRect(railLeft, top, railRight, top + lineHeight), L"0", DT_LEFT);
+            }
         }
     }
     const UiRect sel = Selection();
@@ -639,7 +736,12 @@ void StockChart::Impl::DrawOverlay(IRenderContext* target, const UiRect& dest) c
         return;
     size_t chosen = buckets.back().last;
     bool inspecting = hover && drag == None;
-    if (inspecting) {
+    if (!inspecting && linkedCursor) {
+        const StockRange exact = data.TimeRange(cursorTime, cursorTime);
+        const size_t hit = data.LowerBoundPosition(exact.begin);
+        inspecting = exact.end > exact.begin && hit >= buckets.front().first && hit <= buckets.back().last;
+        if (inspecting) chosen = hit;
+    } else if (inspecting) {
         const double position =
             view.begin + double(pointer.x - p.left) / p.GetWidth() * (view.end - view.begin);
         const size_t hit = data.Hit(position);
@@ -651,17 +753,17 @@ void StockChart::Impl::DrawOverlay(IRenderContext* target, const UiRect& dest) c
     if (inspecting) {
         const int x = int(Map(data.Position(chosen), view, p));
         target->DrawColor(screen(UiRect(x, p.top, x + 1, layout.volume.bottom)), style.crosshair);
-        const UiRect& region = pointer.y >= layout.volume.top ? layout.volume : p;
-        target->DrawColor(screen(UiRect(region.left, pointer.y, region.right, pointer.y + 1)),
-                          style.crosshair);
+        if (hover) target->DrawColor(screen(UiRect(p.left, pointer.y, p.right, pointer.y + 1)), style.crosshair);
     }
     std::wstring info = FormatTime(Time(chosen), true);
-    if (data.IsMinute()) {
+    if (sampleDetail) {
+        info += L"    " + sampleDetail(Time(chosen));
+    } else if (data.IsMinute()) {
         const auto& v = data.Minute(chosen);
         info += L"    P " + PriceText(v.price);
         if (std::isfinite(v.average) && style.showAverage)
             info += L"    AVG " + PriceText(v.average);
-        info += L"    VOL " + std::to_wstring(v.volume);
+        info += L"    VOL " + VolumeText(v.volume);
     } else {
         const auto& b = data.Bar(chosen);
         const auto bin = std::lower_bound(buckets.begin(), buckets.end(), chosen,
@@ -670,16 +772,27 @@ void StockChart::Impl::DrawOverlay(IRenderContext* target, const UiRect& dest) c
             info += L"    C " + PriceText(b.close) + L"   |   " + FormatTime(Time(bin->first), false) +
                     L" - " + FormatTime(Time(bin->last), false) + L"    O " + PriceText(bin->open) +
                     L"    H " + PriceText(bin->high) + L"    L " + PriceText(bin->low) + L"    C " +
-                    PriceText(bin->close) + L"    VOL " + std::to_wstring(bin->volume);
+                    PriceText(bin->close) + L"    VOL " + VolumeText(bin->volume);
         } else {
             info += L"    O " + PriceText(b.open) + L"    H " + PriceText(b.high) + L"    L " +
                     PriceText(b.low) + L"    C " + PriceText(b.close) + L"    VOL " +
-                    std::to_wstring(b.volume);
+                    VolumeText(b.volume);
         }
-        for (const auto& line : averages) {
-            double value = 0;
-            if (StockMovingAverageAt(data, line.style.period, chosen, value))
-                info += L"    MA" + std::to_wstring(line.style.period) + L" " + PriceText(value);
+        if (indicatorReadout) {
+            for (const auto& line : averages) {
+                double value = 0;
+                if (StockMovingAverageAt(data, line.style.period, chosen, value))
+                    info += L"    MA" + std::to_wstring(line.style.period) + L" " + PriceText(value);
+            }
+        }
+    }
+    if (indicatorReadout) {
+        for (const auto& indicator : indicators) {
+            const auto& series = indicator.series;
+            const auto it = std::lower_bound(series.points.begin(), series.points.end(), Time(chosen),
+                [](const StockIndicatorPoint& p, int64_t t) { return p.time < t; });
+            if (it != series.points.end() && it->time == Time(chosen) && std::isfinite(it->value))
+                info += L"    " + series.name + L" " + PriceText(it->value);
         }
     }
     auto event = std::lower_bound(events.begin(), events.end(), Time(chosen),

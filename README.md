@@ -37,6 +37,7 @@ git clone https://github.com/netease-im/NIM_Duilib_Framework
 ## 文档
 
  - [快速上手](docs/GETTING-STARTED.md)
+ - [Stock SDK 股票行情子项目](stock/README.md)
  - [中文文档](docs/SUMMARY.md)
  - [AI 构建 UI 的项目技能与知识库](.agents/skills/nim-duilib-ui/SKILL.md)
  - [框架审查与回归验证](docs/FRAMEWORK-REVIEW.md)

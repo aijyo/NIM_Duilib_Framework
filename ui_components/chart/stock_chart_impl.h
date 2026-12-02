@@ -10,8 +10,9 @@ namespace ui {
 struct StockChart::Impl {
     enum Drag { None, Plot, Navigator, LeftHandle, RightHandle };
     struct Layout {
-        UiRect price, volume, axis, nav, all;
+        UiRect price, secondary, volume, axis, nav, all;
         int dpi = 0;
+        bool percentColumn = false;
     };
     struct Scale {
         double low = 0, high = 1;
@@ -55,6 +56,24 @@ struct StockChart::Impl {
         std::vector<ChartPoint> points;
     };
     std::vector<MovingAverage> averages;
+    struct Indicator {
+        StockIndicatorSeries series;
+        std::vector<std::pair<size_t, size_t>> runs, blockExtremes;
+        std::vector<std::vector<size_t>> sampled;
+        std::vector<std::vector<ChartPoint>> lines;
+        std::vector<ChartRect> columns;
+    };
+    std::vector<Indicator> indicators;
+    bool secondaryPanel = false, hasSecondaryValues = false, linkedCursor = false;
+    bool volumeVisible = true, indicatorReadout = true;
+    int64_t cursorTime = 0;
+    double secondaryLow = 0, secondaryHigh = 1;
+    std::function<std::wstring(double)> priceFormat;
+    std::function<std::wstring(uint64_t)> volumeFormat;
+    std::function<std::wstring(int64_t, bool)> timeFormat;
+    std::function<std::wstring(int64_t)> sampleDetail;
+    std::function<void(StockRange)> viewListener;
+    std::function<void(bool, int64_t)> cursorListener;
     double previousClose = 0;
     StockBarPeriod period = StockBarPeriod::Day;
     std::vector<std::vector<ChartPoint>> overviewLines;
@@ -74,12 +93,18 @@ struct StockChart::Impl {
     int dragX = 0, utcOffset = 0;
     std::wstring font;
 
-    static Layout Measure(int width, int height, int dpi);
+    Layout Measure(int width, int height, int dpi) const;
+    float ColumnWidth(size_t index, const UiRect& pane) const;
     static int Dip(int logical);
     static double Clamp(double x, double low, double high);
     static float Map(double value, StockRange range, const UiRect& rect);
     int64_t Time(size_t index) const;
     std::wstring FormatTime(int64_t time, bool withDate) const;
+    std::wstring PriceText(double value) const;
+    std::wstring VolumeText(uint64_t value) const;
+    void BuildIndicators(double& low, double& high);
+    void MapIndicators();
+    void DrawIndicators(ChartCanvas& canvas, bool secondary) const;
     void ResetSurface();
     void DirtyView();
     bool View(StockRange range);

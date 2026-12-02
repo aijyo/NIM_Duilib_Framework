@@ -1,0 +1,17 @@
+{
+  "format": "stock.factors",
+  "v": 1,
+  "source": "demo-factors",
+  "instrument": "SYN.INDEX",
+  "anchor": "latest",
+  "factors": [
+    {
+      "id": "synthetic-split",
+      "effective": "1704763800000000",
+      "forward_multiplier": "0.5",
+      "forward_offset": "0",
+      "backward_multiplier": "2",
+      "backward_offset": "0"
+    }
+  ]
+}

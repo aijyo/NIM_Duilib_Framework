@@ -1,0 +1,9 @@
+{
+  "source": "demo",
+  "instrument": "SYN.INDEX",
+  "dataset": "bars",
+  "period": "1d",
+  "session": "regular",
+  "adjustment": "raw",
+  "anchor": ""
+}

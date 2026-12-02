@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Global>
+  <Font id="body" name="Microsoft YaHei UI" size="13" default="true"/>
+  <Font id="tab" name="Microsoft YaHei UI" size="13" bold="true"/>
+  <Font id="title" name="Microsoft YaHei UI" size="18" bold="true"/>
+  <Font id="section" name="Microsoft YaHei UI" size="16" bold="true"/>
+  <Font id="symbol" name="Segoe UI" size="20" bold="true"/>
+  <Font id="window_symbol" name="Segoe UI Symbol" size="16"/>
+  <Font id="numbers" name="Consolas" size="14"/>
+  <Font id="small" name="Microsoft YaHei UI" size="12"/>
+  <TextColor name="textdefaultcolor" value="#ff172e3b"/>
+  <TextColor name="textdefaultdisablecolor" value="#ff82909b"/>
+  <TextColor name="ink" value="#ff152c37"/>
+  <TextColor name="muted" value="#ff4c6470"/>
+  <TextColor name="disabled" value="#ff83939e"/>
+  <TextColor name="surface" value="#fff0f4f6"/>
+  <TextColor name="soft" value="#fff1f5f7"/>
+  <TextColor name="line" value="#ffdae3e8"/>
+  <TextColor name="inputline" value="#ffabbcc6"/>
+  <TextColor name="navy" value="#ff152d39"/>
+  <TextColor name="navyhot" value="#ff38515f"/>
+  <TextColor name="navytext" value="#ffbed0d7"/>
+  <TextColor name="brand" value="#ff5acfb2"/>
+  <TextColor name="action" value="#ff08685f"/>
+  <TextColor name="actionhot" value="#ff06574f"/>
+  <TextColor name="accentink" value="#ff075c53"/>
+  <TextColor name="tint" value="#ffdcefe9"/>
+  <TextColor name="hover" value="#ffe0ebed"/>
+  <TextColor name="pressedsoft" value="#ffcbdcde"/>
+  <TextColor name="danger" value="#ffb1353b"/>
+  <TextColor name="paper" value="#ffffffff"/>
+  <Class name="vscrollbar" width="12" showbutton1="false" showbutton2="false"
+         thumbnormalimage="file='../public/vscrollbar/thumb_normal.png' corner='0,8,0,8'"
+         thumbhotimage="file='../public/vscrollbar/thumb_hovered.png' corner='0,8,0,8'"/>
+  <Class name="hscrollbar" height="12" showbutton1="false" showbutton2="false"
+         thumbnormalimage="file='../public/hscrollbar/thumb_normal.png' corner='8,0,8,0'"
+         thumbhotimage="file='../public/hscrollbar/thumb_hovered.png' corner='8,0,8,0'"/>
+</Global>

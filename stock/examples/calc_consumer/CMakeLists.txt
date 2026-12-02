@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(UseStockCalc LANGUAGES CXX)
+if(MSVC)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+find_package(Stock 1 CONFIG REQUIRED COMPONENTS calc)
+add_executable(calc_consumer main.cpp)
+target_link_libraries(calc_consumer PRIVATE Stock::calc)
