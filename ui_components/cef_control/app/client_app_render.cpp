@@ -21,11 +21,11 @@ namespace nim_comp
 void ClientApp::OnWebKitInitialized() 
 {
 	/**
-	 * JavaScript À©Õ¹´úÂë£¬ÕâÀï¶¨ÒåÒ»¸ö NimCefWebFunction ¶ÔÏóÌá¹© call ·½·¨À´ÈÃ Web ¶Ë´¥·¢ native µÄ CefV8Handler ´¦Àí´úÂë
-	 * param[in] functionName	Òªµ÷ÓÃµÄ C++ ·½·¨Ãû³Æ
-	 * param[in] params			µ÷ÓÃ¸Ã·½·¨´«µÝµÄ²ÎÊý£¬ÔÚÇ°¶ËÖ¸¶¨µÄÊÇÒ»¸ö Object£¬µ«×ªµ½ Native µÄÊ±ºò×ªÎªÁË×Ö·û´®
-	 * param[in] callback		Ö´ÐÐ¸Ã·½·¨ºóµÄ»Øµ÷º¯Êý
-	 * Ç°¶Ëµ÷ÓÃÊ¾Àý
+	 * JavaScript æ‰©å±•ä»£ç ï¼Œè¿™é‡Œå®šä¹‰ä¸€ä¸ª NimCefWebFunction å¯¹è±¡æä¾› call æ–¹æ³•æ¥è®© Web ç«¯è§¦å‘ native çš„ CefV8Handler å¤„ç†ä»£ç 
+	 * param[in] functionName	è¦è°ƒç”¨çš„ C++ æ–¹æ³•åç§°
+	 * param[in] params			è°ƒç”¨è¯¥æ–¹æ³•ä¼ é€’çš„å‚æ•°ï¼Œåœ¨å‰ç«¯æŒ‡å®šçš„æ˜¯ä¸€ä¸ª Objectï¼Œä½†è½¬åˆ° Native çš„æ—¶å€™è½¬ä¸ºäº†å­—ç¬¦ä¸²
+	 * param[in] callback		æ‰§è¡Œè¯¥æ–¹æ³•åŽçš„å›žè°ƒå‡½æ•°
+	 * å‰ç«¯è°ƒç”¨ç¤ºä¾‹
 	 * NimCefWebHelper.call('showMessage', { message: 'Hello C++' }, (arguments) => {
 	 *    console.log(arguments)
 	 * })
@@ -133,7 +133,7 @@ bool ClientApp::OnProcessMessageReceived(
 	CefRefPtr<CefProcessMessage> message) 
 {
 	if (source_process != PID_BROWSER) return false;
-	// ÊÕµ½ browser µÄÏûÏ¢»Ø¸´
+	// æ”¶åˆ° browser çš„æ¶ˆæ¯å›žå¤
 	const CefString& message_name = message->GetName();
 	if (message_name == kExecuteJsCallbackMessage)
 	{
@@ -141,7 +141,7 @@ bool ClientApp::OnProcessMessageReceived(
 		bool		has_error	= message->GetArgumentList()->GetBool(1);
 		CefString	json_string = message->GetArgumentList()->GetString(2);
 
-		// ½«ÊÕµ½µÄ²ÎÊýÍ¨¹ý¹ÜÀíÆ÷´«µÝ¸øµ÷ÓÃÊ±´«µÝµÄ»Øµ÷º¯Êý
+		// å°†æ”¶åˆ°çš„å‚æ•°é€šè¿‡ç®¡ç†å™¨ä¼ é€’ç»™è°ƒç”¨æ—¶ä¼ é€’çš„å›žè°ƒå‡½æ•°
 		return render_js_bridge_->ExecuteJSCallbackFunc(callback_id, has_error, json_string);
 	}
 	else if (message_name == kCallJsFunctionMessage)

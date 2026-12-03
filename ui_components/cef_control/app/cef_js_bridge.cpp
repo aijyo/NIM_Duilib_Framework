@@ -45,7 +45,7 @@ bool CefJSBridge::CallCppFunction(const CefString& function_name, const CefStrin
 
 		render_callback_.emplace(js_callback_id_++, std::make_pair(context, callback));
 
-		// ·¢ËÍÏûÏ¢µ½ browser ½ø³Ì
+		// å‘é€æ¶ˆæ¯åˆ° browser è¿›ç¨‹
 		SendBridgeMessage(context->GetFrame(), PID_BROWSER, message);
 
 		return true;
@@ -155,7 +155,7 @@ bool CefJSBridge::CallJSFunction(const CefString& js_function_name, const CefStr
 	if (it == browser_callback_.cend())
 	{
 		browser_callback_.emplace(cpp_callback_id_, PendingJSCall{ frame->GetBrowser()->GetIdentifier(), frame->GetIdentifier(), callback });
-		// ·¢ËÍÏûÏ¢¸ø render ÒªÇóÖ´ĞĞÒ»¸ö js function
+		// å‘é€æ¶ˆæ¯ç»™ render è¦æ±‚æ‰§è¡Œä¸€ä¸ª js function
 		CefRefPtr<CefProcessMessage> message = CefProcessMessage::Create(kCallJsFunctionMessage);
 		CefRefPtr<CefListValue> args = message->GetArgumentList();
 		args->SetString(0, js_function_name);
@@ -187,7 +187,7 @@ bool CefJSBridge::ExecuteCppCallbackFunc(int cpp_callback_id, const CefString& j
 			nbase::ThreadManager::PostTask(kThreadUI, [=]() { callback(json_string); });
 		}
 		
-		// Ö´ĞĞÍê³Éºó´Ó»º´æÖĞÒÆ³ı
+		// æ‰§è¡Œå®Œæˆåä»ç¼“å­˜ä¸­ç§»é™¤
 		browser_callback_.erase(cpp_callback_id);
 		return true;
 	}

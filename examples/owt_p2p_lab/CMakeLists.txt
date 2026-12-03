@@ -27,7 +27,7 @@ target_link_libraries(lab_core PUBLIC "${OWT_LIB}" ${clang_runtime}
 add_executable(owt_p2p_lab WIN32 ui/lab_window.cpp ui/main.cpp)
 target_include_directories(owt_p2p_lab PRIVATE "${DUI_ROOT}")
 target_compile_definitions(owt_p2p_lab PRIVATE _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_compile_options(owt_p2p_lab PRIVATE /utf-8 /bigobj /wd4828)
+target_compile_options(owt_p2p_lab PRIVATE /utf-8 /bigobj)
 target_link_libraries(owt_p2p_lab PRIVATE lab_core "${DUI_LIB_DIR}/duilib.lib" "${DUI_LIB_DIR}/base.lib"
   comctl32 gdiplus imm32 rpcrt4 oleacc uxtheme)
 add_custom_target(lab_assets

@@ -9,7 +9,7 @@ MSBuild .\examples\basic\basic.vcxproj /m /p:Configuration=Debug /p:Platform=x64
 .\bin\basic64_d.exe
 ```
 
-`basic.vcxproj` 声明了 `v120_xp` 和 SDK `10.0.17763.0`。本机另已用以下命令成功构建 `basic` 的 x64 Debug 配置。命令行参数把工具集和 SDK 同步传给项目引用，适用于装有这两个具体版本的开发环境。
+`basic.vcxproj` 声明了 `v141_xp` 和 SDK `10.0.17763.0`。本机另已用以下命令成功构建 `basic` 的 x64 Debug 配置。命令行参数把工具集和 SDK 同步传给项目引用，适用于装有这两个具体版本的开发环境。
 
 ```powershell
 MSBuild .\examples\basic\basic.vcxproj /m /p:Configuration=Debug /p:Platform=x64 /p:PlatformToolset=v145 /p:WindowsTargetPlatformVersion=10.0.26100.0

@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(UseStockCalc LANGUAGES CXX)
 if(MSVC)
+  add_compile_options(/utf-8)
   set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 find_package(Stock 1 CONFIG REQUIRED COMPONENTS calc)

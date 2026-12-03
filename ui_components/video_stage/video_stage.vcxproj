@@ -66,5 +66,6 @@
     <ClCompile Include="video_tile_overlay.cpp"/>
     <ClCompile Include="video_stage_box.cpp"/>
   </ItemGroup>
+  <Import Project="..\..\build\utf8.props" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets"/>
 </Project>

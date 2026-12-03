@@ -51,5 +51,6 @@
     <ProjectReference Include="..\..\duilib\duilib.vcxproj"><Project>{E106ACD7-4E53-4AEE-942B-D0DD426DB34E}</Project></ProjectReference>
     <ProjectReference Include="..\..\ui_components\flash_player\flash_player.vcxproj"><Project>{7BC90982-F572-472A-9039-EF924D39BF8D}</Project></ProjectReference>
   </ItemGroup>
+  <Import Project="..\..\build\utf8.props" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets"/>
 </Project>

@@ -88,9 +88,8 @@
 
 - **析构崩溃（`0xC0000005`）**：当 `VideoFrameHub` 或外部调用方仍持有 `ComPtr<ID3D11Texture2D>` 时，若在切换后端或 `Reset()` 阶段过早 `FreeLibrary(d3d11.dll)`，后续 `Release()` 会跳进已卸载 DLL 触发访问违例。
   - **修复**：`d3d11.dll`/`dxgi.dll`/`dcomp.dll` 按进程生命周期驻留（仅释放 COM 接口与设备资源，不卸载系统 DLL），且 `VideoStageBox::~VideoStageBox()` 先 `frame_hub_.Clear()` 再 `presenter_->Reset()`。
-- **Debug ABI 与 UTF-8 系统代码页坑**：
+- **Debug ABI**：
   - 本机仅安装 VS 2022（`v143`），若误链接其它工具集（如 `v145`）预编的 Debug `duilib_d.lib`，窗口销毁时会因 Debug STL 迭代器代理 ABI 不一致触发 `0xC0000409`。
-  - Windows 开启 UTF-8 Beta（代码页 `65001`）时，编译仓库原有 GBK 源码（`duilib.vcxproj`）需带 `$env:CL = "/source-charset:.936"` 并重建 PCH（`/t:Rebuild`）。
 
 ### 5. CPU 模式最大化 / 短时卡顿后 UI 永久失去键鼠响应（但视频仍在播放）
 

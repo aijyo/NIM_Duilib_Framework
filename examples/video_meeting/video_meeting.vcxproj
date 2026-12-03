@@ -58,5 +58,6 @@
     <ProjectReference Include="..\..\duilib\duilib.vcxproj"><Project>{E106ACD7-4E53-4AEE-942B-D0DD426DB34E}</Project></ProjectReference>
     <ProjectReference Include="..\..\ui_components\video_stage\video_stage.vcxproj"><Project>{B7D59C8A-4E12-4F81-9E3A-68A2D41C9F01}</Project></ProjectReference>
   </ItemGroup>
+  <Import Project="..\..\build\utf8.props" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets"/>
 </Project>

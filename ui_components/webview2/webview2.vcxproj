@@ -50,5 +50,6 @@
   <Target Name="CheckWebView2Sdk" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('$(WebView2SdkDir)\build\native\include\WebView2.h')" Text="Restore Microsoft.Web.WebView2 1.0.3179.45 or pass /p:WebView2SdkDir=PATH to its extracted NuGet package."/>
   </Target>
+  <Import Project="..\..\build\utf8.props" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets"/>
 </Project>

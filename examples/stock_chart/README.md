@@ -46,8 +46,6 @@ MSBuild examples/stock_chart/stock_chart.vcxproj /m /p:Configuration=Release /p:
 .\bin\stock_chart64.exe --benchmark d2d-gpu --layered
 ```
 
-若构建机默认按 UTF-8 解码旧版 Duilib 的 GBK 源文件，可用上面相同的架构、配置、工具集和 SDK，分别构建 `base/base.vcxproj`、`duilib/duilib.vcxproj`、`ui_components/ui_components.vcxproj`。仅在 Duilib 那次构建的环境变量 `CL` 中加上 `/source-charset:.936`，切换预编译头编码时使用 `/t:Rebuild`。三个依赖均构建完成后，用 `/p:BuildProjectReferences=false` 构建示例工程即可复用这些库。
-
 ## 压测口径
 
 每种窗口和后端组合使用一个新进程，加载 1,000,000 根确定性生成的一分钟 OHLCV。窗口客户区为 1,200 × 700，初始范围为第 250,000 到 749,999 根。测试通过 Win32 鼠标消息驱动主图平移、导航选区平移、手柄缩放及滚轮缩放，每项预热 24 帧，再记录 144 帧。主图开启 MA5 和 MA20，另含成交量与全历史概览。

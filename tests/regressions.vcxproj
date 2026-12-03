@@ -14,7 +14,7 @@
   <PropertyGroup Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
-    <PlatformToolset>v120_xp</PlatformToolset>
+    <PlatformToolset>v141_xp</PlatformToolset>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
@@ -82,5 +82,6 @@
     <ProjectReference Include="..\duilib\duilib.vcxproj"><Project>{E106ACD7-4E53-4AEE-942B-D0DD426DB34E}</Project></ProjectReference>
     <ProjectReference Include="..\ui_components\ui_components.vcxproj"><Project>{0149BA6E-3C0A-426D-AA0A-0B9EC7742F19}</Project></ProjectReference>
   </ItemGroup>
+  <Import Project="..\build\utf8.props" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

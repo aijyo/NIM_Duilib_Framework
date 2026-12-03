@@ -19,16 +19,11 @@ if (!$vs) { throw 'Visual Studio 2022 with x64 C++ tools is required.' }
 $msbuild=Join-Path $vs 'MSBuild/Current/Bin/amd64/MSBuild.exe'
 $libdir=Join-Path $build dui-libs
 New-Item -ItemType Directory -Force -Path $libdir | Out-Null
-$originalClFlags = $env:_CL_
-try {
-  # The framework's legacy C++ sources include GBK string literals.
-  $env:_CL_ = "$originalClFlags /source-charset:.936 /wd4828"
-  foreach ($name in @('base','duilib')) {
-    $intermediate=Join-Path $build "dui-obj-v143-gbk/$name"
-    & $msbuild "$dui/$name/$name.vcxproj" /nologo /verbosity:minimal /clp:ErrorsOnly /m:4 /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 "/p:OutDir=$libdir/" "/p:IntDir=$intermediate/" /p:BuildProjectReferences=false
-    if ($LASTEXITCODE) { throw "Duilib build failed for $name" }
-  }
-} finally { $env:_CL_ = $originalClFlags }
+foreach ($name in @('base','duilib')) {
+  $intermediate=Join-Path $build "dui-obj-v143-utf8/$name"
+  & $msbuild "$dui/$name/$name.vcxproj" /nologo /verbosity:minimal /clp:ErrorsOnly /m:4 /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 "/p:OutDir=$libdir/" "/p:IntDir=$intermediate/" /p:BuildProjectReferences=false
+  if ($LASTEXITCODE) { throw "Duilib build failed for $name" }
+}
 & cmake -S $project -B $build -G 'Visual Studio 17 2022' -A x64 "-DOWT_ROOT=$OwtRoot" "-DDUI_LIB_DIR=$libdir"
 if ($LASTEXITCODE) { throw 'CMake configuration failed.' }
 & cmake --build $build --config Release --parallel 6

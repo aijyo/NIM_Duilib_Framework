@@ -20,7 +20,7 @@ if(STOCK_REBUILD_DUILIB)
     "/p:Configuration=$<IF:$<CONFIG:Debug>,Debug,Release>" /p:BuildProjectReferences=false ${stock_sdk_arg})
   add_custom_target(stock_duilib_build
     COMMAND "${stock_msbuild}" "${STOCK_DUILIB_ROOT}/base/base.vcxproj" ${stock_msargs}
-    COMMAND "${CMAKE_COMMAND}" -E env "CL=/source-charset:.936" "${stock_msbuild}" "${STOCK_DUILIB_ROOT}/duilib/duilib.vcxproj" ${stock_msargs}
+    COMMAND "${stock_msbuild}" "${STOCK_DUILIB_ROOT}/duilib/duilib.vcxproj" ${stock_msargs}
     COMMAND "${stock_msbuild}" "${STOCK_DUILIB_ROOT}/ui_components/ui_components.vcxproj" ${stock_msargs}
     VERBATIM)
 endif()
