@@ -72,15 +72,16 @@ public:
             </MotionBox>
             <Button name="next" height="16"><Event type="click" receiver="motion"
                 applyattribute="motionaction=&quot;play&quot;"/></Button>
-            <Button name="reminder" attention="true" width="80" height="26" margin="12,8,0,0" normalcolor="black"/>
+            <AttentionButton name="reminder" attention="true" width="80" height="26" margin="12,8,0,0" normalcolor="black"/>
         </VBox></Window>)";
     }
 };
 
 void CheckButtonReminder(MotionWindow& host, const ui::UiRect& windowRect)
 {
-    auto* button = static_cast<ui::Button*>(host.FindControl(L"reminder"));
-    Check(button != nullptr, "ordinary XML button with attention");
+    auto* button = dynamic_cast<ui::AttentionButton*>(host.FindControl(L"reminder"));
+    Check(button && !dynamic_cast<ui::AttentionButton*>(host.FindControl(L"next")),
+          "XML creates separate attention and ordinary button types");
     const auto face = button->GetPos();
     const ui::CPoint outside((face.left + face.right) / 2, face.top - 2);
     ui::RenderContext_GdiPlus render;
@@ -91,6 +92,8 @@ void CheckButtonReminder(MotionWindow& host, const ui::UiRect& windowRect)
         return ::GetPixel(render.GetDC(), outside.x, outside.y) != RGB(255, 255, 255);
     };
     PumpUntil(haloVisible);
+    button->SetAttention(true);
+    Check(haloVisible(), "repeating a request preserves the current halo");
     Check(button->GetPos().Equal(face) && host.FindControl(outside) != button,
           "button glow leaves layout and hit testing unchanged");
     const auto clicks = std::make_shared<int>(0);
@@ -110,6 +113,13 @@ void CheckButtonReminder(MotionWindow& host, const ui::UiRect& windowRect)
     button->SetInternVisible(false);
     button->SetInternVisible(true);
     Check(!haloVisible(), "a hidden reminder does not reappear with its parent");
+    button->SetVisible_(false);
+    button->SetAttention(true);
+    Check(!haloVisible(), "a request can wait for the first visible paint");
+    button->SetVisible_(true);
+    PumpUntil(haloVisible);
+    button->SetAttention(false);
+    Check(!haloVisible(), "explicitly cancelling the reminder clears the halo");
 }
 
 void CheckBox()

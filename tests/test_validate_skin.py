@@ -41,7 +41,8 @@ class SkinValidationTests(unittest.TestCase):
         self.assertIn(f"Checked {expected} XML files, 0 errors, 0 warnings.", result.stdout)
 
     def test_cpp_factory_and_custom_registration(self):
-        self.write("main/page.xml", '<Window><VBox><Text indicator="left"/><CefControl/><Button/></VBox></Window>')
+        self.write("main/page.xml", '<Window><VBox><Text indicator="left"/><CefControl/><Button/>'
+                   '<AttentionButton attention="true"/></VBox></Window>')
         result = self.cli(self.skin)
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(result.stdout.count("[unknown-tag]"), 2, result.stdout)
@@ -74,6 +75,8 @@ class SkinValidationTests(unittest.TestCase):
             self.assertIn(f"[{rule}]", result.stdout)
         self.write("main/page.xml", "<Window><Control/></Window>")
         self.assertIn("error [root-control]", self.cli(self.skin).stdout)
+        self.write("main/page.xml", "<Window><Box><AttentionButton><Label/></AttentionButton></Box></Window>")
+        self.assertIn("error [leaf]", self.cli(self.skin).stdout)
         self.write("main/page.xml", """<Window><Box><Box name="panel"/>
 <Button><Event type="buttonup" receiver="panel" applyattribute="visible=&quot;true&quot;"/></Button>
 </Box></Window>""")

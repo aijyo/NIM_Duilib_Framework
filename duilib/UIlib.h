@@ -124,6 +124,7 @@
 
 #include "Control/Label.h"
 #include "Control/Button.h"
+#include "Control/AttentionButton.h"
 #include "Control/CheckBox.h"
 #include "Control/Option.h"
 

@@ -56,6 +56,9 @@
     <ClCompile Include="Utils\MultiLangSupport.cpp">
       <Filter>Source Files\Utils</Filter>
     </ClCompile>
+    <ClCompile Include="Control\AttentionButton.cpp">
+      <Filter>Source Files\Control</Filter>
+    </ClCompile>
     <ClCompile Include="Control\Combo.cpp">
       <Filter>Source Files\Control</Filter>
     </ClCompile>
@@ -117,9 +120,6 @@
       <Filter>Source Files\Animation</Filter>
     </ClCompile>
     <ClCompile Include="Animation\MotionTimeline.cpp">
-      <Filter>Source Files\Animation</Filter>
-    </ClCompile>
-    <ClCompile Include="Animation\ButtonAttention.cpp">
       <Filter>Source Files\Animation</Filter>
     </ClCompile>
     <ClCompile Include="Core\GlobalManager.cpp">
@@ -211,6 +211,9 @@
     <ClInclude Include="Control\Button.h">
       <Filter>Header Files\Control</Filter>
     </ClInclude>
+    <ClInclude Include="Control\AttentionButton.h">
+      <Filter>Header Files\Control</Filter>
+    </ClInclude>
     <ClInclude Include="Control\CheckBox.h">
       <Filter>Header Files\Control</Filter>
     </ClInclude>
@@ -284,9 +287,6 @@
       <Filter>Header Files\Animation</Filter>
     </ClInclude>
     <ClInclude Include="Animation\MotionTimeline.h">
-      <Filter>Header Files\Animation</Filter>
-    </ClInclude>
-    <ClInclude Include="Animation\ButtonAttention.h">
       <Filter>Header Files\Animation</Filter>
     </ClInclude>
     <ClInclude Include="Core\GlobalManager.h">

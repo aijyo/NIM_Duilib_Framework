@@ -311,7 +311,6 @@
     <ClCompile Include="Animation\AnimationManager.cpp" />
     <ClCompile Include="Animation\AnimationPlayer.cpp" />
     <ClCompile Include="Animation\MotionTimeline.cpp" />
-    <ClCompile Include="Animation\ButtonAttention.cpp" />
     <ClCompile Include="Box\ChildBox.cpp">
       <PreprocessToFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">false</PreprocessToFile>
     </ClCompile>
@@ -319,6 +318,7 @@
     <ClCompile Include="Box\TabBox.cpp" />
     <ClCompile Include="Box\TileBox.cpp" />
     <ClCompile Include="Box\VBox.cpp" />
+    <ClCompile Include="Control\AttentionButton.cpp" />
     <ClCompile Include="Control\CircleProgress.cpp" />
     <ClCompile Include="Control\NumberEdit.cpp" />
     <ClCompile Include="Control\VirtualListBox.cpp" />
@@ -368,7 +368,6 @@
     <ClInclude Include="Animation\AnimationManager.h" />
     <ClInclude Include="Animation\AnimationPlayer.h" />
     <ClInclude Include="Animation\MotionTimeline.h" />
-    <ClInclude Include="Animation\ButtonAttention.h" />
     <ClInclude Include="Box\ChildBox.h" />
     <ClInclude Include="Box\HBox.h" />
     <ClInclude Include="Box\TabBox.h" />
@@ -411,6 +410,7 @@
     <ClInclude Include="Core\GlobalManager.h" />
     <ClInclude Include="Core\Markup.h" />
     <ClInclude Include="Control\Button.h" />
+    <ClInclude Include="Control\AttentionButton.h" />
     <ClInclude Include="Control\CheckBox.h" />
     <ClInclude Include="Control\Combo.h" />
     <ClInclude Include="Control\Label.h" />

@@ -39,7 +39,8 @@ void RunWizardTests()
     auto title = dynamic_cast<ui::RichEdit*>(host->FindControl(L"title"));
     auto field = dynamic_cast<ui::ValidationField*>(host->FindControl(L"field"));
     Require(flow && title && field && flow->GetCount() == 3, "nested XML pages and editor lookup");
-    auto back = flow->GetBackButton(), next = flow->GetNextButton();
+    auto* back = flow->GetBackButton();
+    auto* next = flow->GetNextButton();
     int width = 97;
     ui::DpiManager::GetInstance()->ScaleInt(width);
     Require(!back->IsEnabled() && next->GetFixedWidth() == width, "initial navigation and XML class precedence");

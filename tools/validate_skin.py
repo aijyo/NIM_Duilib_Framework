@@ -25,7 +25,7 @@ SAMPLE_FACTORIES = {
 DEFINITIONS = {"Class", "TextColor", "Font"}
 EVENT = {"Event", "BubbledEvent"}
 # These built-in types cannot own visual children. Event nodes are metadata.
-LEAVES = {"Control", "Label", "Button", "Option", "CheckBox", "Progress",
+LEAVES = {"Control", "Label", "Button", "AttentionButton", "Option", "CheckBox", "Progress",
           "CircleProgress", "Slider", "ScrollBar", "SchemaField"}
 QUOTED_TAG = re.compile(rb"""<(?:[^'"><]|"[^"]*"|'[^']*')*>""")
 ATTR = re.compile(rb"""\s+([^\s=/>]+)\s*=\s*(["'])(.*?)\2""", re.S)
