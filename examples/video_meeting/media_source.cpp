@@ -6,6 +6,7 @@
 #include <mferror.h>
 #include <mmsystem.h>
 #include <shobjidl.h>
+#include <strmif.h>
 #include <wrl/client.h>
 
 #include <algorithm>
@@ -247,6 +248,69 @@ bool ConfigureVideoOutputType(IMFSourceReader* reader, DecodedVideoParams& out_p
             if (RefreshVideoParamsFromCurrentType(reader, out_params)) {
                 return true;
             }
+        }
+    }
+    return false;
+}
+
+// Bounds software H.264/HEVC decoder worker threads & lookahead buffering per IMFSourceReader.
+// Without this, msmpeg2vdec.dll spawns up to 16 worker threads + multi-frame parallel DPB
+// per video (~50-60 MB & 16 threads per tile -> 144+ threads & ~500 MB for 9 tiles).
+void ConfigureLowMemoryDecoder(IMFSourceReader* reader) {
+    if (!reader) return;
+    // CODECAPI_AVDecNumWorkerThreads = {9561C3E8-EA9E-4435-9B1E-A93E691894D8}
+    static const GUID kAVDecNumWorkerThreads = {
+        0x9561c3e8, 0xea9e, 0x4435, {0x9b, 0x1e, 0xa9, 0x3e, 0x69, 0x18, 0x94, 0xd8}};
+    // CODECAPI_AVLowLatencyMode = {9C27891A-ED7A-40E1-88E8-B22727A024EE}
+    static const GUID kAVLowLatencyMode = {
+        0x9c27891a, 0xed7a, 0x40e1, {0x88, 0xe8, 0xb2, 0x27, 0x27, 0xa0, 0x24, 0xee}};
+
+    ComPtr<ICodecAPI> codec_api;
+    if (SUCCEEDED(reader->GetServiceForStream(MF_SOURCE_READER_FIRST_VIDEO_STREAM,
+                                              GUID_NULL,
+                                              IID_PPV_ARGS(codec_api.GetAddressOf()))) && codec_api) {
+        VARIANT threads_var;
+        VariantInit(&threads_var);
+        threads_var.vt = VT_UI4;
+        threads_var.ulVal = 1;
+        codec_api->SetValue(&kAVDecNumWorkerThreads, &threads_var);
+
+        VARIANT low_lat_var;
+        VariantInit(&low_lat_var);
+        low_lat_var.vt = VT_BOOL;
+        low_lat_var.boolVal = VARIANT_TRUE;
+        codec_api->SetValue(&kAVLowLatencyMode, &low_lat_var);
+    }
+}
+
+bool OpenVideoFileReader(const std::wstring& path,
+                         ComPtr<IMFSourceReader>& out_reader,
+                         DecodedVideoParams& out_vp) {
+    // Pass 1: open WITHOUT MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING so standard H.264/HEVC MP4s
+    // output native NV12 directly without instantiating a heavy Video Processor MFT & extra surface pools.
+    // Pass 2: fallback with video processing enabled for exotic formats (YUY2/RGB24 AVI/WMV).
+    for (int pass = 0; pass < 2; ++pass) {
+        ComPtr<IMFAttributes> attrs;
+        ::MFCreateAttributes(attrs.GetAddressOf(), 3);
+        if (attrs) {
+            attrs->SetUINT32(MF_LOW_LATENCY, TRUE);
+            attrs->SetUINT32(MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, TRUE);
+            if (pass == 1) {
+                attrs->SetUINT32(MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, TRUE);
+            }
+        }
+
+        ComPtr<IMFSourceReader> reader;
+        if (FAILED(::MFCreateSourceReaderFromURL(path.c_str(), attrs.Get(), reader.GetAddressOf())) || !reader) {
+            return false;
+        }
+        reader->SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS, FALSE);
+        reader->SetStreamSelection(MF_SOURCE_READER_FIRST_VIDEO_STREAM, TRUE);
+
+        if (ConfigureVideoOutputType(reader.Get(), out_vp)) {
+            ConfigureLowMemoryDecoder(reader.Get());
+            out_reader = std::move(reader);
+            return true;
         }
     }
     return false;
@@ -785,26 +849,9 @@ void MediaSourceManager::OpenAndStartReader(std::shared_ptr<ActiveReader> reader
     if (reader->stop.load(std::memory_order_acquire)) return;
 
     if (reader->desc.kind == MediaSourceKind::VideoFile) {
-        ComPtr<IMFAttributes> attrs;
-        ::MFCreateAttributes(attrs.GetAddressOf(), 2);
-        if (attrs) {
-            attrs->SetUINT32(MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, TRUE);
-            attrs->SetUINT32(MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, TRUE);
-        }
-
         ComPtr<IMFSourceReader> src_reader;
-        if (FAILED(::MFCreateSourceReaderFromURL(reader->desc.path_or_link.c_str(), attrs.Get(), src_reader.GetAddressOf())) ||
-            !src_reader) {
-            return;
-        }
-        if (reader->stop.load(std::memory_order_acquire)) return;
-
-        // Select ONLY the video stream on this reader so audio bursts never stall video!
-        src_reader->SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS, FALSE);
-        src_reader->SetStreamSelection(MF_SOURCE_READER_FIRST_VIDEO_STREAM, TRUE);
-
         DecodedVideoParams vp;
-        if (!ConfigureVideoOutputType(src_reader.Get(), vp)) return;
+        if (!OpenVideoFileReader(reader->desc.path_or_link, src_reader, vp)) return;
         if (reader->stop.load(std::memory_order_acquire)) return;
 
         // Compute optional random start position (shared with lazy audio thread).

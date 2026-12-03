@@ -159,6 +159,7 @@ private:
     void StopFrameTimer();
     void OnFrameTick();
     void RebuildLayoutAndOverlays();
+    void NotifyEffectiveVisibleUsers();
     void SyncOverlayStates();
     bool ExecuteComposite(bool force_sync_readback);
     void HandleTileActionInternal(const std::string& user_id, VideoTileAction action);
@@ -202,6 +203,7 @@ private:
     StatsCallback on_stats_updated_;
     VisibleUsersChangedCallback on_visible_users_changed_;
     std::vector<std::string> last_visible_user_ids_;
+    bool host_hidden_ = false;
 
     // Frame pacing & telemetry
     nbase::WeakCallbackFlag timer_flag_;

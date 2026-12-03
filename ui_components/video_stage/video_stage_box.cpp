@@ -99,15 +99,39 @@ void VideoStageBox::SyncDirectCompBounds() {
     }
 }
 
-LRESULT VideoStageBox::MessageHandler(UINT uMsg, WPARAM /*wParam*/, LPARAM /*lParam*/, BOOL& bHandled) {
+LRESULT VideoStageBox::MessageHandler(UINT uMsg, WPARAM wParam, LPARAM /*lParam*/, BOOL& bHandled) {
     bHandled = FALSE;
-    if (!AsDirectCompPresenter()) return 0;
     switch (uMsg) {
+    case WM_SIZE:
+        if (wParam == SIZE_MINIMIZED) {
+            if (!host_hidden_) {
+                host_hidden_ = true;
+                NotifyEffectiveVisibleUsers();
+            }
+        } else if (wParam == SIZE_RESTORED || wParam == SIZE_MAXIMIZED) {
+            if (host_hidden_) {
+                host_hidden_ = false;
+                composite_dirty_ = true;
+                NotifyEffectiveVisibleUsers();
+                Invalidate();
+            }
+        }
+        SyncDirectCompBounds();
+        break;
+    case WM_SHOWWINDOW: {
+        const bool now_hidden = (wParam == FALSE);
+        if (host_hidden_ != now_hidden) {
+            host_hidden_ = now_hidden;
+            if (!host_hidden_) composite_dirty_ = true;
+            NotifyEffectiveVisibleUsers();
+            if (!host_hidden_) Invalidate();
+        }
+        SyncDirectCompBounds();
+        break;
+    }
     case WM_MOVE:
     case WM_MOVING:
-    case WM_SIZE:
     case WM_WINDOWPOSCHANGED:
-    case WM_SHOWWINDOW:
         SyncDirectCompBounds();
         break;
     default:
@@ -160,11 +184,13 @@ void VideoStageBox::SetPos(ui::UiRect rc) {
 
 void VideoStageBox::SetVisible_(bool bVisible) {
     __super::SetVisible_(bVisible);
+    NotifyEffectiveVisibleUsers();
     SyncDirectCompBounds();
 }
 
 void VideoStageBox::SetInternVisible(bool bVisible) {
     __super::SetInternVisible(bVisible);
+    NotifyEffectiveVisibleUsers();
     SyncDirectCompBounds();
 }
 
@@ -648,7 +674,7 @@ void VideoStageBox::StopFrameTimer() {
 }
 
 void VideoStageBox::OnFrameTick() {
-    if (!IsVisible() || !GetWindow() || !GetWindow()->GetHWND()) return;
+    if (host_hidden_ || !IsVisible() || !GetWindow() || !GetWindow()->GetHWND()) return;
     if (::IsIconic(GetWindow()->GetHWND())) return;
 
     const uint64_t rev = frame_hub_.GlobalRevision();
@@ -711,10 +737,26 @@ void VideoStageBox::RebuildLayoutAndOverlays() {
 
     ApplyOverlayRects();
     SyncOverlayStates();
+    NotifyEffectiveVisibleUsers();
+}
 
-    std::vector<std::string> visible_now = GetVisibleUserIds();
+void VideoStageBox::NotifyEffectiveVisibleUsers() {
+    std::vector<std::string> visible_now = (host_hidden_ || !IsVisible())
+                                               ? std::vector<std::string>{}
+                                               : GetVisibleUserIds();
     if (visible_now != last_visible_user_ids_) {
         last_visible_user_ids_ = visible_now;
+        // Immediately drop off-page / hidden CPU frame buffers and GPU textures so memory
+        // stays bounded strictly by currently visible tiles (0 bytes when minimized/hidden).
+        frame_hub_.SetAllowedStreams(last_visible_user_ids_);
+        if (presenter_) {
+            presenter_->PruneStreams(last_visible_user_ids_);
+        }
+        std::unordered_set<std::string> vis_set(last_visible_user_ids_.begin(), last_visible_user_ids_.end());
+        for (auto it = last_seen_formats_.begin(); it != last_seen_formats_.end();) {
+            if (vis_set.find(it->first) == vis_set.end()) it = last_seen_formats_.erase(it);
+            else ++it;
+        }
         if (on_visible_users_changed_) {
             on_visible_users_changed_(last_visible_user_ids_);
         }

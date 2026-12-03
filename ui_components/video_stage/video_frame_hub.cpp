@@ -108,6 +108,9 @@ bool CopyFrameToBuffer(const VideoFrameView& src, VideoFrameBuffer& dst) {
 
 std::shared_ptr<VideoFrameHub::StreamSlot> VideoFrameHub::GetOrCreateSlot(const std::string& user_id) {
     std::lock_guard<std::mutex> lock(map_mutex_);
+    if (allowed_filter_enabled_ && allowed_streams_.find(user_id) == allowed_streams_.end()) {
+        return nullptr;
+    }
     auto it = slots_.find(user_id);
     if (it != slots_.end()) return it->second;
     auto slot = std::make_shared<StreamSlot>();
@@ -124,6 +127,7 @@ std::shared_ptr<VideoFrameHub::StreamSlot> VideoFrameHub::FindSlot(const std::st
 bool VideoFrameHub::PushFrame(const std::string& user_id, const VideoFrameView& frame) {
     if (user_id.empty()) return false;
     auto slot = GetOrCreateSlot(user_id);
+    if (!slot) return false;
 
     std::lock_guard<std::mutex> wlock(slot->write_mutex);
     int target_write_idx = 0;
@@ -157,9 +161,33 @@ void VideoFrameHub::RemoveStream(const std::string& user_id) {
     global_revision_.fetch_add(1, std::memory_order_release);
 }
 
+void VideoFrameHub::SetAllowedStreams(const std::vector<std::string>& allowed_ids) {
+    std::lock_guard<std::mutex> lock(map_mutex_);
+    allowed_filter_enabled_ = true;
+    allowed_streams_.clear();
+    allowed_streams_.reserve(allowed_ids.size());
+    for (const auto& id : allowed_ids) {
+        allowed_streams_.insert(id);
+    }
+    bool pruned = false;
+    for (auto it = slots_.begin(); it != slots_.end();) {
+        if (allowed_streams_.find(it->first) == allowed_streams_.end()) {
+            it = slots_.erase(it);
+            pruned = true;
+        } else {
+            ++it;
+        }
+    }
+    if (pruned) {
+        global_revision_.fetch_add(1, std::memory_order_release);
+    }
+}
+
 void VideoFrameHub::Clear() {
     std::lock_guard<std::mutex> lock(map_mutex_);
     slots_.clear();
+    allowed_streams_.clear();
+    allowed_filter_enabled_ = false;
     global_revision_.fetch_add(1, std::memory_order_release);
 }
 

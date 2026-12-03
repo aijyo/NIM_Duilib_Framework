@@ -7,6 +7,7 @@
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace nim_video {
@@ -71,6 +72,9 @@ public:
 
     // Removes a stream and releases its buffers.
     void RemoveStream(const std::string& user_id);
+    // Restricts buffered streams strictly to the currently visible user_ids:
+    // immediately frees all off-page StreamSlots and drops late pushes for non-visible users.
+    void SetAllowedStreams(const std::vector<std::string>& allowed_ids);
     void Clear();
 
     // Returns the latest sequence number for a stream (0 if no frame yet).
@@ -105,6 +109,8 @@ private:
     std::shared_ptr<StreamSlot> FindSlot(const std::string& user_id) const;
 
     mutable std::mutex map_mutex_;
+    bool allowed_filter_enabled_ = false;
+    std::unordered_set<std::string> allowed_streams_;
     std::unordered_map<std::string, std::shared_ptr<StreamSlot>> slots_;
     std::atomic<uint64_t> global_revision_{0};
 };

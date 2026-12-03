@@ -644,6 +644,15 @@ void VideoMeetingForm::StartSyntheticFeedThread() {
     feed_thread_ = std::thread([this]() {
         const auto start = std::chrono::steady_clock::now();
         while (feed_running_.load(std::memory_order_acquire)) {
+            bool any_visible = false;
+            {
+                std::lock_guard<std::mutex> lock(visible_users_mutex_);
+                any_visible = !visible_users_initialized_ || !visible_users_.empty();
+            }
+            if (!any_visible) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                continue;
+            }
             const double t = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
             static const char* kBaseIds[5] = {"alice", "bob", "carol", "dave", "screen"};
             for (int i = 0; i < 5; ++i) {
@@ -800,6 +809,7 @@ void VideoMeetingForm::RefreshParticipantSourceLabel(const std::string& uid) {
 void VideoMeetingForm::OnVisibleUsersChanged(const std::vector<std::string>& visible_ids) {
     {
         std::lock_guard<std::mutex> lock(visible_users_mutex_);
+        visible_users_initialized_ = true;
         visible_users_.clear();
         for (const auto& uid : visible_ids) {
             visible_users_.insert(uid);
@@ -810,7 +820,7 @@ void VideoMeetingForm::OnVisibleUsersChanged(const std::vector<std::string>& vis
 
 bool VideoMeetingForm::IsUserVisible(const std::string& uid) const {
     std::lock_guard<std::mutex> lock(visible_users_mutex_);
-    if (visible_users_.empty()) return true;
+    if (!visible_users_initialized_) return true;
     return visible_users_.find(uid) != visible_users_.end();
 }
 

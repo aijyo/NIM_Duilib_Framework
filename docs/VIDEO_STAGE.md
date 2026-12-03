@@ -141,3 +141,19 @@
   - **实现方式**：UI 线程淘汰旧流仅设置 `reader->stop = true` 并压入 `retire_queue_`，由后台 `reaper_thread_` 异步等待 `open_finished` 条件变量并执行 `video_worker.join()` 与 COM 释放（仅在程序退出 `Shutdown()` 时同步等待收尾）。
 - **为什么音频要懒加载**：会议场景通常同时只有 1 路取消静音，其余 8 路处于静音状态。若每路 MP4 都提前打开第二份音频 `IMFSourceReader` 与 `waveOut` 句柄，会让打开耗时与线程数翻倍。
   - **实现方式**：`video_worker` 仅在检测到该流实际未静音（`!muted && audio_enabled_`）时才懒启动 `RunAudioFileWorker()`，打开后直接 seek 到当前视频时钟 PTS 实现无缝音画同步，并在 `video_worker` 退出前由其唯一负责 `join()` 收尾。
+
+### 5. 内存与线程控制：帧缓存严格按可见集裁剪 + 约束解码器并发 + 隐藏/最小化停渲染
+
+多路高清 MP4 场景下，即使只打开当前页 9 路，若不做帧缓存裁剪与解码器参数约束，内存仍可能飙升至 650～720 MB、线程数达到 170+。根因与对应治理策略如下：
+
+1. **`VideoFrameHub` 与 GPU 纹理仅缓存可见流（Off-Page 零帧留存）**：
+   - **原因**：`VideoFrameHub` 为每路维护三缓冲（1080p NV12 约 `3 × 3.1 MB ≈ 9.3 MB/路`），`VideoD3D11Compositor` 亦为每路缓存输入纹理与 RAISR 历史 UAV。此前仅在移除用户时清理，翻页后隐藏页的帧与纹理仍长期常驻内存，且正在退出的旧流尾帧还可能重新建槽。
+   - **实现**：`VideoFrameHub::SetAllowedStreams(visible_ids)` 在布局/翻页变更时**同步淘汰非可见槽位**并在 `PushFrame()` 入口 O(1) 丢弃非可见用户的迟到帧；`VideoStageBox::NotifyEffectiveVisibleUsers()` 同步调用 `frame_hub_.SetAllowedStreams()` 与 `presenter_->PruneStreams()`，将帧缓存与显存严格封顶在当前可见路数内。
+2. **限制 Media Foundation 软件解码器线程数与前瞻缓冲**：
+   - **原因**：24 核环境下，Windows 软件 H.264 解码器 `msmpeg2vdec.dll` 默认每个 `IMFSourceReader` 开启多达 **16 个工作线程**及对应的多线程并行 DPB 缓冲（9 路 = 144 个解码线程、约 450～500 MB 内存）；同时默认开启 `MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING` 会为每路额外挂入重型 Video Processor MFT 与表面池。
+   - **实现**（`examples/video_meeting/media_source.cpp`）：
+     - `OpenVideoFileReader()` 优先以 `MF_LOW_LATENCY = TRUE` 且**不启用** `MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING` 打开标准 H.264/HEVC MP4（原生直出 NV12），仅在非标准格式协商失败时再回退开启 Video Processing；
+     - 通过 `ICodecAPI` 设置 `CODECAPI_AVDecNumWorkerThreads = 1` 与 `CODECAPI_AVLowLatencyMode = TRUE`，将 9 路软件解码线程从 ~144 条压降至 ~9 条，显著降低每路 DPB 内存占用。
+3. **窗口最小化或隐藏时停止渲染与解码**：
+   - **原因**：窗口最小化或不可见时，继续解码视频、生成合成动画、上传 GPU 纹理和持有帧缓存毫无收益。
+   - **实现**：`VideoStageBox::MessageHandler()` 监听 `WM_SIZE`（`SIZE_MINIMIZED` / `SIZE_RESTORED` / `SIZE_MAXIMIZED`）与 `WM_SHOWWINDOW`，连同控件自身的 `SetVisible_()` / `SetInternVisible()` 统一收口到 `NotifyEffectiveVisibleUsers()`。窗口隐藏/最小化时有效可见集变为空集 `{}`，自动触发帧缓存与纹理清空、所有活跃解码器异步停止、合成动画线程休眠与 `gpu_tex` 暂停（实测最小化时总 CPU 占用降至 **0%**）；恢复显示时自动按可见顺序逐个点亮当前页。

@@ -82,6 +82,7 @@ private:
     bool all_muted_ = false;
 
     mutable std::mutex visible_users_mutex_;
+    bool visible_users_initialized_ = false;
     std::unordered_set<std::string> visible_users_;
     bool last_was_loading_ = false;
     size_t last_ready_count_ = 0;
