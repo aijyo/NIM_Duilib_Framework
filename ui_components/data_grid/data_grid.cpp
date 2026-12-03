@@ -2005,9 +2005,13 @@ void DataGrid::MoveEditByTab(int direction)
 
 std::wstring DataGrid::GetHeaderText(int column) const
 {
-    std::wstring text = columns_[column].title;
-    if (sort_column_ == column) text += ascending_ ? L" \u25b4" : L" \u25be";
-    return text;
+    return columns_[column].title;
+}
+
+DataGrid::SortIndicator DataGrid::GetSortIndicator(int column) const
+{
+    if (column != sort_column_) return SortIndicator::None;
+    return ascending_ ? SortIndicator::Ascending : SortIndicator::Descending;
 }
 
 void DataGrid::PaintCell(IRenderContext* render, const UiRect& fullCell, int row, int column)
@@ -2060,6 +2064,25 @@ void DataGrid::PaintCell(IRenderContext* render, const UiRect& fullCell, int row
         cell.left += cell_padding_;
         cell.right -= cell_padding_;
         const auto& font = header && !header_font_.empty() ? header_font_ : font_;
+        if (header) {
+            const auto indicator = GetSortIndicator(column);
+            const int half = Pixels(4);
+            if (indicator != SortIndicator::None && cell.GetWidth() >= half * 2 && cell.GetHeight() >= half) {
+                const int gap = Pixels(4);
+                const int labelWidth = text.empty() ? 0 : render->MeasureText(text, font, DT_SINGLELINE).GetWidth();
+                const int left = (std::min)(cell.right - half * 2, cell.left + labelWidth + (text.empty() ? 0 : gap));
+                const int top = cell.top + (cell.GetHeight() - half) / 2;
+                const int base = indicator == SortIndicator::Descending ? top : top + half;
+                const int tip = indicator == SortIndicator::Descending ? top + half : top;
+                auto path = GlobalManager::CreatePath();
+                path->AddLine(left, base, left + half * 2, base);
+                path->AddLine(left + half * 2, base, left + half, tip);
+                path->CloseFigure();
+                auto brush = GlobalManager::CreateBrush(header_text_color_ ? header_text_color_ : text_color_);
+                render->FillPath(path.get(), brush.get());
+                cell.right = left - gap;
+            }
+        }
         if (!header && !cell.IsRectEmpty()) PaintCellPrefix(render, row, column, cell, text_color_, font);
         if (!header && !cell.IsRectEmpty() && cellTemplate.icon) {
             auto context = DescribeCell(row, column, fullCell, &text);

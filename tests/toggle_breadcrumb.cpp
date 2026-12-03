@@ -70,6 +70,33 @@ void RunToggleBreadcrumbTests()
     toggle->SetFocus();
     ::SendMessage(hwnd, WM_KEYDOWN, VK_SPACE, 0);
     Check(toggle->IsSelected() && turned_on == 1, "turn on by space");
+    {
+        const auto bounds = toggle->GetPos();
+        auto render = ui::GlobalManager::CreateRenderContext();
+        render->Resize(bounds.right + 4, bounds.bottom + 4);
+        render->DrawColor(ui::UiRect(0, 0, bounds.right + 4, bounds.bottom + 4), 0xffffffff);
+        toggle->AlphaPaint(render.get(), bounds);
+        int inset = 3, trackW = 54, trackH = 22, pad = 2;
+        dpi->ScaleInt(inset);
+        dpi->ScaleInt(trackW);
+        dpi->ScaleInt(trackH);
+        dpi->ScaleInt(pad);
+        const int w = (std::min)(trackW, bounds.GetWidth() - 2 * inset);
+        const int h = (std::min)(w, (std::min)(trackH, bounds.GetHeight() - 2 * inset));
+        const int x = bounds.left + inset;
+        const int y = bounds.top + (bounds.GetHeight() - h) / 2;
+        ui::UiRect focus(x - pad, y - pad, x + w + pad, y + h + pad);
+        const COLORREF white = RGB(255, 255, 255);
+        Check(::GetPixel(render->GetDC(), focus.left, focus.top) == white
+              && ::GetPixel(render->GetDC(), focus.left, focus.bottom) == white
+              && ::GetPixel(render->GetDC(), focus.right, focus.top) == white
+              && ::GetPixel(render->GetDC(), focus.right, focus.bottom) == white,
+              "focused toggle ring has no stray vertical corner borders");
+        Check(::GetPixel(render->GetDC(), (focus.left + focus.right) / 2, focus.top) != white
+              && ::GetPixel(render->GetDC(), focus.left, (focus.top + focus.bottom) / 2) != white
+              && ::GetPixel(render->GetDC(), focus.right, (focus.top + focus.bottom) / 2) != white,
+              "focused toggle ring paints pill outline");
+    }
     toggle->Selected(false);
     toggle->SetEnabled(false);
     toggle->Activate();

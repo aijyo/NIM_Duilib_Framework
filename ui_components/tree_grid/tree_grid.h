@@ -28,7 +28,7 @@ public:
 protected:
     void PaintCellPrefix(IRenderContext* render, int row, int column, UiRect& text,
                          DWORD color, const std::wstring& font) override;
-    std::wstring GetHeaderText(int column) const override;
+    SortIndicator GetSortIndicator(int column) const override;
     void OnSelecting(bool ctrl, bool shift) override;
     int ReservedRows() const override { return static_cast<int>(nodes_.size()); }
 

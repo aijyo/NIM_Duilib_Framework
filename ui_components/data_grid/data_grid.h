@@ -195,6 +195,8 @@ protected:
     virtual void OnClosingEditor() {}
     virtual void PaintCellPrefix(IRenderContext*, int, int, UiRect&, DWORD, const std::wstring&) {}
     virtual std::wstring GetHeaderText(int column) const;
+    enum class SortIndicator { None, Ascending, Descending };
+    virtual SortIndicator GetSortIndicator(int column) const;
     bool CopyTextToClipboard(const std::wstring& text) const;
 
 private:

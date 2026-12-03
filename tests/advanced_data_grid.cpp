@@ -27,7 +27,7 @@ public:
     std::map<std::wstring, ui::UiRect> drawn;
     std::map<std::wstring, std::pair<DWORD, std::wstring>> textStyles;
     std::vector<ui::UiRect> fills;
-    int pills = 0;
+    int filledPaths = 0;
     void DrawText(const ui::UiRect& rc, const std::wstring& text, DWORD color, const std::wstring& font, UINT, BYTE, bool) override
     {
         drawn[text] = rc;
@@ -38,7 +38,7 @@ public:
         ui::RenderContext_GdiPlus::DrawColor(rc, color, fade);
     }
     void FillPath(const ui::IPath* path, const ui::IBrush* brush) override {
-        ++pills;
+        ++filledPaths;
         ui::RenderContext_GdiPlus::FillPath(path, brush);
     }
 };
@@ -148,7 +148,7 @@ void CheckCellPresentation()
     Require(render.textStyles[L"Status"] == std::make_pair(DWORD(0xff445566), std::wstring(L"system_bold_14")) &&
             render.textStyles[L"A"] == std::make_pair(DWORD(0xff112233), std::wstring(L"system_12")),
             "header and body use independent colors and fonts");
-    Require(render.textStyles[L"Ready"].first == 0xff227744 && render.pills == 1 &&
+    Require(render.textStyles[L"Ready"].first == 0xff227744 && render.filledPaths == 2 &&
             ::GetPixel(render.GetDC(), 128, 47) == RGB(0xdd, 0xff, 0xbb),
             "paint pill only for styled cell and keep its text color");
     bool horizontal = false;
@@ -157,6 +157,21 @@ void CheckCellPresentation()
         if (fill.GetHeight() == 1) horizontal = true;
     }
     Require(horizontal, "horizontal separators remain when vertical dividers are hidden");
+
+    // TextProbe skips text drawing, so only the triangle changes these header pixels.
+    auto arrowWidth = [&](int y) {
+        const auto background = ::GetPixel(render.GetDC(), 1, y);
+        int width = 0;
+        for (int x = 12; x < 88; ++x)
+            if (::GetPixel(render.GetDC(), x, y) != background) ++width;
+        return width;
+    };
+    const int upper = arrowWidth(14), lower = arrowWidth(16);
+    Require(lower > upper && upper > 0, "ascending sort arrow widens below its tip");
+    grid.SortByColumn(0);
+    grid.PaintText(&render);
+    Require(arrowWidth(14) == lower && arrowWidth(16) == upper,
+            "descending sort arrow mirrors the ascending arrow");
 
     int sorted = -1;
     grid.AttachSort([&](int col, bool) { sorted = col; });
@@ -167,10 +182,10 @@ void CheckCellPresentation()
     grid.SetPos(ui::UiRect(0, 0, 140, 140));
     grid.SetScrollPosX(30);
     render.drawn.clear();
-    render.pills = 0;
+    render.filledPaths = 0;
     grid.PaintText(&render);
     Require(grid.GetScrollRange().cx == 30 && render.drawn[L"Waiting"].left == 82 &&
-            render.pills == 0 && render.textStyles[L"Ready"].first == 0xff112233,
+            render.filledPaths == 1 && render.textStyles[L"Ready"].first == 0xff112233,
             "narrow viewport retains minimum widths, scrolling and unstyled cells");
 
     grid.SetColumns({{L"ID", 100}, {L"Task", 80}, {L"State", 60}});

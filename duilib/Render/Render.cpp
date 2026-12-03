@@ -473,6 +473,15 @@ void RenderContext_GdiPlus::DrawRect(const UiRect& rc, int nSize, DWORD dwPenCol
 
 void RenderContext_GdiPlus::DrawRoundRect(const UiRect& rc, const CSize& roundSize, int nSize, DWORD dwPenColor)
 {
+	if (rc.GetWidth() <= 0 || rc.GetHeight() <= 0 || nSize <= 0) return;
+
+	const int rx = (std::min)(static_cast<int>(roundSize.cx), rc.GetWidth());
+	const int ry = (std::min)(static_cast<int>(roundSize.cy), rc.GetHeight());
+	if (rx <= 0 || ry <= 0) {
+		DrawRect(rc, nSize, dwPenColor);
+		return;
+	}
+
 	Gdiplus::Graphics graphics(m_hDC);
 	graphics.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
 	Gdiplus::Pen pen(Gdiplus::Color(dwPenColor), (Gdiplus::REAL)nSize);
@@ -482,14 +491,10 @@ void RenderContext_GdiPlus::DrawRoundRect(const UiRect& rc, const CSize& roundSi
 	// rcInflate.Inflate({ -1, -1, -1, -1 });
 
 	Gdiplus::GraphicsPath pPath;
-	pPath.AddArc(rc.left, rc.top, roundSize.cx, roundSize.cy, 180, 90);
-	pPath.AddLine(rc.left + roundSize.cx, rc.top, rc.right - roundSize.cx, rc.top);
-	pPath.AddArc(rc.right - roundSize.cx, rc.top, roundSize.cx, roundSize.cy, 270, 90);
-	pPath.AddLine(rc.right, rc.top + roundSize.cy, rc.right, rc.bottom - roundSize.cy);
-	pPath.AddArc(rc.right - roundSize.cx, rc.bottom - roundSize.cy, roundSize.cx, roundSize.cy, 0, 90);
-	pPath.AddLine(rc.right - roundSize.cx, rc.bottom, rc.left + roundSize.cx, rc.bottom);
-	pPath.AddArc(rc.left, rc.bottom - roundSize.cy, roundSize.cx, roundSize.cy, 90, 90);
-	pPath.AddLine(rc.left, rc.bottom - roundSize.cy, rc.left, rc.top + roundSize.cy);
+	pPath.AddArc(rc.left, rc.top, rx, ry, 180, 90);
+	pPath.AddArc(rc.right - rx, rc.top, rx, ry, 270, 90);
+	pPath.AddArc(rc.right - rx, rc.bottom - ry, rx, ry, 0, 90);
+	pPath.AddArc(rc.left, rc.bottom - ry, rx, ry, 90, 90);
 	pPath.CloseFigure();
 
 	graphics.DrawPath(&pen, &pPath);

@@ -114,11 +114,10 @@ void TreeGrid::SortByColumn(int column)
     NotifySorted(column, ascending_);
 }
 
-std::wstring TreeGrid::GetHeaderText(int column) const
+DataGrid::SortIndicator TreeGrid::GetSortIndicator(int column) const
 {
-    auto title = DataGrid::GetHeaderText(column);
-    if (column == sort_) title += ascending_ ? L" \u25b4" : L" \u25be";
-    return title;
+    if (column != sort_) return SortIndicator::None;
+    return ascending_ ? SortIndicator::Ascending : SortIndicator::Descending;
 }
 
 void TreeGrid::Rebuild(const Selection& state)
