@@ -8,6 +8,7 @@ namespace ui
 #define TIMER_PRECISION	1
 
 HWND TimerManager::m_hMessageWnd = NULL;
+std::atomic<bool> TimerManager::m_bTimerMsgPosted(false);
 
 ui::TimerManager* TimerManager::GetInstance()
 {
@@ -34,6 +35,11 @@ TimerManager::TimerManager() : m_aTimers(),	m_timeFrequency(),	m_bMinPause(true)
 LRESULT TimerManager::WndProcThunk(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam)
 {
 	if (message == WM_USER_DEFINED_TIMER) {
+		struct PostedResetGuard {
+			~PostedResetGuard() {
+				m_bTimerMsgPosted.store(false, std::memory_order_release);
+			}
+		} guard;
 		TimerManager::GetInstance()->Poll();
 		return 1;
 	}
@@ -43,7 +49,14 @@ LRESULT TimerManager::WndProcThunk(HWND hwnd, UINT message, WPARAM wparam, LPARA
 
 void TimerManager::TimeCallback(UINT uTimerID, UINT uMsg, DWORD_PTR dwUser, DWORD_PTR dw1, DWORD_PTR dw2)
 {
-	::PostMessage(m_hMessageWnd, WM_USER_DEFINED_TIMER, 0, 0);
+	HWND hwnd = m_hMessageWnd;
+	if (!hwnd) return;
+	bool expected = false;
+	if (m_bTimerMsgPosted.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) {
+		if (!::PostMessage(hwnd, WM_USER_DEFINED_TIMER, 0, 0)) {
+			m_bTimerMsgPosted.store(false, std::memory_order_release);
+		}
+	}
 }
 
 bool TimerManager::AddCancelableTimer(const std::weak_ptr<nbase::WeakFlag>& weakFlag, const TIMERINFO::TimerCallback& callback, UINT uElapse, int iRepeatTime)
@@ -95,8 +108,10 @@ void TimerManager::Poll()
 				}
 
 				if (rePush) {
+					LARGE_INTEGER postTime;
+					QueryPerformanceCounter(&postTime);
 					TIMERINFO rePushTimerInfo = it;
-					rePushTimerInfo.dwTimeEnd.QuadPart = currentTime.QuadPart + it.uPause;
+					rePushTimerInfo.dwTimeEnd.QuadPart = postTime.QuadPart + it.uPause;
 					m_aTimers.push(rePushTimerInfo);
 				}
 			}

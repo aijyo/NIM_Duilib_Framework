@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="1280,820" mininfo="900,580" caption="0,0,0,44" sizebox="4,4,4,4">
+  <Class name="vm_pill_btn" height="28" borderround="6,6"
+         normalcolor="#FF1E293B" hotcolor="#FF334155" pushedcolor="#FF0F172A"
+         normaltextcolor="#FFE2E8F0" hottextcolor="#FFFFFFFF"
+         textpadding="8,0,8,0" align="center" valign="center" cursortype="hand"/>
+  <Class name="vm_accent_btn" height="28" borderround="6,6"
+         normalcolor="#FF2563EB" hotcolor="#FF3B82F6" pushedcolor="#FF1D4ED8"
+         normaltextcolor="#FFFFFFFF" textpadding="8,0,8,0" align="center" valign="center" cursortype="hand"/>
+  <Class name="vm_win_btn" width="34" height="28" borderround="5,5"
+         normalcolor="#00000000" hotcolor="#FF334155" pushedcolor="#FF1E293B"
+         normaltextcolor="#FFCBD5E1" hottextcolor="#FFFFFFFF" align="center" valign="center" cursortype="hand"/>
+
+  <VBox bkcolor="#FF0B0F17">
+    <!-- Title Bar -->
+    <HBox height="44" bkcolor="#FF111827" padding="14,0,10,0" childmargin="8">
+      <Label text="NIM Duilib GPU Video Stage &amp; Shader Pipeline" font="system_bold_14"
+             normaltextcolor="#FFF8FAFC" valign="center" mouse="false"/>
+      <Label name="lbl_mode_badge" text="Mode A: D3D11 Single-Texture" width="auto" height="22"
+             bkcolor="#FF1E3A5F" borderround="5,5" textpadding="8,0,8,0"
+             normaltextcolor="#FF7DD3FC" valign="center" mouse="false"/>
+      <Control width="stretch" mouse="false"/>
+      <Button class="vm_pill_btn" name="btn_settings" text="Settings" width="76" valign="center"/>
+      <Button class="vm_win_btn" name="minbtn" text="-" valign="center"/>
+      <Button class="vm_win_btn" name="maxbtn" text="[]" valign="center"/>
+      <Button class="vm_win_btn" name="restorebtn" text="[]" visible="false" valign="center"/>
+      <Button class="vm_win_btn" name="closebtn" text="X" hotcolor="#FFDC2626" valign="center"/>
+    </HBox>
+
+    <!-- Toolbar -->
+    <HBox height="44" bkcolor="#FF0F172A" padding="14,0,14,0" childmargin="6">
+      <Button class="vm_accent_btn" name="btn_layout_grid" text="Grid" width="56" valign="center"/>
+      <Button class="vm_pill_btn" name="btn_layout_speaker" text="Speaker" width="74" valign="center"/>
+      <Button class="vm_pill_btn" name="btn_layout_spotlight" text="Spotlight" width="78" valign="center"/>
+
+      <Control width="1" height="20" bkcolor="#FF334155" valign="center" mouse="false"/>
+
+      <Button class="vm_accent_btn" name="btn_backend_gpu" text="GPU (Mode A)" width="110" valign="center"/>
+      <Button class="vm_pill_btn" name="btn_backend_dcomp" text="DComp (Mode B)" width="126" valign="center"/>
+      <Button class="vm_pill_btn" name="btn_backend_cpu" text="CPU (Mode C)" width="108" valign="center"/>
+
+      <Control width="1" height="20" bkcolor="#FF334155" valign="center" mouse="false"/>
+
+      <Button class="vm_pill_btn" name="btn_cycle_sr" text="Tile SR: Cycle" width="162" valign="center"/>
+      <Button class="vm_pill_btn" name="btn_cycle_post" text="Post FX: None" width="118" valign="center"/>
+
+      <Control width="stretch" mouse="false"/>
+
+      <Button class="vm_pill_btn" name="btn_prev_page" text="&lt;" width="30" valign="center"/>
+      <Label name="lbl_page" text="1 / 1" width="40" align="center" valign="center"
+             normaltextcolor="#FF94A3B8" mouse="false"/>
+      <Button class="vm_pill_btn" name="btn_next_page" text="&gt;" width="30" valign="center"/>
+
+      <Button class="vm_pill_btn" name="btn_add_user" text="+ User" width="64" valign="center"/>
+      <Button class="vm_pill_btn" name="btn_mute_all" text="Mute All" width="84" valign="center"/>
+    </HBox>
+
+    <!-- Single-Canvas GPU Multi-Stream Video Stage -->
+    <VideoStageBox name="video_stage" width="stretch" height="stretch"
+                   layout="grid" renderer="auto" targetfps="30"
+                   gap="8" cornerradius="8" maxperpage="9"
+                   stagebkcolor="#FF0B0F17"/>
+
+    <!-- Telemetry & Event Status Bar -->
+    <HBox height="34" bkcolor="#FF111827" padding="14,0,14,0" childmargin="12">
+      <Label name="lbl_stats" text="Initializing renderer..." width="stretch" valign="center"
+             normaltextcolor="#FF94A3B8" mouse="false"/>
+      <Label name="lbl_event_log" text="Tip: Click Mute on any video tile, right-click for menu, or double-click to Spotlight"
+             width="auto" valign="center" normaltextcolor="#FF38BDF8" mouse="false"/>
+    </HBox>
+  </VBox>
+</Window>

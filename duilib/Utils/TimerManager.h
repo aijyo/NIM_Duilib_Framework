@@ -2,6 +2,7 @@
 #define UI_ANIMATION_ANIMATIONTIMER_H_
 
 #pragma once
+#include <atomic>
 #include "base/callback/callback.h"
 
 namespace ui 
@@ -49,6 +50,7 @@ private:
 
 private:
 	static HWND m_hMessageWnd;
+	static std::atomic<bool> m_bTimerMsgPosted;
 
 	std::priority_queue<TIMERINFO> m_aTimers;
 	LARGE_INTEGER m_timeFrequency;

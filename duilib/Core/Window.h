@@ -900,6 +900,7 @@ protected:
 	HDC m_hDcPaint;
 	std::unique_ptr<IRenderContext> m_renderContext;
 	bool m_bIsLayeredWindow;
+	bool m_bPaintPosted;
 	int m_nAlpha;
 	CPoint m_renderOffset;
 	bool m_bFirstLayout;

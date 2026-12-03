@@ -77,6 +77,7 @@ Window::Window() :
 	m_bMouseTracking(false),
 	m_bMouseCapture(false),
 	m_bIsLayeredWindow(true),
+	m_bPaintPosted(false),
 	m_aPreMessageFilters(),
 	m_aMessageFilters(),
 	m_aDelayedCleanup(),
@@ -1751,14 +1752,19 @@ void Window::Invalidate(const UiRect& rcItem)
 {
 	::InvalidateRect(m_hWnd, &rcItem, FALSE);
 	// Invalidating a layered window will not trigger a WM_PAINT message,
-	// thus we have to post WM_PAINT by ourselves.
-	if (m_bIsLayeredWindow) {
-		::PostMessage(m_hWnd, WM_PAINT, (LPARAM)&rcItem, (WPARAM)FALSE);
+	// thus we have to post WM_PAINT by ourselves (coalesced to at most one
+	// pending message so rapid invalidations never starve input messages).
+	if (m_bIsLayeredWindow && m_hWnd && !m_bPaintPosted) {
+		m_bPaintPosted = true;
+		if (!::PostMessage(m_hWnd, WM_PAINT, 0, 0)) {
+			m_bPaintPosted = false;
+		}
 	}
 }
 
 void Window::Paint()
 {
+	m_bPaintPosted = false;
 	if (::IsIconic(m_hWnd) || !m_pRoot) {
 		PAINTSTRUCT ps = { 0 };
 		::BeginPaint(m_hWnd, &ps);
