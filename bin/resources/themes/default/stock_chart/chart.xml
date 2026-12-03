@@ -11,7 +11,9 @@
       <Label text="行情图表" font="system_bold_18" valign="center" width="94"/>
       <Label name="chart_status" text="模拟行情 · CPU" font="system_12" normaltextcolor="workspace_muted" valign="center"/>
       <Control/>
-      <Button class="btn_wnd_close" name="closebtn" width="30" height="28" valign="center"/>
+      <Button name="closebtn" width="30" height="28" valign="center" text="×" font="system_20"
+              normaltextcolor="workspace_muted" hottextcolor="white" pushedtextcolor="white"
+              hotcolor="#D94348" pushedcolor="#B72F35" fadehot="false"/>
     </HBox>
     <HBox height="44" padding="14,0,14,0" childmargin="4" bkcolor="workspace_panel">
       <Option class="chart_choice" name="minutes" group="period" text="分时"/>

@@ -652,17 +652,24 @@ private:
         ComPtr<ID2D1GeometrySink> sink;
         result_ = (*path)->Open(sink.GetAddressOf());
         if (FAILED(result_)) return;
-        sink->BeginFigure(Point(points[0]), baseline ? D2D1_FIGURE_BEGIN_FILLED : D2D1_FIGURE_BEGIN_HOLLOW);
+        // Align the vertical sides of the filled area to pixel boundaries. A
+        // fractional closing edge can get different hardware AA coverage when clipped.
+        const auto vertex = [&](size_t i) {
+            auto p = Point(points[i]);
+            if (baseline && (i == 0 || i == count - 1)) p.x = PixelEdge(p.x);
+            return p;
+        };
+        sink->BeginFigure(vertex(0), baseline ? D2D1_FIGURE_BEGIN_FILLED : D2D1_FIGURE_BEGIN_HOLLOW);
         D2D1_POINT_2F block[128];
         for (size_t i = 1; i < count;) {
             const auto n = (std::min)(count - i, _countof(block));
-            for (size_t k = 0; k < n; ++k) block[k] = Point(points[i + k]);
+            for (size_t k = 0; k < n; ++k) block[k] = vertex(i + k);
             sink->AddLines(block, static_cast<UINT32>(n));
             i += n;
         }
         if (baseline) {
-            sink->AddLine(D2D1::Point2F(points[count - 1].x, *baseline));
-            sink->AddLine(D2D1::Point2F(points[0].x, *baseline));
+            sink->AddLine(D2D1::Point2F(vertex(count - 1).x, *baseline));
+            sink->AddLine(D2D1::Point2F(vertex(0).x, *baseline));
         }
         sink->EndFigure(baseline ? D2D1_FIGURE_END_CLOSED : D2D1_FIGURE_END_OPEN);
         result_ = sink->Close();
