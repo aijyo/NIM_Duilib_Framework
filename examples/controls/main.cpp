@@ -3,6 +3,8 @@
 
 #include "stdafx.h"
 #include "main.h"
+#include "gallery_resources.h"
+#include "studio_controls.h"
 #include "controls_form.h"
 
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
@@ -41,11 +43,13 @@ void MainThread::Init()
 
 	// 获取资源路径，初始化全局参数
 	std::wstring app_dir = nbase::win32::GetCurrentModuleDirectory();
-	ui::GlobalManager::Startup(app_dir + L"resources\\", nim_comp::CreateAdvancedControl, false);
+	ui::GlobalManager::Startup(app_dir + L"resources\\", gallery::CreateStudioControl, false);
 
-	// 创建一个默认带有阴影的居中窗口
+	gallery::SetDark(false);
+
+	// 主窗口使用普通 HWND 以承载右侧的示例子窗口。
 	ControlForm* window = new ControlForm();
-	window->Create(NULL, ControlForm::kClassName.c_str(), WS_OVERLAPPEDWINDOW & ~WS_MAXIMIZEBOX, 0);
+	window->Create(NULL, ControlForm::kClassName.c_str(), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, 0, false);
 	window->CenterWindow();
 	window->ShowWindow();
 }

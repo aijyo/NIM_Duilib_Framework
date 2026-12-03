@@ -16,6 +16,7 @@ SAMPLE_FACTORIES = {
     "cef/cef.xml": "CefControl",
     "controls/web_gallery.xml": "WebView2",
     "controls/catalog.xml": "CatalogPreviewButton",
+    "video_meeting/main.xml": "VideoStageBox",
     "menu/settings_menu.xml": "MenuElement",
     "multi_browser/multi_browser.xml": "CustomTabBox",
     "multi_browser/browser_box.xml": "CefControl",
@@ -143,6 +144,7 @@ class Validator:
         self.builtins, self.events = cpp_vocabulary()
         self.controls = self.builtins | set(custom_tags)
         self.advanced = set(re.findall(r'name == L"([^"]+)"', cpp("ui_components/advanced_controls.cpp")))
+        self.studio_controls = set(re.findall(r'\btype\s*==\s*L"([^"]+)"', cpp("examples/controls/studio_controls.cpp")))
         if advanced:
             self.controls.update(self.advanced)
         self.resource_tags = self.builtins | self.advanced | {"Window", "WebView2"}
@@ -219,6 +221,8 @@ class Validator:
             relative = path.relative_to(self.theme)
             if relative.parts[0] in {"controls", "stock_chart"}:
                 application.update(self.advanced)
+            if relative.parts[0] == "controls":
+                application.update(self.studio_controls)
             if relative.parts[0] == "flash":
                 application.add("FlashPlayer")  # Registered by the standalone lesson player.
             if relative.parts[0] == "virtualbox":

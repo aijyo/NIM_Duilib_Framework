@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window>
+  <VBox bkcolor="studio_surface" padding="24,15,24,16" childmargin="8">
+    <Label textid="caption.异形控件" height="45" font="system_bold_22" normaltextcolor="workspace_ink"/>
+    <HBox height="77" padding="16,8,14,8" childmargin="16" bkcolor="workspace_panel" borderround="8,8">
+      <Label text="U1" width="32" valign="center" normaltextcolor="workspace_accent" font="system_bold_14"/>
+      <VBox valign="center" height="50">
+        <Label textid="caption.锚点校验气泡" height="25" font="system_bold_16" normaltextcolor="workspace_ink"/>
+        <Label textid="caption.在表单中留空名称并提交，查看贴近输入框的提示。" height="25" width="stretch" normaltextcolor="workspace_muted"/>
+      </VBox>
+      <Button name="bubble" textid="caption.打开示例" width="110" height="32" valign="center" normalcolor="workspace_tint" hotcolor="workspace_mint" normaltextcolor="workspace_accent" borderround="6,6" cursortype="hand"/>
+    </HBox>
+    <HBox height="77" padding="16,8,14,8" childmargin="16" bkcolor="workspace_panel" borderround="8,8">
+      <Label text="U2" width="32" valign="center" normaltextcolor="workspace_accent" font="system_bold_14"/>
+      <VBox valign="center" height="50">
+        <Label textid="caption.聚光引导" height="25" font="system_bold_16" normaltextcolor="workspace_ink"/>
+        <Label textid="caption.打开工作台导览，依次查看命令、筛选和保存位置。" height="25" width="stretch" normaltextcolor="workspace_muted"/>
+      </VBox>
+      <Button name="guide" textid="caption.打开示例" width="110" height="32" valign="center" normalcolor="workspace_tint" hotcolor="workspace_mint" normaltextcolor="workspace_accent" borderround="6,6" cursortype="hand"/>
+    </HBox>
+    <HBox height="77" padding="16,8,14,8" childmargin="16" bkcolor="workspace_panel" borderround="8,8">
+      <Label text="U3" width="32" valign="center" normaltextcolor="workspace_accent" font="system_bold_14"/>
+      <VBox valign="center" height="50">
+        <Label textid="caption.环形音量旋钮" height="25" font="system_bold_16" normaltextcolor="workspace_ink"/>
+        <Label textid="caption.拖动旋钮，或用方向键调节音量，观察滑块同步。" height="25" width="stretch" normaltextcolor="workspace_muted"/>
+      </VBox>
+      <Button name="dial" textid="caption.打开示例" width="110" height="32" valign="center" normalcolor="workspace_tint" hotcolor="workspace_mint" normaltextcolor="workspace_accent" borderround="6,6" cursortype="hand"/>
+    </HBox>
+    <HBox height="77" padding="16,8,14,8" childmargin="16" bkcolor="workspace_panel" borderround="8,8">
+      <Label text="U4" width="32" valign="center" normaltextcolor="workspace_accent" font="system_bold_14"/>
+      <VBox valign="center" height="50">
+        <Label textid="caption.箭头步骤条" height="25" font="system_bold_16" normaltextcolor="workspace_ink"/>
+        <Label textid="caption.填写任务名称并继续，点击已完成的箭头回看上一步。" height="25" width="stretch" normaltextcolor="workspace_muted"/>
+      </VBox>
+      <Button name="wizard" textid="caption.打开示例" width="110" height="32" valign="center" normalcolor="workspace_tint" hotcolor="workspace_mint" normaltextcolor="workspace_accent" borderround="6,6" cursortype="hand"/>
+    </HBox>
+    <HBox height="77" padding="16,8,14,8" childmargin="16" bkcolor="workspace_panel" borderround="8,8">
+      <Label text="U5" width="32" valign="center" normaltextcolor="workspace_accent" font="system_bold_14"/>
+      <VBox valign="center" height="50">
+        <Label textid="caption.图表悬浮工具条" height="25" font="system_bold_16" normaltextcolor="workspace_ink"/>
+        <Label textid="caption.点击图表右侧半圆，试用放大、缩小和复位。" height="25" width="stretch" normaltextcolor="workspace_muted"/>
+      </VBox>
+      <Button name="tools" textid="caption.打开示例" width="110" height="32" valign="center" normalcolor="workspace_tint" hotcolor="workspace_mint" normaltextcolor="workspace_accent" borderround="6,6" cursortype="hand"/>
+    </HBox>
+    <Label name="result" height="30" width="stretch" normaltextcolor="workspace_accent"/>
+  </VBox>
+</Window>

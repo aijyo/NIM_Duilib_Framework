@@ -109,14 +109,7 @@ private:
 };
 }
 
-void ShowSettingsGallery(HWND owner)
+ui::WindowImplBase* CreateSettingsGallery()
 {
-    auto* window = new SettingsGallery;
-    auto alive = window->GetWeakFlag();
-    if (window->Create(owner, L"导航与设置", WS_OVERLAPPEDWINDOW, 0, false)) {
-        window->CenterWindow();
-        window->ShowWindow();
-    } else if (!alive.expired()) {
-        delete window;
-    }
+    return new SettingsGallery;
 }

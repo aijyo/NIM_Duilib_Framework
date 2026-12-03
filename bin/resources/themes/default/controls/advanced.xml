@@ -10,7 +10,7 @@
         <Control height="2" width="11" bkcolor="workspace_forest"/>
         <Control height="2" width="14" bkcolor="workspace_forest"/>
       </VBox>
-      <Label text="任务工作台" font="system_bold_16" normaltextcolor="white" margin="12,0,0,0" valign="center"/>
+      <Label text="任务工作台" font="system_bold_16" normaltextcolor="studio_onaccent" margin="12,0,0,0" valign="center"/>
       <Control/>
       <Button class="btn_wnd_white_min" name="minbtn" margin="6,0,6,0" valign="center" tooltiptext="最小化"/>
       <Button class="btn_wnd_white_close" name="closebtn" margin="6,0,0,0" valign="center" tooltiptext="关闭"/>
@@ -20,6 +20,7 @@
         <HBox height="28">
           <Label class="work_section" text="筛选条件" valign="center"/>
           <Control/>
+          <Button name="fold_filters" text="收起筛选" width="90" height="28" valign="center" hotcolor="workspace_tint" normaltextcolor="workspace_accent"/>
           <Button name="reset_filters" text="重置" font="system_12" normaltextcolor="workspace_accent" disabledtextcolor="workspace_muted" hotcolor="workspace_tint" borderround="5,5" width="44" height="26" valign="center"/>
         </HBox>
         <FormGrid name="form" columns="*" rows="20,38,20,38" childmargin="7" height="137" margin="0,18,0,0">
@@ -37,7 +38,7 @@
           <Control/>
           <Label name="task_count" font="system_14" normaltextcolor="workspace_muted" valign="center"/>
         </HBox>
-        <TabView name="tabs" reorderable="true" headerheight="42" tabwidth="98" tabfont="system_14" activefont="system_bold_14"
+        <TabView accentcolor="workspace_accent" name="tabs" reorderable="true" headerheight="42" tabwidth="98" tabfont="system_14" activefont="system_bold_14"
                  transition="fade-slide" transitionduration="200">
           <TabPage title="任务列表" closable="false">
             <Box margin="0,12,0,0">

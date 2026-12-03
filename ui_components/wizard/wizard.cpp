@@ -5,6 +5,40 @@
 
 namespace ui {
 namespace {
+class ArrowStep : public CheckBox {
+public:
+    ArrowStep() {
+        GlobalManager::AddDefaultTextColor(L"studio_primary", 0xff186653);
+        GlobalManager::AddDefaultTextColor(L"studio_onaccent", 0xffffffff);
+    }
+    bool completed = false;
+    std::unique_ptr<IPath> Shape() const {
+        const auto r = GetPos();
+        const int mid = (r.top + r.bottom) / 2;
+        const CPoint points[] = {{r.left,r.top},{r.right-11,r.top},{r.right,mid},
+                                 {r.right-11,r.bottom},{r.left,r.bottom},{r.left+11,mid}};
+        auto path = GlobalManager::CreatePath();
+        path->AddPolygon(points, _countof(points));
+        return path;
+    }
+    void Paint(IRenderContext* render, const UiRect&) override {
+        auto fill = IsSelected() ? L"studio_primary" : completed ? L"workspace_tint" : L"workspace_panel";
+        render->FillPath(Shape().get(), GlobalManager::CreateBrush(GlobalManager::GetTextColor(fill)).get());
+        auto rc = GetPos();
+        rc.Deflate({13,0,13,0});
+        render->DrawText(rc, GetText(), GlobalManager::GetTextColor(IsSelected() ? L"studio_onaccent" : L"workspace_ink"),
+                         L"system_bold_14", DT_SINGLELINE | DT_CENTER | DT_VCENTER | DT_END_ELLIPSIS);
+    }
+    Control* FindControl(FINDCONTROLPROC proc, LPVOID data, UINT flags, CPoint scroll = {}) override {
+        if (flags & UIFIND_HITTEST) {
+            auto point = static_cast<POINT*>(data);
+            if (!Shape()->IsContainsPoint(point->x, point->y)) return nullptr;
+        }
+        return CheckBox::FindControl(proc, data, flags, scroll);
+    }
+    void Activate() override { Button::Activate(); }
+};
+
 Control* CALLBACK FirstTabStop(Control* control, LPVOID)
 {
     return (control->GetControlFlags() & UIFLAG_TABSTOP) ? control : nullptr;
@@ -87,7 +121,7 @@ bool Wizard::AddAt(Control* child, std::size_t index)
     page->owner_ = this;
     if (!current_) current_ = page;
     page->SetVisible_(page == current_);
-    auto marker = new CheckBox;
+    CheckBox* marker = arrow_steps_ ? new ArrowStep : new CheckBox;
     marker->SetFixedWidth(DUI_LENGTH_STRETCH);
     marker->SetFixedHeight(DUI_LENGTH_STRETCH);
     marker->SetStateTextColor(kControlStateNormal, input_detail::SkinColor(input_detail::kMuted));
@@ -95,8 +129,12 @@ bool Wizard::AddAt(Control* child, std::size_t index)
     marker->SetAttribute(L"selectedtextcolor", input_detail::SkinColor(input_detail::kAccent));
     marker->SetTextStyle(DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
     if (!step_class_.empty()) input_detail::SetPartClass(marker, this, step_class_);
-    marker->SetMouseEnabled(false);
-    marker->SetKeyboardEnabled(false);
+    marker->SetMouseEnabled(arrow_steps_);
+    marker->SetKeyboardEnabled(arrow_steps_);
+    if (arrow_steps_) marker->AttachClick([this, page](EventArgs*) {
+        if (!busy_ && !finished_ && GetItemIndex(page) < GetCurrentStep()) ShowStep(page);
+        return true;
+    });
     header_->AddAt(marker, index);
     finished_ = false;
     Refresh();
@@ -160,6 +198,11 @@ void Wizard::Refresh()
         marker->SetText(std::to_wstring(i + 1) + L"  " + GetItemAt(i)->GetTitle());
         marker->SetToolTipText(GetItemAt(i)->GetTitle());
         marker->Selected(i == current, false);
+        if (auto arrow = dynamic_cast<ArrowStep*>(marker)) {
+            arrow->completed = i < current;
+            arrow->SetEnabled(IsEnabled() && i < current);
+            arrow->Invalidate();
+        }
     }
     next_->SetText(current >= 0 && current == GetCount() - 1 ? finish_text_ : next_text_);
     next_->SetEnabled(IsEnabled() && current >= 0 && !finished_);
@@ -231,7 +274,8 @@ void Wizard::ApplyButtonClasses()
 
 void Wizard::SetAttribute(const std::wstring& name, const std::wstring& value)
 {
-    if (name == L"headerclass") input_detail::SetPartClass(header_, this, value);
+    if (name == L"arrowsteps") arrow_steps_ = value == L"true";
+    else if (name == L"headerclass") input_detail::SetPartClass(header_, this, value);
     else if (name == L"contentclass") input_detail::SetPartClass(pages_, this, value);
     else if (name == L"footerclass") input_detail::SetPartClass(footer_, this, value);
     else if (name == L"stepclass") {

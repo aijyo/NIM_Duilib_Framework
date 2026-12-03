@@ -62,6 +62,7 @@ private:
     HBox* footer_;
     Button *cancel_, *back_, *next_;
     WizardPage* current_ = nullptr;
+    bool arrow_steps_ = false;
     bool busy_ = false;
     bool finished_ = false;
     std::wstring next_text_, finish_text_, step_class_, button_class_, back_class_, next_class_, cancel_class_;

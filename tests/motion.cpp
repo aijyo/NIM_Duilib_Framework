@@ -72,9 +72,45 @@ public:
             </MotionBox>
             <Button name="next" height="16"><Event type="click" receiver="motion"
                 applyattribute="motionaction=&quot;play&quot;"/></Button>
+            <Button name="reminder" attention="true" width="80" height="26" margin="12,8,0,0" normalcolor="black"/>
         </VBox></Window>)";
     }
 };
+
+void CheckButtonReminder(MotionWindow& host, const ui::UiRect& windowRect)
+{
+    auto* button = static_cast<ui::Button*>(host.FindControl(L"reminder"));
+    Check(button != nullptr, "ordinary XML button with attention");
+    const auto face = button->GetPos();
+    const ui::CPoint outside((face.left + face.right) / 2, face.top - 2);
+    ui::RenderContext_GdiPlus render;
+    render.Resize(windowRect.GetWidth(), windowRect.GetHeight());
+    const auto haloVisible = [&] {
+        render.DrawColor(windowRect, 0xffffffff);
+        button->AlphaPaint(&render, windowRect);
+        return ::GetPixel(render.GetDC(), outside.x, outside.y) != RGB(255, 255, 255);
+    };
+    PumpUntil(haloVisible);
+    Check(button->GetPos().Equal(face) && host.FindControl(outside) != button,
+          "button glow leaves layout and hit testing unchanged");
+    const auto clicks = std::make_shared<int>(0);
+    button->AttachClick([clicks](ui::EventArgs*) { ++*clicks; return true; });
+    ui::EventArgs key;
+    key.Type = ui::kEventKeyDown;
+    key.chKey = VK_RETURN;
+    button->HandleMessage(key);
+    Check(*clicks == 1 && !haloVisible(), "Enter removes the halo and delivers one click");
+    button->SetAttention(true);
+    PumpUntil(haloVisible);
+    button->SetEnabled(false);
+    button->SetEnabled(true);
+    Check(!haloVisible(), "disabling the button dismisses its second reminder");
+    button->SetAttention(true);
+    PumpUntil(haloVisible);
+    button->SetInternVisible(false);
+    button->SetInternVisible(true);
+    Check(!haloVisible(), "a hidden reminder does not reappear with its parent");
+}
 
 void CheckBox()
 {
@@ -136,6 +172,7 @@ void CheckBox()
     box->SetInternVisible(false);
     Check(!box->IsPlaying() && done == 3 && box->GetProgress() == 1, "parent hide cancels active run");
     box->SetInternVisible(true);
+    CheckButtonReminder(*host, windowRect);
     box->SetDuration(20);
     box->Play();
     ::DestroyWindow(hwnd);

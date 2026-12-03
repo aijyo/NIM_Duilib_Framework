@@ -9,11 +9,11 @@
   <Class name="task_step" font="system_14" normaltextcolor="workspace_muted" selectedtextcolor="workspace_accent"
          selectednormalcolor="workspace_tint" borderround="6,6" align="center,vcenter" singleline="true" endellipsis="true"/>
   <Class name="task_body" padding="2,18,2,8"/>
-  <Class name="task_footer" height="50" childmargin="8"/>
+  <Class name="task_footer" height="50" childmargin="8" padding="0,0,6,0"/>
   <Class name="task_button" width="88" height="34" font="system_bold_14" normalcolor="workspace_panel"
          normaltextcolor="workspace_ink" hotcolor="workspace_tint" pushedcolor="workspace_mint"
          disabledtextcolor="workspace_muted" disabledcolor="workspace_panel" borderround="6,6" cursortype="hand"/>
-  <Class name="task_primary" width="96" normalcolor="workspace_accent" normaltextcolor="white"
+  <Class name="task_primary" width="96" normalcolor="studio_primary" normaltextcolor="studio_onaccent"
          hotcolor="workspace_forest" pushedcolor="workspace_ink"/>
   <Class name="task_choice" height="40" width="stretch" font="system_14" normaltextcolor="workspace_ink"
          selectedtextcolor="workspace_accent" selectednormalcolor="workspace_tint" selectedhotcolor="workspace_tint"
@@ -22,11 +22,11 @@
   <Class name="task_value" width="stretch" height="34" align="left" textpadding="0,8,0,0" font="system_14" normaltextcolor="workspace_ink" singleline="true" endellipsis="true"/>
   <VBox bkcolor="white">
     <HBox height="46" bkcolor="workspace_forest" padding="20,0,16,0">
-      <Label text="新建任务" font="system_bold_18" normaltextcolor="white" valign="center"/>
+      <Label text="新建任务" font="system_bold_18" normaltextcolor="studio_onaccent" valign="center"/>
       <Control/>
       <Button class="btn_wnd_white_close" name="closebtn" valign="center" tooltiptext="关闭"/>
     </HBox>
-    <Wizard name="task_wizard" padding="22,14,22,8" headerclass="task_steps" stepclass="task_step"
+    <Wizard name="task_wizard" arrowsteps="true" padding="22,14,22,8" headerclass="task_steps" stepclass="task_step"
             contentclass="task_body" footerclass="task_footer" buttonclass="task_button"
             nextbuttonclass="task_primary" finishtext="创建任务">
       <WizardPage title="任务信息">
@@ -58,7 +58,7 @@
           <HBox height="34"><Label class="task_key" text="初始状态"/><Label class="task_value" name="task_confirm_status"/></HBox>
         </VBox>
         <Label class="task_error" name="task_save_error" text="未能保存，请处理表格中正在编辑的内容后重试。" height="auto"
-               width="stretch" multiline="true" margin="0,8,0,0" visible="false"/>
+               width="stretch" singleline="false" margin="0,8,0,0" visible="false"/>
       </WizardPage>
     </Wizard>
   </VBox>

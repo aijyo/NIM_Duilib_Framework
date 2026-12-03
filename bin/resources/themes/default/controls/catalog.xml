@@ -7,7 +7,7 @@
          hotcolor="workspace_tint" pushedcolor="workspace_mint" borderround="5,5" cursortype="hand"/>
   <VBox bkcolor="white">
     <HBox height="48" bkcolor="workspace_forest" padding="20,0,14,0">
-      <Label text="课程目录" font="system_bold_18" normaltextcolor="white" valign="center"/>
+      <Label text="课程目录" font="system_bold_18" normaltextcolor="studio_onaccent" valign="center"/>
       <Control/>
       <Button class="btn_wnd_white_min" name="minbtn" valign="center" margin="0,0,12,0" tooltiptext="最小化"/>
       <Button class="btn_wnd_white_close" name="closebtn" valign="center" tooltiptext="关闭"/>
@@ -52,7 +52,7 @@
       <VBox width="348" padding="16,18,16,16" bkcolor="workspace_panel">
         <Label class="catalog_title" text="课程按钮预览" height="30"/>
         <HBox height="64" bkcolor="white" padding="12,0,12,0" margin="0,6,0,4" bordercolor="workspace_line" bordersize="1" borderround="7,7">
-          <CatalogPreviewButton name="preview" width="stretch" height="36" valign="center" font="system_bold_14" normaltextcolor="white"
+          <CatalogPreviewButton name="preview" width="stretch" height="36" valign="center" font="system_bold_14" normaltextcolor="studio_onaccent"
                   disabledcolor="workspace_line" disabledtextcolor="workspace_muted" borderround="5,5"/>
         </HBox>
         <Label class="catalog_label" name="preview_status" height="22"/>

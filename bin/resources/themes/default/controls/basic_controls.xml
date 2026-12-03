@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window>
+  <Class name="basic_choice" width="stretch" height="24" textpadding="24,0,0,0" font="system_12" normaltextcolor="workspace_ink" align="left,vcenter" cursortype="hand"/>
+  <Class name="basic_group" height="24" font="system_bold_14" normaltextcolor="workspace_ink" align="left,vcenter"/>
+  <Class name="basic_button" width="98" height="31" font="system_bold_14" borderround="7,7" cursortype="hand"/>
+  <VBox bkcolor="studio_surface" padding="24,14,24,20">
+    <Label textid="caption.基础控件" font="system_bold_22" normaltextcolor="workspace_ink" height="46" align="left,vcenter"/>
+    <TabView accentcolor="workspace_accent" name="basic_tabs" tabwidth="128" headerheight="40" selectedindex="0">
+      <TabPage title="控件预览" closable="false" padding="0,16,0,0">
+        <VBox padding="16,14,16,14" bkcolor="workspace_panel" borderround="10,10" height="172">
+          <HBox height="146" childmargin="14">
+            <VBox width="100" childmargin="4">
+              <Label class="basic_group" text="按钮"/>
+              <Button class="basic_button" textid="caption.主按钮" normalcolor="studio_primary" hotcolor="workspace_forest" normaltextcolor="studio_onaccent"/>
+              <Button class="basic_button" textid="caption.次按钮" normalcolor="studio_surface" bordersize="1" bordercolor="workspace_line" normaltextcolor="workspace_ink" hotcolor="workspace_tint"/>
+              <Button class="basic_button" textid="caption.危险操作" normalcolor="preset_error_bg" normaltextcolor="preset_error_ink" hotcolor="workspace_tint"/>
+            </VBox>
+            <VBox width="110" childmargin="6">
+              <Label class="basic_group" text="复选框"/>
+              <StudioCheckBox class="basic_choice" text="选项一" selected="true"/>
+              <StudioCheckBox class="basic_choice" text="选项二"/>
+              <StudioCheckBox class="basic_choice" text="选项三"/>
+            </VBox>
+            <VBox width="110" childmargin="6">
+              <Label class="basic_group" text="单选框"/>
+              <StudioOption class="basic_choice" group="option_group" text="选项一" selected="true"/>
+              <StudioOption class="basic_choice" group="option_group" text="选项二"/>
+              <StudioOption class="basic_choice" group="option_group" text="选项三"/>
+            </VBox>
+            <VBox childmargin="6">
+              <Label class="basic_group" text="列表"/>
+              <VListBox class="list" name="list" padding="6,4,6,4" bordersize="1" bordercolor="workspace_line"/>
+            </VBox>
+            <VBox childmargin="6">
+              <Label class="basic_group" text="树形视图"/>
+              <TreeView class="list" name="tree" padding="6,4,6,4" bordersize="1" bordercolor="workspace_line"/>
+            </VBox>
+          </HBox>
+        </VBox>
+        <VBox margin="0,16,0,0" padding="16,14,16,14" bkcolor="workspace_panel" borderround="10,10" height="148">
+          <HBox height="102" childmargin="22">
+            <VBox childmargin="6">
+              <Label class="basic_group" text="下拉框与输入框" width="stretch"/>
+              <Box height="30">
+                <Combo class="list" name="combo" height="30" padding="6" bkcolor="studio_surface" bordercolor="workspace_line" bordersize="1" borderround="5,5"/>
+                <Label text="▾" mouse="false" halign="right" valign="center" margin="0,0,8,0" normaltextcolor="workspace_muted"/>
+              </Box>
+              <RichEdit class="simple" height="30" bkcolor="studio_surface" bordercolor="workspace_line" bordersize="1" borderround="5,5" padding="6,6,6,0" promptmode="true" prompttext="输入文本" promptcolor="lightcolor"/>
+            </VBox>
+            <VBox childmargin="6">
+              <Label class="basic_group" text="进度与滑块"/>
+              <HBox height="30" childmargin="10">
+                <Control width="auto" height="auto" bkimage="../public/animation/ani_loading.gif" valign="center"/>
+                <Progress class="progress_blue" name="progress" value="0"/>
+              </HBox>
+              <HBox height="30" childmargin="10">
+                <Control width="auto" height="auto" bkimage="set_speaker.png" valign="center"/>
+                <Slider class="slider_green" name="volume_slider" max="100" value="70"/>
+              </HBox>
+            </VBox>
+            <VolumeDial name="volume" width="76" height="76" valign="center" tooltiptextid="caption.按住拖动，或使用方向键"/>
+            <CircleProgress name="circleprogress" circular="true" height="80" width="80" valign="center"
+              circlewidth="10" bgcolor="gray" fgcolor="green" clockwise="true" min="0" max="100" value="0"
+              textpadding="10,32,10,10" normaltextcolor="darkcolor" indicator="logo_18x18.png"/>
+          </HBox>
+        </VBox>
+      </TabPage>
+      <TabPage title="皮肤 XML" closable="false" padding="0,12,0,0">
+        <RichEdit class="prompt" name="edit" margin="0,6,0,0" padding="10,8,10,8" bkcolor="workspace_panel"
+          width="stretch" height="stretch" multiline="true" vscrollbar="true" hscrollbar="true"
+          autovscroll="true" normaltextcolor="workspace_ink" wantreturnmsg="true" rich="true"/>
+      </TabPage>
+    </TabView>
+  </VBox>
+</Window>

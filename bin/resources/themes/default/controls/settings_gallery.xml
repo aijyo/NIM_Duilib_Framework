@@ -15,11 +15,11 @@
   <Class name="gallery_current" height="32" valign="center" font="system_bold_14" normaltextcolor="workspace_ink"/>
   <Class name="gallery_separator" height="32" valign="center" font="system_14" normaltextcolor="workspace_muted"/>
   <Class name="gallery_dialog_title" font="system_bold_18" normaltextcolor="workspace_ink"/>
-  <Class name="gallery_confirm" normalcolor="workspace_accent" hotcolor="workspace_forest" pushedcolor="workspace_forest" normaltextcolor="white"/>
+  <Class name="gallery_confirm" normalcolor="studio_primary" hotcolor="workspace_forest" pushedcolor="workspace_forest" normaltextcolor="studio_onaccent"/>
   <Box bkcolor="white">
     <VBox>
       <HBox height="44" padding="18,0,12,0" bkcolor="workspace_forest">
-        <Label text="导航与设置" valign="center" font="system_bold_16" normaltextcolor="white"/>
+        <Label text="导航与设置" valign="center" font="system_bold_16" normaltextcolor="studio_onaccent"/>
         <Control/>
         <Button class="btn_wnd_white_min" name="minbtn" valign="center" margin="0,0,10,0" tooltiptext="最小化"/>
         <Button class="btn_wnd_white_close" name="closebtn" valign="center" tooltiptext="关闭"/>

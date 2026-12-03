@@ -1,3 +1,3 @@
 #pragma once
 
-void ShowCourseGallery(HWND owner);
+ui::WindowImplBase* CreateCourseGallery();

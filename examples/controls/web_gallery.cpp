@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "settings_gallery.h"
+#include "gallery_resources.h"
 #include "ui_components/webview2/webview2.h"
 
 namespace {
@@ -14,22 +15,26 @@ public:
     void InitWindow() override
     {
         auto* web = static_cast<nim_comp::WebView2*>(FindControl(L"web"));
+        web_ = web;
+        web->AttachNavigationCompleted([this](bool ok) { if (ok) UpdateAppearance(); });
         static_cast<ui::Button*>(FindControl(L"reload"))->AttachClick([web](ui::EventArgs*) {
             web->Reload();
             return true;
         });
     }
+    LRESULT HandleMessage(UINT message, WPARAM w, LPARAM l) override {
+        if (message == ui::GlobalManager::GetSkinChangedMessage()) UpdateAppearance();
+        return WindowImplBase::HandleMessage(message,w,l);
+    }
+private:
+    void UpdateAppearance() {
+        if (web_) web_->PostWebMessage(std::wstring(gallery::English() ? L"en" : L"zh") + (gallery::Dark() ? L":dark" : L":light"));
+    }
+    nim_comp::WebView2* web_ = nullptr;
 };
 }
 
-void ShowWebGallery(HWND owner)
+ui::WindowImplBase* CreateWebGallery()
 {
-    auto* window = new WebGallery;
-    auto alive = window->GetWeakFlag();
-    if (window->Create(owner, L"WebView2 网页", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, 0, false)) {
-        window->CenterWindow();
-        window->ShowWindow();
-    } else if (!alive.expired()) {
-        delete window;
-    }
+    return new WebGallery;
 }

@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "presets_form.h"
+#include "studio_controls.h"
 #include "ui_components/presets/feedback.h"
 #include "ui_components/presets/path_picker.h"
 #include "ui_components/presets/validation_field.h"
@@ -77,8 +78,9 @@ public:
         static_cast<ui::Button*>(FindControl(L"remove_resources"))->AttachClick([this](ui::EventArgs*) {
             RemoveSelected(); return true;
         });
-        name_->AttachTextChange([this](ui::EventArgs*) { UpdateResetButton(); return true; });
-        picker_->AttachPathChange([this](ui::EventArgs*) { UpdateResetButton(); return true; });
+        bubble_ = static_cast<gallery::ValidationBubble*>(FindControl(L"validation_bubble"));
+        name_->AttachTextChange([this](ui::EventArgs*) { bubble_->Dismiss(); UpdateResetButton(); return true; });
+        picker_->AttachPathChange([this](ui::EventArgs*) { bubble_->Dismiss(); UpdateResetButton(); return true; });
         search_->AttachTextChange([this](ui::EventArgs*) { RefreshList(); return true; });
         grid_->AttachSelect([this](ui::EventArgs*) { UpdateSelection(); return true; });
         empty_->AttachAction([this](ui::EventArgs*) {
@@ -116,6 +118,7 @@ public:
 private:
     void SetFolderMode(bool folder)
     {
+        if (bubble_) bubble_->Dismiss();
         folder_ = folder;
         picker_->SetAttribute(L"mode", folder ? L"folder" : L"open");
         picker_->SetAttribute(L"title", folder ? L"选择资料文件夹" : L"选择资料文件");
@@ -151,6 +154,8 @@ private:
     void AddResource()
     {
         if (!ui::ValidationField::ValidateAll(form_)) {
+            auto* field = name_field_->GetError().empty() ? path_field_ : name_field_;
+            bubble_->Show(field == name_field_ ? static_cast<ui::Control*>(name_) : picker_, field->GetError());
             const bool pathError = name_field_->GetError().empty() &&
                 !nbase::StringTrim(picker_->GetPath().c_str()).empty();
             Notify(pathError ? ui::InfoBar::Severity::Error : ui::InfoBar::Severity::Warning,
@@ -235,6 +240,7 @@ private:
         Notify(ui::InfoBar::Severity::Success, L"已从清单移除 " + std::to_wstring(count) + L" 项。");
     }
 
+    gallery::ValidationBubble* bubble_ = nullptr;
     ui::Box* form_;
     ui::ValidationField *name_field_, *path_field_;
     ui::RichEdit *name_, *search_;
@@ -249,11 +255,7 @@ private:
 };
 }  // namespace
 
-void ShowPresetsForm(HWND owner)
+ui::WindowImplBase* CreatePresetsForm()
 {
-    auto* window = new PresetsForm;
-    if (window->Create(owner, L"资料清单", WS_OVERLAPPEDWINDOW, 0)) {
-        window->CenterWindow();
-        window->ShowWindow();
-    }
+    return new PresetsForm;
 }

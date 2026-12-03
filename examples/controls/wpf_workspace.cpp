@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "wpf_workspace.h"
+#include "studio_controls.h"
 #include "ui_components/advanced_controls.h"
 #include "ui_components/accessibility/accessible_window.h"
 
@@ -18,6 +19,13 @@ public:
         auto profile = static_cast<ui::RichEdit*>(FindControl(L"profile"));
         auto groups = static_cast<ui::CollectionEditor*>(FindControl(L"groups"));
         auto files = static_cast<ui::FileDropZone*>(FindControl(L"files"));
+        auto* tour = static_cast<gallery::GuideLayer*>(FindControl(L"tour_layer"));
+        auto startTour = [this, tour, grid, filter]() {
+            static_cast<ui::TabView*>(FindControl(L"pages"))->SelectItem(0);
+            tour->Start({{grid, L"查看可用命令"}, {filter, L"在这里筛选命令"}, {FindControl(L"save"), L"更改后保存名称"}});
+        };
+        static_cast<ui::Button*>(FindControl(L"tour"))->AttachClick([startTour](ui::EventArgs*) { startTour(); return true; });
+        startTour();
         accessibility_.reset(new ui::AccessibleWindow(*this));
         accessibility_->Add(*FindControl(L"closebtn"), L"关闭配置工作台", ROLE_SYSTEM_PUSHBUTTON, L"关闭");
         accessibility_->Add(*FindControl(L"help"), L"编辑说明", ROLE_SYSTEM_PUSHBUTTON, L"显示说明");
@@ -122,10 +130,7 @@ private:
 };
 }
 
-void ShowWpfWorkspace(HWND owner) {
-    auto window = new WpfWorkspace;
-    if (window->Create(owner, L"配置工作台", WS_OVERLAPPEDWINDOW, 0)) {
-        window->CenterWindow();
-        window->ShowWindow();
-    }
+ui::WindowImplBase* CreateWpfWorkspace()
+{
+    return new WpfWorkspace;
 }

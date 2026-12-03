@@ -1,3 +1,3 @@
 #pragma once
 
-void ShowStockChartForm(HWND owner);
+ui::WindowImplBase* CreateStockChartForm();

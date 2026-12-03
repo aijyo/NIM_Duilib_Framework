@@ -26,6 +26,11 @@
       border-radius: 6px; border: 1px solid #cbd7d1; padding: 5px 15px; }
     button[aria-pressed="true"] { color: white; background: #243e35; border-color: #243e35; }
     button:focus-visible { outline: 2px solid #317762; outline-offset: 2px; }
+    html[data-theme="dark"] { color-scheme: dark; }
+    html[data-theme="dark"] body { background:#232932; color:#f0f3f9; }
+    html[data-theme="dark"] p { color:#b1bdcf; }
+    html[data-theme="dark"] button { color:#e9f0ff; background:#303b4c; border-color:#506078; }
+    html[data-theme="dark"] button[aria-pressed="true"] { background:#416fc5; }
   </style>
 </head>
 <body>
@@ -44,6 +49,22 @@
   <script>
     const sample = document.querySelector(".sample");
     const buttons = document.querySelectorAll("button");
+    const words = {
+      en: ["Theme colors", "Choose a palette to preview its primary color and two tints.", "Pine", "Indigo", "Terracotta", "Select palette"],
+      zh: ["主题色样本", "选择一组配色，预览主色与两档浅色。", "松绿", "靛蓝", "陶土", "选择配色"]
+    };
+    window.chrome?.webview?.addEventListener("message", e => {
+      const [locale, theme] = String(e.data).split(":");
+      if (!Object.hasOwn(words, locale)) return;
+      document.documentElement.lang = locale;
+      document.documentElement.dataset.theme = theme;
+      const copy = words[locale];
+      document.title = document.querySelector("h1").textContent = copy[0];
+      document.querySelector("p").textContent = copy[1];
+      document.querySelector(".choices").setAttribute("aria-label", copy[5]);
+      buttons.forEach((button, i) => { button.textContent = copy[i + 2]; });
+      sample.querySelector("strong").textContent = document.querySelector('[aria-pressed="true"]').textContent;
+    });
     for (const button of buttons) {
       button.addEventListener("click", () => {
         for (const choice of buttons)

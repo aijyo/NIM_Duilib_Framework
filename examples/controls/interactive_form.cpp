@@ -455,11 +455,7 @@ private:
 
 } // namespace
 
-void ShowInteractiveForm(HWND parent)
+ui::WindowImplBase* CreateInteractiveForm()
 {
-    auto* window = new InteractiveForm;
-    if (window->Create(parent, L"树勾选 · 数值微调 · 可编辑表格", WS_OVERLAPPEDWINDOW, 0)) {
-        window->CenterWindow();
-        window->ShowWindow();
-    }
+    return new InteractiveForm;
 }

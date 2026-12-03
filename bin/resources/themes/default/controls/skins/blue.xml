@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Global>
+  <TextColor name="studio_surface" value="#FFFFFFFF"/>
+  <TextColor name="studio_canvas" value="#FFF1F5FB"/>
+  <TextColor name="studio_onaccent" value="#FFFFFFFF"/>
+  <TextColor name="studio_rail" value="#FFEAF0FA"/>
+  <TextColor name="button_attention" value="#FF467CDD"/>
+  <TextColor name="studio_primary" value="#FF2659B8"/>
+  <TextColor name="studio_alert" value="#FFBA413D"/>
+  <TextColor name="studio_success" value="#FF1B805C"/>
+  <TextColor name="workspace_ink" value="#FF182840"/>
+  <TextColor name="workspace_muted" value="#FF536681"/>
+  <TextColor name="workspace_line" value="#FFCED9E9"/>
+  <TextColor name="workspace_accent" value="#FF275EBD"/>
+  <TextColor name="workspace_panel" value="#FFF1F5FB"/>
+  <TextColor name="workspace_forest" value="#FF274A78"/>
+  <TextColor name="workspace_tint" value="#FFE3EDFF"/>
+  <TextColor name="workspace_mint" value="#FFCCDEFC"/>
+  <TextColor name="white" value="#FFFFFFFF"/>
+  <TextColor name="bk_wnd_lightcolor" value="#FFFFFFFF"/>
+  <TextColor name="bk_wnd_darkcolor" value="#FFF1F5FB"/>
+  <TextColor name="bk_listitem_hovered" value="#FFE9F0FC"/>
+  <TextColor name="bk_listitem_selected" value="#FFDBE9FF"/>
+  <TextColor name="bk_menuitem_hovered" value="#FFE9F0FC"/>
+  <TextColor name="bk_menuitem_selected" value="#FFDBE9FF"/>
+  <TextColor name="textdefaultcolor" value="#FF182840"/>
+  <TextColor name="textdefaultdisablecolor" value="#FF788698"/>
+  <TextColor name="darkcolor" value="#FF203554"/>
+  <TextColor name="dark_gray" value="#FF4E607A"/>
+  <TextColor name="lightcolor" value="#FF60728D"/>
+  <TextColor name="green" value="#FF3871CB"/>
+  <TextColor name="blue" value="#FF275EBD"/>
+  <TextColor name="preset_info_bg" value="#FFE5EDFC"/>
+  <TextColor name="preset_info_ink" value="#FF2C5588"/>
+  <TextColor name="preset_warning_bg" value="#FFFFF1D5"/>
+  <TextColor name="preset_warning_ink" value="#FF805018"/>
+  <TextColor name="preset_error_bg" value="#FFFDEBEA"/>
+  <TextColor name="preset_error_ink" value="#FFA23D38"/>
+  <TextColor name="tab_rule" value="#FFCED9E9"/>
+  <TextColor name="tab_hover" value="#FFE3EDFF"/>
+  <TextColor name="tab_focus" value="#FFF1F5FB"/>
+  <TextColor name="tab_inactive_text" value="#FF536681"/>
+  <Class name="studio_min" width="auto" height="auto" forenormalimage="file='../public/button/btn_wnd_gray_min.png' dest='4,4,16,16'" normalimage="" hotimage="../public/button/btn_wnd_gray_min_hovered.png" pushedimage="../public/button/btn_wnd_gray_min_pushed.png"/>
+  <Class name="studio_max" width="auto" height="auto" forenormalimage="file='../public/button/btn_wnd_gray_max.png' dest='4,4,16,16'" normalimage="" hotimage="../public/button/btn_wnd_gray_max_hovered.png" pushedimage="../public/button/btn_wnd_gray_max_pushed.png"/>
+  <Class name="studio_close" width="20" height="20" normalimage="file='../public/button/btn_wnd_gray_close.png' dest='4,4,16,16'" hotimage="../public/button/btn_wnd_white_close_hovered.png" pushedimage="../public/button/btn_wnd_white_close_pushed.png" fadehot="false"/>
+  <Class name="studio_restore" width="auto" height="auto" forenormalimage="file='../public/button/btn_wnd_gray_restore.png' dest='4,4,16,16'" normalimage="" hotimage="../public/button/btn_wnd_gray_restore_hovered.png" pushedimage="../public/button/btn_wnd_gray_restore_pushed.png"/>
+</Global>

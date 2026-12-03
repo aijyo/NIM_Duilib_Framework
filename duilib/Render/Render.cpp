@@ -500,12 +500,16 @@ void RenderContext_GdiPlus::DrawRoundRect(const UiRect& rc, const CSize& roundSi
 	graphics.DrawPath(&pen, &pPath);
 }
 
-void RenderContext_GdiPlus::DrawText(const UiRect& rc, const std::wstring& strText, DWORD dwTextColor, const std::wstring& strFontId, UINT uStyle, BYTE uFade /*= 255*/, bool bLineLimit /*= false*/)
+void RenderContext_GdiPlus::DrawText(const UiRect& rc, const std::wstring& sourceText, DWORD dwTextColor, const std::wstring& strFontId, UINT uStyle, BYTE uFade /*= 255*/, bool bLineLimit /*= false*/)
 {
 	ASSERT(::GetObjectType(m_hDC) == OBJ_DC || ::GetObjectType(m_hDC) == OBJ_MEMDC);
-	if (strText.empty()) return;
+	if (sourceText.empty()) return;
 
-	Gdiplus::Graphics graphics(m_hDC);
+	const auto& translate = MutiLanSupport::GetInstance()->GetDisplayTranslator();
+    std::wstring translated;
+    if (translate) translated = translate(sourceText);
+    const auto& strText = translate ? translated : sourceText;
+    Gdiplus::Graphics graphics(m_hDC);
 	Gdiplus::Font font(m_hDC, GlobalManager::GetFont(strFontId));
 	Gdiplus::RectF rcPaint((Gdiplus::REAL)rc.left, (Gdiplus::REAL)rc.top, (Gdiplus::REAL)(rc.right - rc.left), (Gdiplus::REAL)(rc.bottom - rc.top));
 	int alpha = dwTextColor >> 24;
@@ -597,9 +601,13 @@ void RenderContext_GdiPlus::FillPath(const IPath* path, const IBrush* brush)
 	graphics.FillPath(((Brush_Gdiplus*)brush)->GetBrush(), ((Path_Gdiplus*)path)->GetPath());
 }
 
-ui::UiRect RenderContext_GdiPlus::MeasureText(const std::wstring& strText, const std::wstring& strFontId, UINT uStyle, int width /*= DUI_NOSET_VALUE*/)
+ui::UiRect RenderContext_GdiPlus::MeasureText(const std::wstring& sourceText, const std::wstring& strFontId, UINT uStyle, int width /*= DUI_NOSET_VALUE*/)
 {
-	Gdiplus::Graphics graphics(m_hDC);
+	const auto& translate = MutiLanSupport::GetInstance()->GetDisplayTranslator();
+    std::wstring translated;
+    if (translate) translated = translate(sourceText);
+    const auto& strText = translate ? translated : sourceText;
+    Gdiplus::Graphics graphics(m_hDC);
 	Gdiplus::Font font(m_hDC, GlobalManager::GetFont(strFontId));
 	Gdiplus::RectF bounds;
 

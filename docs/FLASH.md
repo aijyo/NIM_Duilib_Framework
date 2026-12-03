@@ -6,7 +6,7 @@
 
 ## 运行示例
 
-启动控件总演示 `bin/controls64_d.exe`，点击标题栏里的 **Flash 课件**。课件在总演示进程中打开，关闭后可以继续体验其他控件。这个入口使用普通顶层窗口承载 WebView2，与主窗口的分层阴影兼容。[主窗口皮肤](../bin/resources/themes/default/controls/controls.xml) · [共享课件窗口](../examples/flash/lesson_window.cpp)
+启动控件总演示 `bin/controls64_d.exe`，选择左侧的 **Flash 课件**，即可在右侧播放本地 SWF。切换到其他示例再返回时，仍使用同一个播放器。[主窗口皮肤](../bin/resources/themes/default/controls/controls.xml) · [共享课件窗口](../examples/flash/lesson_window.cpp)
 
 1. 在 Windows 10 或 11 上安装 Microsoft Edge WebView2 Evergreen 运行时，执行 `py -3 tools/fetch_ruffle.py`，将 Ruffle 部署到 `bin/ruffle/`。[运行时与离线分发](RUFFLE-RUNTIME.md)
 2. 准备 Visual Studio 2022 C++ 工具集和 Windows SDK。Flash 库使用 NuGet 的 `Microsoft.Web.WebView2` 版本 `1.0.3179.45`。使用本机 NuGet 全局缓存，或用下方命令将 SDK 还原到示例解决方案的 `packages` 目录。[官方 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3179.45)

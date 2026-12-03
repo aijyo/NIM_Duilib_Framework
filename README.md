@@ -9,14 +9,14 @@ NIM Duilib 包含了一整套桌面软件的开发部件，与其说这是一个
 
 ## 特色
 
- - 多国语言支持
- - 通用样式支持
+ - Controls 演示默认使用浅色蓝和简体中文。右上角可独立切换深色石墨和 English，左侧“动画”和“异形控件”提供可操作的示例。
+ - 多国语言和通用样式支持
  - 表单校验、路径选择、空结果面板、页内通知和命令工具栏可直接写进 XML。在 Controls 总演示中点击“表单与反馈”可体验五种预设。[用法与样式](docs/CONTROL-PRESETS.md)
  - DPI 缩放支持
  - GIF 动画支持
- - UI 动画可用 XML 为一组控件配置淡入、滑入和组合过渡，也可在 C++ 中按帧更新业务属性。打开 Controls 标题栏的“动画”即可预览。[动画接入](ui_components/advanced_controls.md#ui-动画)
+ - UI 动画可用 XML 为一组控件配置淡入、滑入和组合过渡，也可在 C++ 中按帧更新业务属性。打开 Controls 左侧功能列表的“动画”即可预览。[动画接入](ui_components/advanced_controls.md#ui-动画)
  - CEF 浏览器控件支持旧版 2623 工程和现代 CEF 158 的沙箱多进程模式。[构建与迁移](docs/CEF.md)
- - 可选的 `FlashPlayer` 控件可以在窗口中离线播放本地 SWF。打开 Controls 总演示，点击标题栏的“Flash 课件”即可体验。[运行与接入](docs/FLASH.md)
+ - 可选的 `FlashPlayer` 控件可以在窗口中离线播放本地 SWF。打开 Controls 总演示，选择左侧的“Flash 课件”即可体验。[运行与接入](docs/FLASH.md)
  - 触控设备支持（Surface、Wacom）
  - 抽象渲染接口（为其他渲染引擎提供支持）
 

@@ -88,6 +88,7 @@
 #include "Utils/Shadow.h"
 
 #include "Animation/AnimationPlayer.h"
+#include "Animation/MotionTimeline.h"
 #include "Animation/AnimationManager.h"
 
 #include "Render/IRender.h"

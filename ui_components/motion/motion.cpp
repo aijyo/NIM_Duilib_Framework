@@ -1,31 +1,11 @@
 #include "stdafx.h"
 #include "motion.h"
-#include <chrono>
 #include <cmath>
 #include <cerrno>
 #include <cwchar>
 
 namespace ui {
 namespace {
-
-using Clock = std::chrono::steady_clock;
-
-double Ease(double t, MotionEasing easing)
-{
-    switch (easing) {
-    case MotionEasing::EaseIn: return t * t;
-    case MotionEasing::EaseOut: return t * (2 - t);
-    case MotionEasing::EaseInOut:
-        return t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
-    default: return t;
-    }
-}
-
-bool SystemAllowsAnimation()
-{
-    BOOL allowed = TRUE;
-    return !::SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &allowed, 0) || allowed;
-}
 
 bool ParseInt(const std::wstring& text, int& result)
 {
@@ -38,44 +18,6 @@ bool ParseInt(const std::wstring& text, int& result)
 }
 
 } // namespace
-
-void MotionTimeline::Cancel()
-{
-    run_.Cancel();
-    playing_ = false;
-}
-
-void MotionTimeline::Play(int durationMs, MotionEasing easing, Frame frame, Completion complete)
-{
-    Cancel();
-    if (!frame) return;
-    const auto run = run_.GetWeakFlag();
-    playing_ = true;
-    if (durationMs <= 0) {
-        frame(1);
-        if (run.expired()) return;
-        Cancel();
-        if (complete) complete();
-        return;
-    }
-    const auto start = Clock::now();
-    frame(0);
-    if (run.expired()) return;
-    // TimerManager checks run immediately before dispatch. Check again after every user callback
-    // because it may cancel, replay, or destroy the timeline while the current tick is executing.
-    auto tick = [this, run, start, durationMs, easing, frame, complete]() {
-        const double elapsed = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
-        if (elapsed < durationMs) {
-            frame(Ease(elapsed / durationMs, easing));
-            return;
-        }
-        frame(1);
-        if (run.expired()) return;
-        Cancel();
-        if (complete) complete();
-    };
-    TimerManager::GetInstance()->AddCancelableTimer(run, tick, 16, TimerManager::REPEAT_FOREVER);
-}
 
 void MotionBox::Play()
 {
@@ -95,7 +37,7 @@ void MotionBox::BeginMotion(bool leaving)
     leaving_ = leaving;
     hidden_by_motion_ = false;
     if (!IsVisible()) Box::SetVisible_(true);
-    const bool animate = motion_enabled_ && (!respect_system_ || SystemAllowsAnimation());
+    const bool animate = motion_enabled_ && (!respect_system_ || MotionTimeline::SystemAllowsAnimation());
     const double start = leaving ? progress_ : 0;
     const int duration = animate ? static_cast<int>(std::lround(duration_ * (leaving ? start : 1))) : 0;
     timeline_.Play(duration, easing_, [this, start, leaving](double progress) {

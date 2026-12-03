@@ -11,8 +11,6 @@ MutiLanSupport* MutiLanSupport::GetInstance()
 
 bool MutiLanSupport::LoadStringTable(const std::wstring &strFilePath)
 {
-	ClearAll();
-
 	FILE *hFile;
 	_wfopen_s(&hFile, strFilePath.c_str(), L"r");
 	if (hFile == NULL) {
@@ -33,7 +31,10 @@ bool MutiLanSupport::LoadStringTable(const std::wstring &strFilePath)
 			stringList.push_back(strResource);
 		}
 	}
+	const bool success = !ferror(hFile);
 	fclose(hFile);
+	if (!success) return false;
+	ClearAll();
 
 	AnalyzeStringTable(stringList);
 	return true;
@@ -87,6 +88,14 @@ std::wstring MutiLanSupport::GetStringViaID(const std::wstring& id)
 	}
 
 	return text;
+}
+
+bool MutiLanSupport::TryGetString(const std::wstring& id, std::wstring& value) const
+{
+    auto it = m_stringTable.find(id);
+    if (it == m_stringTable.end()) return false;
+    value = it->second;
+    return true;
 }
 
 bool MutiLanSupport::AnalyzeStringTable(const std::vector<std::wstring> &list)

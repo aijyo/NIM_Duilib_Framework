@@ -343,7 +343,8 @@ std::wstring Control::GetToolTipText() const
 		strText = MutiLanSupport::GetInstance()->GetStringViaID(m_sToolTipTextId);
 	}
 
-	return strText;
+	const auto& translate = MutiLanSupport::GetInstance()->GetDisplayTranslator();
+    return translate ? translate(strText) : strText;
 }
 
 std::string Control::GetUTF8ToolTipText() const

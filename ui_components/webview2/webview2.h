@@ -19,6 +19,7 @@ public:
     // A successful return accepts the request; the result arrives in the completion callback.
     bool Navigate(const std::wstring& source);
     bool Reload();
+    bool PostWebMessage(const std::wstring& message);
     bool CanGoBack() const;
     bool CanGoForward() const;
     bool GoBack();

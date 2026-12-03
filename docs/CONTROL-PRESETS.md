@@ -1,6 +1,6 @@
 # 表单与反馈预设
 
-打开 Controls 主窗口，点击标题栏的“表单与反馈”。在资料清单中可以添加文件或文件夹，尝试提交空字段，按名称或路径筛选，选中一行后将它移出清单。修改示例皮肤并重开示例窗口，即可检查新样式。[示例皮肤](../bin/resources/themes/default/controls/presets.xml) · [交互代码](../examples/controls/presets_form.cpp)
+打开 Controls 主窗口，选择左侧功能列表中的“表单与反馈”。在资料清单中可以添加文件或文件夹，尝试提交空字段，按名称或路径筛选，选中一行后将它移出清单。修改示例皮肤并重启 Controls，即可检查新样式。[示例皮肤](../bin/resources/themes/default/controls/presets.xml) · [交互代码](../examples/controls/presets_form.cpp)
 
 ## 在自己的窗口使用
 

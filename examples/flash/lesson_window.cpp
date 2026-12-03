@@ -31,8 +31,14 @@ public:
             OPENFILENAMEW dialog = {};
             dialog.lStructSize = sizeof(dialog);
             dialog.hwndOwner = GetHWND();
-            dialog.lpstrTitle = L"打开 Flash 课件";
-            dialog.lpstrFilter = L"Flash 课件 (*.swf)\0*.swf\0";
+            const auto& translate = ui::MutiLanSupport::GetInstance()->GetDisplayTranslator();
+            const std::wstring title = translate ? translate(L"打开 Flash 课件") : L"打开 Flash 课件";
+            std::wstring filter = translate ? translate(L"Flash 课件 (*.swf)") : L"Flash 课件 (*.swf)";
+            filter.push_back(0);
+            filter.append(L"*.swf");
+            filter.push_back(0);
+            dialog.lpstrTitle = title.c_str();
+            dialog.lpstrFilter = filter.c_str();
             dialog.lpstrFile = path;
             dialog.nMaxFile = _countof(path);
             dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER;
@@ -75,6 +81,11 @@ private:
 };
 
 }  // namespace
+
+ui::WindowImplBase* CreateFlashLessonPage()
+{
+    return new LessonWindow(false);
+}
 
 HWND ShowFlashLessonWindow(HWND owner)
 {

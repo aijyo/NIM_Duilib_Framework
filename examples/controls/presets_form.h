@@ -1,3 +1,3 @@
 #pragma once
 
-void ShowPresetsForm(HWND owner);
+ui::WindowImplBase* CreatePresetsForm();

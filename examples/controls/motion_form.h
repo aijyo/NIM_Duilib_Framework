@@ -1,3 +1,3 @@
 #pragma once
 
-void ShowMotionForm(HWND owner);
+ui::WindowImplBase* CreateMotionForm();

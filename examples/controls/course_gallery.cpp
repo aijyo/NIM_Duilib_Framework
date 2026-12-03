@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "course_gallery.h"
+#include "studio_controls.h"
 
 #include <set>
 
@@ -80,6 +81,13 @@ public:
             return true;
         });
         SetLabel(L"reminder_summary", L"提醒 " + picker->GetValue());
+        auto* reload = static_cast<ui::Button*>(FindControl(L"reload_courses"));
+        auto* skeleton = static_cast<gallery::CourseSkeleton*>(FindControl(L"skeleton"));
+        reload->AttachClick([this, reload, skeleton](ui::EventArgs*) {
+            reload->SetEnabled(false);
+            skeleton->Load([this, reload]() { Filter(filter_); reload->SetEnabled(true); });
+            return true;
+        });
         Filter(L"");
     }
 
@@ -133,12 +141,7 @@ private:
 
 } // namespace
 
-void ShowCourseGallery(HWND owner)
+ui::WindowImplBase* CreateCourseGallery()
 {
-    auto* window = new CourseGallery;
-    auto alive = window->GetWeakFlag();
-    if (window->Create(owner, L"课程资源库", WS_OVERLAPPEDWINDOW, 0, false)) {
-        window->CenterWindow();
-        window->ShowWindow();
-    } else if (!alive.expired()) delete window;
+    return new CourseGallery;
 }

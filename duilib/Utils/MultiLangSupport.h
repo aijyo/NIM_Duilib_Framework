@@ -32,7 +32,13 @@ public:
 	 */
 	bool LoadStringTable(const HGLOBAL& hGlobal);
 
+// Optional display translation for composite controls whose model retains the original text.
+    using DisplayTranslator = std::function<std::wstring(const std::wstring&)>;
+    void SetDisplayTranslator(DisplayTranslator translate) { display_ = std::move(translate); }
+    const DisplayTranslator& GetDisplayTranslator() const { return display_; }
+    bool TryGetString(const std::wstring& id, std::wstring& value) const;
 private:
+    DisplayTranslator display_;
 	MutiLanSupport() {};
 	~MutiLanSupport() {};
 	MutiLanSupport(const MutiLanSupport&) = delete;

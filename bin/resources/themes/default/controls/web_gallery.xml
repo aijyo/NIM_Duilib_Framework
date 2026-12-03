@@ -2,7 +2,7 @@
 <Window size="800,540" mininfo="460,400" caption="0,0,0,44" sizebox="5,5,5,5" shadowattached="false">
   <VBox bkcolor="white">
     <HBox height="44" padding="18,0,12,0" bkcolor="workspace_forest">
-      <Label text="WebView2 网页" valign="center" font="system_bold_16" normaltextcolor="white"/>
+      <Label text="WebView2 网页" valign="center" font="system_bold_16" normaltextcolor="studio_onaccent"/>
       <Control/>
       <Button class="btn_wnd_white_min" name="minbtn" valign="center" margin="0,0,10,0" tooltiptext="最小化"/>
       <Button class="btn_wnd_white_close" name="closebtn" valign="center" tooltiptext="关闭"/>

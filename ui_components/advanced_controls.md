@@ -51,7 +51,7 @@ Controls Demo 在现代工具集下默认启用“WebView2 网页”，构建时
 
 ## UI 动画
 
-要给一组控件添加入场效果，把原布局放进 `MotionBox`。`duration` 以毫秒计，`offsetx`、`offsety` 是相对于最终位置的起始偏移，以 96 DPI 逻辑像素计。下面的卡片从下方 24 像素处淡入归位，点击“重播”会从头播放。Controls 标题栏的“动画”可直接比较各项效果。[演示皮肤](../bin/resources/themes/default/controls/motion.xml)
+要给一组控件添加入场效果，把原布局放进 `MotionBox`。`duration` 以毫秒计，`offsetx`、`offsety` 是相对于最终位置的起始偏移，以 96 DPI 逻辑像素计。下面的卡片从下方 24 像素处淡入归位，点击“重播”会从头播放。Controls 左侧功能列表中的“动画”可直接比较各项效果。[演示皮肤](../bin/resources/themes/default/controls/motion.xml)
 
 ```xml
 <VBox>
@@ -77,6 +77,8 @@ Controls Demo 在现代工具集下默认启用“WebView2 网页”，构建时
 
 `MotionBox` 自身的背景和边框构成固定预览区域。需要随内容淡入、移动的卡片背景应放在子布局上。透明度作用于 Duilib 绘制的内容。FlashPlayer、原生 CEF 等独立 HWND 由 Windows 单独绘制，适合使用位移效果。
 
+普通 `Button` 可以在条件满足时调用 `button->SetAttention(true)`，也可以在 XML 的按钮上指定 `attention="true"`，首次绘制时开始双拍提醒。每组约 600 毫秒，两组起点相隔 2600 毫秒，最多三组。重复传入 `true` 会保持当前进度，传入 `false` 后可再次触发。按钮激活、隐藏或禁用时会取消提醒。系统关闭客户端动画时显示静态描边。皮肤可通过 `button_attention` 指定光晕颜色，在按钮四周留出 5 个逻辑像素可完整显示光晕。任务向导在名称和工时均有效时这样提示「下一步」。
+
 要让已有控件的某个值连续变化，可让窗口或控件持有 `ui::MotionTimeline` 成员。以下示例在 300 毫秒内将进度条从当前值过渡到目标值。回调在 UI 线程执行，`Cancel()` 停止后续回调，重新 `Play()` 会替换本次播放。目标控件若可单独移除，在移除前取消对应时间线。[公开接口](motion/motion.h)
 
 ```cpp
@@ -93,7 +95,7 @@ progressMotion_.Play(300, ui::MotionEasing::EaseOut, [this, from, target](double
 
 ## 筛选与属性
 
-Controls 标题栏的“筛选与属性”打开课程目录。名称、学科和开课日期一起参与筛选。“显示选项”可以切换是否只看已发布课程。右侧属性直接更新预览按钮，收起分组后仍保留设置。[示例 XML](../bin/resources/themes/default/controls/catalog.xml) · [事件绑定](../examples/controls/catalog_form.cpp)
+Controls 左侧功能列表中的“筛选与属性”打开课程目录。名称、学科和开课日期一起参与筛选。“显示选项”可以切换是否只看已发布课程。右侧属性直接更新预览按钮，收起分组后仍保留设置。[示例 XML](../bin/resources/themes/default/controls/catalog.xml) · [事件绑定](../examples/controls/catalog_form.cpp)
 
 | XML 标签 | 用法 |
 | --- | --- |

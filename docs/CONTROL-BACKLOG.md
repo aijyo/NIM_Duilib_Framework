@@ -4,11 +4,11 @@
 
 ## 已实现的五个预设
 
-Controls 总演示标题栏的“表单与反馈”将五种预设放在同一个资料清单中。表单字段支持校验和定位错误，路径输入框支持打开文件、另存和选择目录。空结果面板区分空清单和无匹配，通知条提供四种严重程度，命令工具栏可以直接排列 XML 按钮。业务回调由宿主绑定。[XML 接入与样式](CONTROL-PRESETS.md) · [示例皮肤](../bin/resources/themes/default/controls/presets.xml)
+Controls 总演示左侧功能列表的“表单与反馈”将五种预设放在同一个资料清单中。表单字段支持校验和定位错误，路径输入框支持打开文件、另存和选择目录。空结果面板区分空清单和无匹配，通知条提供四种严重程度，命令工具栏可以直接排列 XML 按钮。业务回调由宿主绑定。[XML 接入与样式](CONTROL-PRESETS.md) · [示例皮肤](../bin/resources/themes/default/controls/presets.xml)
 
 ## 已实现的通用交互控件
 
-Controls 标题栏的“树·微调·编辑”演示窗口集成了三态勾选树、数值微调框和可编辑虚拟表格，样式均通过 XML 配置。[示例皮肤](../bin/resources/themes/default/controls/interactive.xml) · [交互代码](../examples/controls/interactive_form.cpp)
+Controls 左侧的“树·微调·编辑”页面集成了三态勾选树、数值微调框和可编辑虚拟表格，样式均通过 XML 配置。[示例皮肤](../bin/resources/themes/default/controls/interactive.xml) · [交互代码](../examples/controls/interactive_form.cpp)
 
 - **TreeView 勾选与半选**：支持 XML 嵌套 `<TreeNode>`、独立展开箭头与复选框区域、父子节点级联勾选与自动半选、Space/方向键操作以及颜色/图片/尺寸 XML 样式。[树实现](../duilib/Control/TreeView.cpp)
 - **数值微调框 SpinBox**：复用 `NumberEdit`，支持范围、步长、精度、循环、前后缀、堆叠/两侧按钮布局、上下键/滚轮/长按加减以及子部件 XML `Class` 配置。[微调框实现](../ui_components/spin_box/spin_box.cpp)

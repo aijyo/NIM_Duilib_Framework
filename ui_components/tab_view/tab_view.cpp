@@ -5,7 +5,6 @@
 namespace ui {
 namespace {
 const DWORD kTabAccent = 0xff17624e;
-const DWORD kTabRule = 0xffdce4e0;
 
 int Pixels(int logical)
 {
@@ -14,14 +13,19 @@ int Pixels(int logical)
 
 class TabStrip : public ScrollableBox {
 public:
-    TabStrip() : ScrollableBox(new HLayout) {}
+    TabStrip() : ScrollableBox(new HLayout) {
+        GlobalManager::AddDefaultTextColor(L"tab_rule", 0xffdce4e0);
+        GlobalManager::AddDefaultTextColor(L"tab_hover", 0xffedf4ef);
+        GlobalManager::AddDefaultTextColor(L"tab_focus", 0xfff3f7f4);
+        GlobalManager::AddDefaultTextColor(L"tab_inactive_text", 0xff596963);
+    }
 
     void PaintBkColor(IRenderContext* render) override
     {
         ScrollableBox::PaintBkColor(render);
         UiRect rule = GetPos();
         rule.top = (std::max)(rule.top, rule.bottom - Pixels(1));
-        render->DrawColor(rule, kTabRule);
+        render->DrawColor(rule, GlobalManager::GetTextColor(L"tab_rule"));
     }
 };
 
@@ -63,11 +67,11 @@ public:
             UiRect hover = face;
             hover.Deflate(0, Pixels(5));
             if (!hover.IsRectEmpty())
-                render->DrawColor(hover, hot ? 0xffedf4ef : 0xfff3f7f4);
+                render->DrawColor(hover, GlobalManager::GetTextColor(hot ? L"tab_hover" : L"tab_focus"));
         }
         rect.Deflate(Pixels(5), 0);
         if (!rect.IsRectEmpty()) {
-            DWORD color = IsEnabled() ? (active_ || hot ? accent : 0xff596963) : 0xff8d9993;
+            DWORD color = IsEnabled() ? (active_ || hot ? accent : GlobalManager::GetTextColor(L"tab_inactive_text")) : 0xff8d9993;
             render->DrawText(rect, GetText(), color, GetFont(), DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
         }
         if (active_) {

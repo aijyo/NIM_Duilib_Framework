@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "advanced_form.h"
+#include "studio_controls.h"
 
 namespace {
 const int kTaskCount = 10000;
@@ -24,6 +25,7 @@ public:
         date_ = static_cast<ui::DatePicker*>(FindControl(L"deadline"));
         calendar_ = static_cast<ui::Calendar*>(FindControl(L"calendar"));
         InitDiagnostics();
+        gallery::BindFilterFold(this,L"fold_filters",L"form",137,filter_motion_);
         auto reset = static_cast<ui::Button*>(FindControl(L"reset_filters"));
 
         SYSTEMTIME now;
@@ -114,6 +116,7 @@ private:
         FindControl(L"reset_filters")->SetEnabled(project > 0 || !cutoff.empty());
     }
 
+    ui::MotionTimeline filter_motion_;
     ui::DataGrid* grid_;
     ui::SearchComboBox* project_;
     ui::DatePicker* date_;
@@ -123,11 +126,7 @@ private:
 };
 }
 
-void ShowAdvancedForm(HWND parent)
+ui::WindowImplBase* CreateAdvancedForm()
 {
-    auto* window = new AdvancedForm;
-    if (window->Create(parent, L"任务工作台", WS_OVERLAPPEDWINDOW, 0)) {
-        window->CenterWindow();
-        window->ShowWindow();
-    }
+    return new AdvancedForm;
 }

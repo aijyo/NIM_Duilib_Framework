@@ -268,9 +268,12 @@ bool PathPicker::Browse() {
     if (!owner || ::GetWindowThreadProcessId(owner, nullptr) != ::GetCurrentThreadId()) return false;
     auto alive = GetWeakFlag();
     auto path = path_;
-    const auto title = title_, extension = extension_;
+    const auto& translate = MutiLanSupport::GetInstance()->GetDisplayTranslator();
+    const auto title = translate ? translate(title_) : title_;
+    const auto filter = translate ? translate(filter_) : filter_;
+    const auto extension = extension_;
     const bool accepted = mode_ == Mode::Folder ? ChooseFolder(owner, title, path) :
-        ChooseFile(owner, mode_ == Mode::Save, NativeFilter(filter_), title, extension, path);
+        ChooseFile(owner, mode_ == Mode::Save, NativeFilter(filter), title, extension, path);
     if (!accepted || alive.expired()) return false;
     SetPath(path);
     return true;

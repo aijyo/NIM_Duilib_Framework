@@ -1,0 +1,127 @@
+#include "StdAfx.h"
+#include <cmath>
+
+namespace ui {
+namespace {
+
+constexpr int kBeatMs = 600;
+constexpr int kIntervalMs = 2600;
+constexpr int kDurationMs = 2 * kIntervalMs + kBeatMs;
+
+double Pulse(double time, double start, double peak, double end)
+{
+    const double t = time < peak ? (time - start) / (peak - start) : (end - time) / (end - peak);
+    return t <= 0 ? 0 : t * t * (3 - 2 * t);
+}
+
+int HaloWidth()
+{
+    int width = 5;
+    return DpiManager::GetInstance()->ScaleInt(width);
+}
+
+UiRect Expanded(UiRect rect, int x, int y)
+{
+    rect.Inflate({x, y, x, y});
+    return rect;
+}
+
+void AddRoundRect(IPath& path, const UiRect& rect, CSize corner)
+{
+    const int w = (std::min)(static_cast<int>(corner.cx), rect.GetWidth());
+    const int h = (std::min)(static_cast<int>(corner.cy), rect.GetHeight());
+    path.StartFigure();
+    if (w <= 0 || h <= 0) {
+        path.AddRect(rect);
+    } else {
+        path.AddArc(rect.left, rect.top, w, h, 180, 90);
+        path.AddArc(rect.right - w, rect.top, w, h, 270, 90);
+        path.AddArc(rect.right - w, rect.bottom - h, w, h, 0, 90);
+        path.AddArc(rect.left, rect.bottom - h, w, h, 90, 90);
+    }
+    path.CloseFigure();
+}
+
+// A band leaves the existing button face, icons and label entirely in their normal paint pass.
+void PaintBand(IRenderContext* render, const UiRect& face, CSize corner, int x, int y, DWORD color, double opacity)
+{
+    if ((x <= 0 && y <= 0) || opacity <= 0) return;
+    const auto alpha = static_cast<DWORD>(std::lround((color >> 24) * opacity));
+    if (alpha == 0) return;
+    auto path = GlobalManager::CreatePath();
+    path->SetFillMode(IPath::FillModeAlternate);
+    CSize outerCorner = corner;
+    if (corner.cx > 0 && corner.cy > 0) {
+        outerCorner.cx += 2 * x;
+        outerCorner.cy += 2 * y;
+    }
+    AddRoundRect(*path, Expanded(face, x, y), outerCorner);
+    AddRoundRect(*path, face, corner);
+    render->FillPath(path.get(), GlobalManager::CreateBrush((color & 0x00ffffff) | (alpha << 24)).get());
+}
+
+} // namespace
+
+void ButtonAttention::Invalidate(Control& owner, const UiRect* nextPosition) const
+{
+    Window* window = owner.GetWindow();
+    if (!started_ || !window || !window->GetHWND()) return;
+    UiRect dirty = owner.GetPos();
+    if (nextPosition) {
+        if (!strength_ || dirty.Equal(*nextPosition)) return;
+        dirty.Union(*nextPosition);
+    }
+    const CPoint scroll = owner.GetScrollOffset();
+    dirty.Offset(-scroll.x, -scroll.y);
+    const int pad = HaloWidth() + 1;
+    window->Invalidate(Expanded(dirty, pad, pad));
+}
+
+void ButtonAttention::Paint(Control& owner, IRenderContext* render, const UiRect& paint)
+{
+    if (!owner.IsEnabled() || !owner.IsVisible() || !owner.GetAlpha() || !owner.GetWindow()) return;
+    const UiRect face = owner.GetPos();
+    if (face.IsRectEmpty()) return;
+    const int halo = HaloWidth();
+    const UiRect bounds = Expanded(face, halo + 1, halo + 1);
+    UiRect dirty;
+    if (!::IntersectRect(&dirty, &paint, &bounds)) return;
+
+    if (!started_) {
+        started_ = true;
+        GlobalManager::AddDefaultTextColor(L"button_attention", 0xff467cdd);
+        reduced_ = !MotionTimeline::SystemAllowsAnimation();
+        if (reduced_) {
+            strength_ = 0.65;
+            Invalidate(owner);
+        } else {
+            timeline_.Play(kDurationMs, MotionEasing::Linear, [this, &owner](double t) {
+                const double ms = std::fmod(t * kDurationMs, kIntervalMs);
+                const double next = ms < 208 ? Pulse(ms, 0, 104, 208) : 0.56 * Pulse(ms, 208, 364, kBeatMs);
+                if (strength_ != next) {
+                    strength_ = next;
+                    Invalidate(owner);
+                }
+            });
+        }
+    }
+    if (strength_ == 0) return;
+    AutoClip clip(render, dirty);
+    const auto corner = owner.GetBorderRound();
+    const double alpha = owner.GetAlpha() / 255.0;
+    const int spread = static_cast<int>(std::lround(halo * strength_));
+    PaintBand(render, face, corner, spread, spread, GlobalManager::GetTextColor(L"button_attention"),
+              (reduced_ ? 0.44 : 0.34 * strength_) * alpha);
+    if (reduced_) return;
+
+    auto fill = owner.GetStateColor(owner.GetState());
+    if (fill.empty()) fill = owner.GetStateColor(kControlStateNormal);
+    if (fill.empty()) fill = owner.GetBkColor();
+    if (!fill.empty()) {
+        const double amount = 0.0225 * strength_; // 4.5% total at the first peak.
+        const int x = (std::min)(halo, static_cast<int>(std::lround(face.GetWidth() * amount)));
+        const int y = (std::min)(halo, static_cast<int>(std::lround(face.GetHeight() * amount)));
+        PaintBand(render, face, corner, x, y, GlobalManager::GetTextColor(fill), alpha);
+    }
+}
+} // namespace ui

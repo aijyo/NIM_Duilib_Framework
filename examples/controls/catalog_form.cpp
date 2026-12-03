@@ -201,11 +201,7 @@ private:
 };
 }
 
-void ShowCatalogForm(HWND owner)
+ui::WindowImplBase* CreateCatalogForm()
 {
-    auto window = new CatalogForm;
-    if (window->Create(owner, L"课程目录 · 筛选与属性", WS_OVERLAPPEDWINDOW, 0)) {
-        window->CenterWindow();
-        window->ShowWindow();
-    }
+    return new CatalogForm;
 }

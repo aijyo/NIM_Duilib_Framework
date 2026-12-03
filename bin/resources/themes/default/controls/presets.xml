@@ -10,13 +10,14 @@
   <Class name="resource_path_text" font="system_14" padding="7,0,3,0" normaltextcolor="workspace_ink" promptcolor="workspace_muted"/>
   <Class name="resource_browse" width="76" height="30" valign="center" font="system_14" borderround="5,5"
          normalcolor="workspace_tint" hotcolor="workspace_mint" pushedcolor="workspace_accent" disabledcolor="workspace_panel"
-         normaltextcolor="workspace_forest" pushedtextcolor="white" disabledtextcolor="workspace_muted" cursortype="hand"/>
+         normaltextcolor="workspace_accent" pushedtextcolor="studio_onaccent" disabledtextcolor="workspace_muted" cursortype="hand"/>
   <Class name="resource_mode" width="80" height="30" group="resource_kind" font="system_14" normaltextcolor="workspace_muted"
-         bkcolor="white" selectednormalcolor="workspace_tint" selectedtextcolor="workspace_forest" selectedhotcolor="workspace_mint"
+         bkcolor="white" selectednormalcolor="workspace_tint" selectedtextcolor="workspace_accent" selectedhotcolor="workspace_mint"
          hotcolor="workspace_panel" borderround="4,4" cursortype="hand"/>
+  <Box>
   <VBox bkcolor="white">
     <HBox height="48" padding="20,0,12,0" bkcolor="workspace_forest">
-      <Label text="资料清单" font="system_bold_16" normaltextcolor="white" valign="center"/>
+      <Label text="资料清单" font="system_bold_16" normaltextcolor="studio_onaccent" valign="center"/>
       <Control/>
       <Button class="btn_wnd_white_min" name="minbtn" margin="6,0,8,0" valign="center" tooltiptext="最小化"/>
       <Button class="btn_wnd_white_close" name="closebtn" valign="center" tooltiptext="关闭"/>
@@ -43,7 +44,7 @@
         </ValidationField>
         <CommandBar height="38" padding="0,0,0,0" childmargin="9" margin="0,18,0,0">
           <Button class="preset_command" name="add_resource" text="加入清单" width="108" height="36" font="system_bold_14"
-                  bkcolor="workspace_forest" normaltextcolor="white" hotcolor="workspace_accent" pushedcolor="workspace_ink"/>
+                  bkcolor="workspace_forest" normaltextcolor="studio_onaccent" hotcolor="workspace_accent" pushedcolor="workspace_ink"/>
           <Button class="preset_command" name="reset_form" text="清空表单" enabled="false" disabledtextcolor="textdefaultdisablecolor"/>
         </CommandBar>
       </VBox>
@@ -72,4 +73,6 @@
       </VBox>
     </HBox>
   </VBox>
+    <ValidationBubble name="validation_bubble" visible="false" mouse="false"/>
+  </Box>
 </Window>

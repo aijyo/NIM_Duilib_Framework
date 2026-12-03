@@ -310,6 +310,8 @@
   <ItemGroup>
     <ClCompile Include="Animation\AnimationManager.cpp" />
     <ClCompile Include="Animation\AnimationPlayer.cpp" />
+    <ClCompile Include="Animation\MotionTimeline.cpp" />
+    <ClCompile Include="Animation\ButtonAttention.cpp" />
     <ClCompile Include="Box\ChildBox.cpp">
       <PreprocessToFile Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">false</PreprocessToFile>
     </ClCompile>
@@ -365,6 +367,8 @@
   <ItemGroup>
     <ClInclude Include="Animation\AnimationManager.h" />
     <ClInclude Include="Animation\AnimationPlayer.h" />
+    <ClInclude Include="Animation\MotionTimeline.h" />
+    <ClInclude Include="Animation\ButtonAttention.h" />
     <ClInclude Include="Box\ChildBox.h" />
     <ClInclude Include="Box\HBox.h" />
     <ClInclude Include="Box\TabBox.h" />

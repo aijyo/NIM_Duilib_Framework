@@ -34,6 +34,13 @@
     <Font id="system_underline_22" name="system" size="22" underline="true"/>
 
     <!--一些常规固定颜色-->
+    <TextColor name="studio_surface" value="#FFFFFFFF"/>
+    <TextColor name="studio_canvas" value="#FFF1F5FB"/>
+    <TextColor name="studio_onaccent" value="#FFFFFFFF"/>
+    <TextColor name="studio_rail" value="#FFEAF0FA"/>
+    <TextColor name="studio_primary" value="#FF2659B8"/>
+    <TextColor name="studio_alert" value="#FFBA413D"/>
+    <TextColor name="studio_success" value="#FF1B805C"/>
     <TextColor name="workspace_forest" value="#ff143F35"/>
     <TextColor name="workspace_ink" value="#ff213832"/>
     <TextColor name="workspace_accent" value="#ff186653"/>

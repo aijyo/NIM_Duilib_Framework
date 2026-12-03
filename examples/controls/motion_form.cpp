@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "motion_form.h"
+#include "studio_controls.h"
 #include "ui_components/advanced_controls.h"
 
 namespace {
@@ -12,6 +13,20 @@ public:
 
     void InitWindow() override
     {
+        auto* editor = static_cast<ui::RichEdit*>(FindControl(L"sample_name"));
+        auto* bubble = static_cast<gallery::ValidationBubble*>(FindControl(L"sample_bubble"));
+        auto* status = static_cast<ui::Label*>(FindControl(L"sample_status"));
+        static_cast<ui::Button*>(FindControl(L"sample_submit"))->AttachClick([editor, bubble, status](ui::EventArgs*) {
+            if (nbase::StringTrim(editor->GetText().c_str()).empty()) { editor->SetFocus(); bubble->Show(editor,L"请填写名称"); }
+            else { bubble->Dismiss(); status->SetText(L"校验通过"); }
+            return true;
+        });
+        editor->AttachTextChange([bubble,status](ui::EventArgs*) { bubble->Dismiss(); status->SetText(L""); return true; });
+        auto* skeleton = static_cast<gallery::CourseSkeleton*>(FindControl(L"sample_skeleton"));
+        static_cast<ui::Button*>(FindControl(L"sample_load"))->AttachClick([skeleton](ui::EventArgs*) { skeleton->Load({}); return true; });
+        auto* quote = static_cast<ui::Button*>(FindControl(L"sample_quote"));
+        static_cast<ui::Button*>(FindControl(L"quote_refresh"))->AttachClick([quote](ui::EventArgs*) { quote->Activate(); return true; });
+        gallery::BindFilterFold(this,L"sample_fold",L"sample_panel",42,filter_motion_);
         preview_ = static_cast<ui::MotionBox*>(FindControl(L"preview"));
         auto play = static_cast<ui::Button*>(FindControl(L"play"));
         exit_ = static_cast<ui::Button*>(FindControl(L"exit"));
@@ -89,6 +104,7 @@ private:
         status_->SetText(status);
     }
 
+    ui::MotionTimeline filter_motion_;
     ui::MotionBox* preview_ = nullptr;
     ui::Button* exit_ = nullptr;
     ui::Button* stop_ = nullptr;
@@ -96,11 +112,7 @@ private:
 };
 }
 
-void ShowMotionForm(HWND owner)
+ui::WindowImplBase* CreateMotionForm()
 {
-    auto window = new MotionForm;
-    if (window->Create(owner, L"UI 动画", WS_OVERLAPPEDWINDOW, 0)) {
-        window->CenterWindow();
-        window->ShowWindow();
-    }
+    return new MotionForm;
 }

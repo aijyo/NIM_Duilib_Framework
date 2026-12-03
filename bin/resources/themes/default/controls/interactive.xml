@@ -4,20 +4,20 @@
   <Class name="ix_label" font="system_12" normaltextcolor="workspace_muted" align="left,vcenter"/>
   <Class name="ix_hint" font="system_12" normaltextcolor="workspace_muted" align="left,vcenter"/>
   <Class name="ix_pill_btn" height="26" width="auto" textpadding="10,0,10,0" font="system_12"
-         normaltextcolor="workspace_forest" normalcolor="workspace_tint" hotcolor="workspace_mint"
-         pushedcolor="workspace_accent" pushedtextcolor="white" borderround="5,5" cursortype="hand"/>
+         normaltextcolor="workspace_accent" normalcolor="workspace_tint" hotcolor="workspace_mint"
+         pushedcolor="workspace_accent" pushedtextcolor="studio_onaccent" borderround="5,5" cursortype="hand"/>
   <Class name="ix_ghost_btn" height="26" width="auto" textpadding="9,0,9,0" font="system_12"
          normaltextcolor="workspace_muted" hotcolor="workspace_tint" pushedcolor="workspace_mint"
          borderround="5,5" cursortype="hand"/>
-  <Class name="ix_create_part" font="system_bold_12" normalcolor="workspace_accent" normaltextcolor="white"
+  <Class name="ix_create_part" font="system_bold_12" normalcolor="studio_primary" normaltextcolor="studio_onaccent"
          hotcolor="workspace_forest" pushedcolor="workspace_forest" cursortype="hand"/>
   <Class name="ix_create_menu_item" font="system_14" normaltextcolor="workspace_ink" disabledtextcolor="gray"
          hotcolor="workspace_tint" pushedcolor="workspace_mint" borderround="4,4" cursortype="hand"/>
-  <Class name="ix_page_button" font="system_12" normaltextcolor="workspace_forest" hotcolor="workspace_tint"
+  <Class name="ix_page_button" font="system_12" normaltextcolor="workspace_accent" hotcolor="workspace_tint"
          pushedcolor="workspace_mint" disabledtextcolor="gray" borderround="4,4" cursortype="hand"/>
   <Class name="ix_tree_node" height="32" font="system_14" normaltextcolor="workspace_ink"
          hotcolor="workspace_panel" selectednormalcolor="workspace_tint"
-         selectedtextcolor="workspace_forest" borderround="5,5" fadehot="false"/>
+         selectedtextcolor="workspace_accent" borderround="5,5" fadehot="false"/>
   <Class name="ix_tree" bkcolor="white" bordercolor="workspace_line" bordersize="1" borderround="6,6"
          padding="6,6,6,6" vscrollbar="true" indent="18" checkable="true" cascadecheck="true"
          showexpandicon="true" checkboxsize="16" checkboxgap="8" checkboxradius="4"
@@ -28,7 +28,7 @@
   <Class name="ix_spin_edit" font="system_14" normaltextcolor="workspace_ink" padding="8,0,4,0"/>
   <Class name="ix_spin_btn" normaltextcolor="workspace_accent" hotcolor="workspace_tint"
          pushedcolor="workspace_mint" borderround="4,4" cursortype="hand"/>
-  <Class name="ix_spin_side_btn" normaltextcolor="workspace_forest" normalcolor="workspace_panel"
+  <Class name="ix_spin_side_btn" normaltextcolor="workspace_accent" normalcolor="workspace_panel"
          hotcolor="workspace_tint" pushedcolor="workspace_mint" borderround="5,5" cursortype="hand"/>
   <Class name="ix_spin_affix" font="system_12" normaltextcolor="workspace_muted"/>
   <Class name="ix_spin_stacked" height="36" bkcolor="white" bordercolor="workspace_line"
@@ -47,7 +47,7 @@
          activecellbordercolor="workspace_accent" editorbkcolor="white"
          editorbordercolor="workspace_accent" editorerrorbordercolor="preset_error_ink"
          editorerrorbkcolor="preset_error_bg" editorerrortextcolor="preset_error_ink"
-         editorclass="ix_grid_editor" actiontextcolor="workspace_forest"
+         editorclass="ix_grid_editor" actiontextcolor="workspace_accent"
          actionbkcolor="workspace_tint" actionhotcolor="workspace_mint"
          actionpushedcolor="workspace_accent" actionbordercolor="workspace_line"
          dropbkcolor="white" droptextcolor="workspace_ink" dropselectioncolor="workspace_tint"
@@ -55,7 +55,7 @@
 
   <VBox bkcolor="white">
     <HBox height="50" padding="20,0,12,0" bkcolor="workspace_forest">
-      <Label text="树勾选 · 数值微调 · 可编辑表格" font="system_bold_16" normaltextcolor="white" valign="center"/>
+      <Label text="树勾选 · 数值微调 · 可编辑表格" font="system_bold_16" normaltextcolor="studio_onaccent" valign="center"/>
       <Control/>
       <Button class="btn_wnd_white_min" name="minbtn" margin="6,0,6,0" valign="center" tooltiptext="最小化"/>
       <Button class="btn_wnd_white_close" name="closebtn" margin="6,0,0,0" valign="center" tooltiptext="关闭"/>

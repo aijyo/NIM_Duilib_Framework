@@ -1,2 +1,2 @@
 #pragma once
-void ShowWpfWorkspace(HWND owner);
+ui::WindowImplBase* CreateWpfWorkspace();

@@ -3,19 +3,20 @@
   <Class name="work_title" font="system_bold_18" normaltextcolor="workspace_ink" height="32"/>
   <Class name="work_label" font="system_12" normaltextcolor="workspace_muted" height="22"/>
   <Class name="work_input" height="32" multiline="false" bkcolor="white" bordercolor="workspace_line" bordersize="1" borderround="4,4" padding="6,4,6,4"/>
-  <Class name="work_action" width="76" height="32" valign="bottom" font="system_14" normaltextcolor="workspace_accent" disabledtextcolor="workspace_muted"
+  <Class name="work_action" width="108" height="32" valign="bottom" font="system_14" normaltextcolor="workspace_accent" disabledtextcolor="workspace_muted"
          normalcolor="workspace_tint" hotcolor="workspace_mint" borderround="4,4" cursortype="hand"/>
+  <Box>
   <DockPanel bkcolor="white">
     <DockPane dock="top" height="46">
       <HBox bkcolor="workspace_forest" padding="20,0,16,0">
-        <Label text="配置工作台" font="system_bold_18" normaltextcolor="white" valign="center"/>
-        <Control/><Button class="btn_wnd_white_close" name="closebtn" tooltiptext="关闭配置工作台" valign="center"/>
+        <Label text="配置工作台" font="system_bold_18" normaltextcolor="studio_onaccent" valign="center"/>
+        <Control/><Button class="work_action" name="tour" text="工作台导览" width="126" valign="center" normalcolor="workspace_tint"/><Button class="btn_wnd_white_close" name="closebtn" tooltiptext="关闭配置工作台" valign="center"/>
       </HBox>
     </DockPane>
     <DockPane dock="bottom" height="32">
       <Label name="status" text="已载入工作区" bkcolor="workspace_panel" normaltextcolor="workspace_muted" textpadding="20,0,0,0"/>
     </DockPane>
-    <TabView name="pages" headerheight="40" tabwidth="124">
+    <TabView accentcolor="workspace_accent" name="pages" headerheight="40" tabwidth="124">
       <TabPage title="命令清单" closable="false" padding="20,14,20,14">
         <HBox height="36">
           <Label class="work_title" text="命令清单"/><Control/>
@@ -54,4 +55,6 @@
       </TabPage>
     </TabView>
   </DockPanel>
+    <GuideLayer width="stretch" height="stretch" name="tour_layer" visible="false"/>
+  </Box>
 </Window>

@@ -4,12 +4,12 @@
   <Class name="course_field_label" height="22" font="system_12" normaltextcolor="workspace_muted"/>
   <Class name="course_entry_text" font="system_14" normaltextcolor="workspace_ink"/>
   <Class name="course_option" font="system_14" normaltextcolor="workspace_ink" hotcolor="workspace_tint"/>
-  <Class name="course_action" height="32" font="system_bold_14" normaltextcolor="white" normalcolor="workspace_accent"
+  <Class name="course_action" height="32" font="system_bold_14" normaltextcolor="studio_onaccent" normalcolor="studio_primary"
          hotcolor="workspace_forest" pushedcolor="workspace_forest" borderround="6,6" cursortype="hand"/>
   <VBox bkcolor="white">
     <HBox height="48" padding="20,0,14,0" bkcolor="workspace_forest">
       <FontIcon codepoint="E8B7" width="26" height="26" valign="center" normaltextcolor="workspace_mint"/>
-      <Label text="课程资源库" font="system_bold_18" normaltextcolor="white" valign="center" margin="10,0,0,0"/>
+      <Label text="课程资源库" font="system_bold_18" normaltextcolor="studio_onaccent" valign="center" margin="10,0,0,0"/>
       <Control/>
       <Button class="btn_wnd_white_min" name="minbtn" valign="center" margin="0,0,12,0" tooltiptext="最小化"/>
       <Button class="btn_wnd_white_close" name="closebtn" valign="center" tooltiptext="关闭"/>
@@ -32,6 +32,7 @@
         <Label font="system_bold_18" text="课程目录" normaltextcolor="workspace_ink" valign="center"/>
         <Label name="results" font="system_12" normaltextcolor="workspace_muted" margin="12,0,0,0" valign="center"/>
         <Control/>
+        <Button name="reload_courses" text="加载课程" height="32" width="110" valign="center" normaltextcolor="workspace_accent" hotcolor="workspace_tint" borderround="6,6" margin="0,0,10,0"/>
         <Label text="已收藏" font="system_12" normaltextcolor="workspace_muted" valign="center"/>
         <Badge name="favorite_count" height="20" showzero="true" max="99" bkcolor="workspace_tint" normaltextcolor="workspace_accent"
                margin="6,0,0,0" valign="center"/>
@@ -39,6 +40,7 @@
       <Box>
         <VirtualizingGridView name="cards" itemtemplate="course_card.xml" itemwidth="225" itemheight="104" gap="10" selectioncolor="workspace_accent"/>
         <Label name="empty" visible="false" text="没有匹配的课程" font="system_16" normaltextcolor="workspace_muted" halign="center" valign="center"/>
+        <CourseSkeleton name="skeleton" visible="false"/>
       </Box>
     </VBox>
     <Control height="1" bkcolor="workspace_line"/>
@@ -46,7 +48,7 @@
       <Label name="selected_course" font="system_bold_14" normaltextcolor="workspace_ink" valign="center"/>
       <Control/>
       <Label name="reminder_summary" font="system_12" normaltextcolor="workspace_muted" valign="center" margin="0,0,14,0"/>
-      <Button class="course_action" name="favorite" text="收藏课程" width="88" valign="center" disabledcolor="workspace_line"/>
+      <HeartButton name="favorite" text="收藏课程" width="135" height="32" bkcolor="workspace_tint" borderround="8,8" valign="center" disabledcolor="workspace_line"/>
     </HBox>
   </VBox>
 </Window>

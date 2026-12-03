@@ -1,228 +1,260 @@
-﻿#include "stdafx.h"
+#include "stdafx.h"
 #include "controls_form.h"
+#include "gallery_resources.h"
+#include "studio_controls.h"
 #include "advanced_form.h"
-#include "interactive_form.h"
 #include "catalog_form.h"
-#include "motion_form.h"
-#include "settings_gallery.h"
 #include "course_gallery.h"
+#include "interactive_form.h"
+#include "motion_form.h"
 #include "presets_form.h"
+#include "settings_gallery.h"
 #include "stock_chart_form.h"
 #include "wpf_workspace.h"
+#include "task_wizard.h"
 #ifdef NIM_CONTROLS_WITH_FLASH
 #include "../flash/lesson_window.h"
 #endif
 
-#include "base/file/file_util.h"
+namespace
+{
+struct GalleryPage
+{
+    const wchar_t *title;
+    unsigned glyph;
+    ui::WindowImplBase *(*create)();
+};
+
+const UINT kShowGalleryPage = WM_APP + 0x39;
+ui::WindowImplBase *CreateShapeGallery();
+const GalleryPage kPages[] = {
+    {L"基础控件", 0xeca5, CreateBasicForm},           {L"复杂控件", 0xe8fd, CreateAdvancedForm},
+    {L"筛选与属性", 0xe71c, CreateCatalogForm},       {L"表单与反馈", 0xe8a1, CreatePresetsForm},
+    {L"树·微调·编辑", 0xe81e, CreateInteractiveForm}, {L"动画", 0xe768, CreateMotionForm},
+    {L"导航与设置", 0xe713, CreateSettingsGallery},   {L"课程资源库", 0xe8f1, CreateCourseGallery},
+    {L"配置工作台", 0xe912, CreateWpfWorkspace},      {L"行情图表", 0xe9d9, CreateStockChartForm},
+#ifdef NIM_CONTROLS_WITH_WEBVIEW2
+    {L"WebView2 网页", 0xe774, CreateWebGallery},
+#endif
+#ifdef NIM_CONTROLS_WITH_FLASH
+    {L"Flash 课件", 0xe714, CreateFlashLessonPage},
+#endif
+    {L"异形控件", 0xe91b, CreateShapeGallery},
+};
+
+class ShapeGallery : public ui::WindowImplBase
+{
+  public:
+    std::wstring GetWindowClassName() const override
+    {
+        return L"ControlsShapes";
+    }
+    std::wstring GetSkinFolder() override
+    {
+        return L"controls";
+    }
+    std::wstring GetSkinFile() override
+    {
+        return L"shape_gallery.xml";
+    }
+    void InitWindow() override
+    {
+        Link(L"bubble", CreatePresetsForm);
+        Link(L"guide", CreateWpfWorkspace);
+        Link(L"dial", CreateBasicForm);
+        Link(L"tools", CreateStockChartForm);
+        auto *result = static_cast<ui::Label *>(FindControl(L"result"));
+        static_cast<ui::Button *>(FindControl(L"wizard"))->AttachClick([this, result](ui::EventArgs *) {
+            const auto alive = GetWeakFlag();
+            ShowTaskWizard(m_hWnd, [result, alive](const TaskWizardDraft &draft) {
+                if (alive.expired())
+                    return false;
+                result->SetText(draft.title);
+                return true;
+            });
+            return true;
+        });
+    }
+
+  private:
+    void Link(const wchar_t *name, ui::WindowImplBase *(*create)())
+    {
+        for (size_t i = 0; i < _countof(kPages); ++i)
+            if (kPages[i].create == create)
+            {
+                static_cast<ui::Button *>(FindControl(name))->AttachClick([this, i](ui::EventArgs *) {
+                    ::PostMessage(::GetParent(m_hWnd), kShowGalleryPage, i, 0);
+                    return true;
+                });
+                return;
+            }
+    }
+};
+
+ui::WindowImplBase *CreateShapeGallery()
+{
+    return new ShapeGallery;
+}
+
+// Each page keeps its own skin, control names, message handlers and native controls.
+HWND CreateChildPage(const GalleryPage &page, HWND parent)
+{
+    auto *window = page.create();
+    window->SetShadowAttached(false);
+    const auto alive = window->GetWeakFlag();
+    HWND hwnd = window->Create(parent, gallery::Caption(page.title).c_str(),
+                               WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, 0, false);
+    if (!hwnd)
+    {
+        if (!alive.expired())
+            delete window;
+        return nullptr;
+    }
+
+    ui::UiRect empty(0, 0, 0, 0);
+    window->SetCaptionRect(empty);
+    window->SetSizeBox(empty);
+    window->SetRoundCorner(0, 0);
+    ::SetWindowRgn(hwnd, nullptr, FALSE);
+    for (auto name : {L"minbtn", L"closebtn"})
+    {
+        if (auto *button = window->FindControl(name))
+            button->SetVisible_(false);
+    }
+    return hwnd;
+}
+} // namespace
 
 const std::wstring ControlForm::kClassName = L"Controls";
 
-ControlForm::ControlForm()
-{
-}
-
-
-ControlForm::~ControlForm()
-{
-}
-
 std::wstring ControlForm::GetSkinFolder()
 {
-	return L"controls";
+    return L"controls";
 }
-
 std::wstring ControlForm::GetSkinFile()
 {
-	return L"controls.xml";
+    return L"controls.xml";
 }
-
 std::wstring ControlForm::GetWindowClassName() const
 {
-	return kClassName;
+    return kClassName;
 }
 
 void ControlForm::InitWindow()
 {
-	/**
-	 * 为了让代码看起来相对容易理解，不需要频繁跟进才能看明白示例代码
-	 * 我们将一些控件储存为局部变量，正确的使用应该是将他们作为成员变量
-	 * 不要在每次使用的时候都需要 FindControl，否则会影响性能代码不易读
-	 */
+    page_host_ = static_cast<ui::Label *>(FindControl(L"page_host"));
+    page_host_->AttachResize([this](ui::EventArgs *) {
+        LayoutPage();
+        return true;
+    });
 
-	/* Initialize ListBox data */
-	ui::ListBox* list = dynamic_cast<ui::ListBox*>(FindControl(L"list"));
-	for (auto i = 0; i < 30; i++)
-	{
-		ui::ListContainerElement* element = new ui::ListContainerElement;
-		element->SetText(nbase::StringPrintf(L"ListElement %d", i));
-		element->SetClass(L"listitem");
-		element->SetFixedHeight(20);
-		list->Add(element);
-	}
+    auto *navigation = static_cast<ui::ListBox *>(FindControl(L"feature_list"));
+    for (const auto &page : kPages)
+    {
+        auto *item = new ui::ListContainerElement;
+        navigation->Add(item);
+        item->SetClass(L"feature_item");
+        item->SetTextId(std::wstring(L"caption.") + page.title);
+        auto *icon = new ui::FontIcon;
+        icon->SetCodePoint(page.glyph);
+        icon->SetFixedWidth(20);
+        icon->SetFixedHeight(20);
+        icon->SetAttribute(L"valign", L"center");
+        icon->SetAttribute(L"margin", L"14,0,0,0");
+        icon->SetAttribute(L"normaltextcolor", L"workspace_muted");
+        icon->SetMouseEnabled(false);
+        item->Add(icon);
+    }
+    pages_.resize(_countof(kPages));
+    navigation->AttachSelect([this, navigation](ui::EventArgs *) {
+        SelectPage(navigation->GetCurSel());
+        return true;
+    });
+    navigation->SelectItem(0);
 
-	/* Initialize TreeView data */
-	ui::TreeView* tree = dynamic_cast<ui::TreeView*>(FindControl(L"tree"));
-	ui::TreeNode* parent_node = nullptr;
-	for (auto j = 0; j < 8; j++)
-	{
-		ui::TreeNode* node = new ui::TreeNode;
-		node->SetClass(L"listitem");
-		node->SetFixedHeight(20);
-		if (parent_node)
-		{
-			node->SetText(nbase::StringPrintf(L"Child node %d", j));
-			node->SetMargin({ 10, 0, 0, 0 });
-			parent_node->AddChildNode(node);
-		}
-		else
-		{
-			node->SetText(nbase::StringPrintf(L"Parent node", j));
-			tree->GetRootNode()->AddChildNode(node);
-			parent_node = node;
-		}
-	}
-
-	/* Initialize ComboBox data */
-	ui::Combo* combo = dynamic_cast<ui::Combo*>(FindControl(L"combo"));
-	for (auto i = 0; i < 10; i++)
-	{
-		ui::ListContainerElement* element = new ui::ListContainerElement;
-		element->SetClass(L"listitem");
-		element->SetFixedHeight(30);
-		element->SetBkColor(L"white");
-		element->SetTextPadding({ 6,0,6,0 });
-		element->SetText(nbase::StringPrintf(L"Combo element %d", i));
-		combo->Add(element);
-	}
-
-	/* Load xml file content in global misc thread, and post update RichEdit task to UI thread */
-	StdClosure closure = [this]() {
-		std::wstring path = ui::GlobalManager::GetResourcePath() + GetWindowResourcePath() + GetSkinFile();
-		std::string bytes;
-		if (!nbase::ReadFileToString(path, bytes)) return;
-		std::wstring xml = nbase::UTF8ToUTF16(bytes);
-
-		// Post task to UI thread
-		nbase::ThreadManager::PostTask(kThreadUI, nbase::Bind(&ControlForm::OnLoadedResourceFile, this, xml)); // or Post2UI(nbase::Bind(&ControlForm::OnLoadedResourceFile, this, xml));
-	};
-	// Using ToWeakCallback to protect closure when if [ControlForm] was destoryed
-	nbase::ThreadManager::PostTask(kThreadGlobalMisc, ToWeakCallback(closure)); // or Post2GlobalMisc(ToWeakCallback(closure));
-
-	/* Post repeat task to update progress value 200 milliseconds once */
-	StdClosure repeat_task = [this]() {
-		nbase::TimeDelta time_delta = nbase::TimeDelta::FromMicroseconds(nbase::Time::Now().ToInternalValue());
-		nbase::ThreadManager::PostTask(kThreadUI, nbase::Bind(&ControlForm::OnProgressValueChagned, this, time_delta.ToMilliseconds() % 100));
-	};
-	nbase::ThreadManager::PostRepeatedTask(kThreadGlobalMisc, ToWeakCallback(repeat_task), nbase::TimeDelta::FromMilliseconds(200));
-
-#ifdef NIM_CONTROLS_WITH_FLASH
-    if (auto* flash = dynamic_cast<ui::Button*>(FindControl(L"flash_lesson"))) {
-        flash->SetVisible_(true);
-        flash->AttachClick([this](ui::EventArgs*) {
-            ShowFlashLessonWindow(m_hWnd);
+    auto *settings = static_cast<ui::Button *>(FindControl(L"settings"));
+    auto *flyout = static_cast<ui::Flyout *>(FindControl(L"appearance"));
+    const auto refresh = [this, settings, flyout]() {
+        ::SetWindowTextW(m_hWnd, gallery::Caption(L"控件工作室").c_str());
+        for (auto part : {L"min", L"max", L"restore", L"close"})
+        {
+            if (auto *button = FindControl(std::wstring(part) + L"btn"))
+                button->SetClass(std::wstring(L"studio_") + part);
+        }
+        const auto theme = gallery::Caption(gallery::Dark() ? L"深色石墨" : L"浅色蓝");
+        settings->SetText(theme + (gallery::English() ? L"   /   English   ▾" : L"   /   简体中文   ▾"));
+        const auto option = [flyout](const wchar_t *name, const std::wstring &caption, bool selected) {
+            static_cast<ui::Button *>(flyout->FindContent(name))
+                ->SetText((selected ? L"✓    " : L"      ") + caption);
+        };
+        option(L"cloud", gallery::Caption(L"浅色蓝"), !gallery::Dark());
+        option(L"graphite", gallery::Caption(L"深色石墨"), gallery::Dark());
+        option(L"chinese", L"简体中文", !gallery::English());
+        option(L"english", L"English", gallery::English());
+        for (size_t i = 0; i < pages_.size(); ++i)
+            if (::IsWindow(pages_[i]))
+                ::SetWindowTextW(pages_[i], gallery::Caption(kPages[i].title).c_str());
+    };
+    for (const std::wstring key : {L"cloud", L"graphite", L"chinese", L"english"})
+    {
+        auto *button = static_cast<ui::Button *>(flyout->FindContent(key));
+        button->AttachClick([flyout, refresh, key](ui::EventArgs *) {
+            flyout->Close();
+            if (key == L"cloud" || key == L"graphite")
+                gallery::SetDark(key == L"graphite");
+            else if (gallery::SetEnglish(key == L"english"))
+                ui::GlobalManager::RefreshWindows();
+            refresh();
             return true;
         });
     }
-#endif
-
-    static_cast<ui::Button*>(FindControl(L"settings_gallery"))->AttachClick([this](ui::EventArgs*) {
-        ShowSettingsGallery(m_hWnd);
+    refresh();
+    settings->AttachClick([settings, flyout](ui::EventArgs *) {
+        flyout->ShowAt(settings);
         return true;
     });
-    static_cast<ui::Button*>(FindControl(L"course_gallery"))->AttachClick([this](ui::EventArgs*) {
-        ShowCourseGallery(m_hWnd);
-        return true;
-    });
-    static_cast<ui::Button*>(FindControl(L"wpf_workspace"))->AttachClick([this](ui::EventArgs*) {
-        ShowWpfWorkspace(m_hWnd);
-        return true;
-    });
-    if (auto* stock_chart = dynamic_cast<ui::Button*>(FindControl(L"stock_chart"))) {
-        stock_chart->AttachClick([this](ui::EventArgs*) {
-            ShowStockChartForm(m_hWnd);
-            return true;
-        });
-    }
-#ifdef NIM_CONTROLS_WITH_WEBVIEW2
-    auto* web = static_cast<ui::Button*>(FindControl(L"web_gallery"));
-    web->SetVisible(true);
-    web->AttachClick([this](ui::EventArgs*) {
-        ShowWebGallery(m_hWnd);
-        return true;
-    });
-#endif
-
-    static_cast<ui::Button*>(FindControl(L"motion"))->AttachClick([this](ui::EventArgs*) {
-        ShowMotionForm(m_hWnd);
-        return true;
-    });
-
-    if (auto* catalog = dynamic_cast<ui::Button*>(FindControl(L"catalog"))) {
-        catalog->AttachClick([this](ui::EventArgs*) {
-            ShowCatalogForm(m_hWnd);
-            return true;
-        });
-    }
-
-    if (auto* presets = dynamic_cast<ui::Button*>(FindControl(L"presets"))) {
-        presets->AttachClick([this](ui::EventArgs*) {
-            ShowPresetsForm(m_hWnd);
-            return true;
-        });
-    }
-
-    if (auto* interactive = dynamic_cast<ui::Button*>(FindControl(L"interactive"))) {
-        interactive->AttachClick([this](ui::EventArgs*) {
-            ShowInteractiveForm(m_hWnd);
-            return true;
-        });
-    }
-
-    static_cast<ui::Button*>(FindControl(L"advanced"))->AttachClick([this](ui::EventArgs*) {
-        ShowAdvancedForm(m_hWnd);
-        return true;
-    });
-
-	/* Show settings menu */
-	ui::Button* settings = dynamic_cast<ui::Button*>(FindControl(L"settings"));
-	settings->AttachClick([this](ui::EventArgs* args) {
-		RECT rect = args->pSender->GetPos();
-		ui::CPoint point;
-		point.x = rect.left - 175;
-		point.y = rect.top + 10;
-		ClientToScreen(m_hWnd, &point);
-
-		nim_comp::CMenuWnd* pMenu = new nim_comp::CMenuWnd(NULL);
-		ui::STRINGorID xml(L"settings_menu.xml");
-		pMenu->Init(xml, _T("xml"), point);
-		return true;
-	});
 }
 
-LRESULT ControlForm::OnClose(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL& bHandled)
+void ControlForm::SelectPage(int index)
 {
-	PostQuitMessage(0L);
-	return __super::OnClose(uMsg, wParam, lParam, bHandled);
+    if (index < 0 || index >= static_cast<int>(pages_.size()))
+        return;
+    HWND &page = pages_[index];
+    if (page && page == active_page_ && ::IsWindow(page))
+        return;
+    if (active_page_)
+        ::ShowWindow(active_page_, SW_HIDE);
+
+    if (!::IsWindow(page))
+        page = CreateChildPage(kPages[index], m_hWnd);
+    active_page_ = page;
+    page_host_->SetText(page ? L"" : L"页面加载失败，请重新选择。");
+    LayoutPage();
 }
 
-void ControlForm::OnLoadedResourceFile(const std::wstring& xml)
+void ControlForm::LayoutPage()
 {
-	if (xml.empty())
-		return;
-
-	auto control_edit = dynamic_cast<ui::RichEdit*>(FindControl(L"edit"));
-	control_edit->SetText(xml);
-	control_edit->SetFocus();
-	control_edit->HomeUp();
+    if (!active_page_)
+        return;
+    const auto rect = page_host_->GetPos();
+    if (rect.IsRectEmpty())
+        return;
+    ::SetWindowPos(active_page_, nullptr, rect.left, rect.top, rect.GetWidth(), rect.GetHeight(),
+                   SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
 }
 
-void ControlForm::OnProgressValueChagned(float value)
+LRESULT ControlForm::HandleMessage(UINT message, WPARAM w, LPARAM l)
 {
-	auto progress = dynamic_cast<ui::Progress*>(FindControl(L"progress"));
-	progress->SetValue(value);
-	auto circleprogress = dynamic_cast<ui::Progress*>(FindControl(L"circleprogress"));
-	circleprogress->SetValue(value);
-	TCHAR szBuffer[32] = {0};
-	swprintf_s(szBuffer, _T("%.0f%%"), value);
-	circleprogress->SetText(szBuffer);
+    if (message == kShowGalleryPage && w < _countof(kPages))
+    {
+        static_cast<ui::ListBox *>(FindControl(L"feature_list"))->SelectItem(static_cast<int>(w));
+        return 0;
+    }
+    return WindowImplBase::HandleMessage(message, w, l);
+}
+
+LRESULT ControlForm::OnClose(UINT msg, WPARAM wParam, LPARAM lParam, BOOL &handled)
+{
+    PostQuitMessage(0);
+    return __super::OnClose(msg, wParam, lParam, handled);
 }

@@ -1,92 +1,46 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Window size="800,600" caption="0,0,0,35">
-  <VBox bkcolor="bk_wnd_darkcolor">
-    <HBox width="stretch" height="35" bkcolor="bk_wnd_lightcolor">
-      <Control width="auto" height="auto" bkimage="logo_18x18.png" valign="center" margin="8"/>
-      <Label text="Controls" valign="center" margin="8"/>
-      <Control />
-      <Button name="motion" text="动画" width="48" height="28" valign="center" hotcolor="bk_listitem_hovered"/>
-      <Button name="catalog" text="筛选与属性" width="90" height="28" valign="center" hotcolor="bk_listitem_hovered"/>
-      <Button name="presets" text="表单与反馈" width="92" height="28" valign="center" hotcolor="bk_listitem_hovered"/>
-      <Button name="interactive" text="树·微调·编辑" width="108" height="28" valign="center" hotcolor="bk_listitem_hovered"/>
-      <Button name="flash_lesson" text="Flash 课件" width="84" height="28" valign="center" visible="false" hotcolor="bk_listitem_hovered"/>
-      <Button name="advanced" text="复杂控件" width="80" height="28" valign="center" hotcolor="bk_listitem_hovered"/>
-      <Button class="btn_wnd_settings" name="settings" margin="4,6,0,0"/>
-      <Button class="btn_wnd_min" name="minbtn" margin="4,6,0,0"/>
-      <Box width="21" margin="4,6,0,0">
-        <Button class="btn_wnd_max" name="maxbtn"/>
-        <Button class="btn_wnd_restore" name="restorebtn" visible="false"/>
+<Window shadowattached="false" size="1250,782" mininfo="1110,660" caption="0,0,0,56" sizebox="4,4,4,4">
+  <Class name="feature_item" width="stretch" height="39" font="system_14" align="left,vcenter" textpadding="44,0,6,0"
+         normaltextcolor="workspace_ink" hotcolor="workspace_panel" selectednormalcolor="workspace_tint"
+         selectedhotcolor="workspace_tint" selectedtextcolor="workspace_accent" borderround="8,8" cursortype="hand"/>
+  <Class name="appearance_item" width="stretch" height="34" font="system_14" normaltextcolor="workspace_ink"
+         hotcolor="workspace_tint" borderround="6,6" align="left,vcenter" textpadding="12,0,0,0"/>
+  <VBox bkcolor="studio_canvas">
+    <HBox height="56" padding="18,0,12,0" childmargin="10" bkcolor="studio_surface">
+      <Box width="32" height="32" valign="center" bkcolor="studio_primary" borderround="8,8">
+        <FontIcon codepoint="ECA5" width="20" height="20" halign="center" valign="center" normaltextcolor="studio_onaccent"/>
       </Box>
-      <Button class="btn_wnd_close" name="closebtn" margin="4,6,8,0"/>
+      <Label textid="caption.控件工作室" font="system_bold_18" normaltextcolor="workspace_ink" valign="center"/>
+      <Control/>
+      <Button name="settings" height="32" width="182" valign="center" bkcolor="workspace_panel" bordercolor="workspace_line" bordersize="1"
+              borderround="8,8" hotcolor="workspace_tint" font="system_14" normaltextcolor="workspace_ink" tooltiptextid="caption.设置与语言"/>
+      <Control width="1" height="20" bkcolor="workspace_line" valign="center"/>
+      <Button class="btn_wnd_min" name="minbtn" valign="center" tooltiptextid="caption.最小化"/>
+      <Box width="21" height="21" valign="center">
+        <Button class="btn_wnd_max" name="maxbtn" tooltiptextid="caption.最大化"/>
+        <Button class="btn_wnd_restore" name="restorebtn" visible="false" tooltiptextid="caption.还原"/>
+      </Box>
+      <Button class="btn_wnd_close" name="closebtn" valign="center" tooltiptextid="caption.关闭"/>
     </HBox>
-    <HBox height="48" padding="30,0,30,0" childmargin="10" bkcolor="white">
-      <Button name="settings_gallery" text="导航与设置" width="108" height="30" valign="center" font="system_bold_14"
-              normaltextcolor="white" normalcolor="workspace_accent" hotcolor="workspace_forest" borderround="5,5" cursortype="hand"/>
-      <Button name="web_gallery" text="WebView2 网页" visible="false" width="132" height="30" valign="center" font="system_bold_14"
-              normaltextcolor="workspace_accent" normalcolor="workspace_tint" hotcolor="workspace_mint" borderround="5,5" cursortype="hand"/>
-      <Button name="course_gallery" text="课程资源库" width="112" height="30" valign="center" font="system_bold_14"
-              normaltextcolor="workspace_accent" normalcolor="workspace_tint" hotcolor="workspace_mint" borderround="5,5" cursortype="hand"/>
-      <Button name="wpf_workspace" text="配置工作台" width="96" height="30" valign="center" font="system_bold_14"
-              normaltextcolor="workspace_accent" hotcolor="workspace_tint" />
-      <Button name="stock_chart" text="行情图表" width="104" height="30" valign="center" font="system_bold_14"
-              normaltextcolor="workspace_accent" normalcolor="workspace_tint" hotcolor="workspace_mint" borderround="5,5" cursortype="hand"/>
+    <Control height="1" bkcolor="workspace_line"/>
+    <HBox>
+      <VBox width="202" padding="12,14,12,12" bkcolor="studio_surface">
+        <Label textid="caption.示例导航" height="29" textpadding="14,0,0,0" align="left,vcenter" font="system_bold_12" normaltextcolor="workspace_muted"/>
+        <VListBox name="feature_list" vscrollbar="true" childmargin="3" margin="0,6,0,0"/>
+      </VBox>
+      <Control width="1" bkcolor="workspace_line"/>
+      <Label name="page_host" margin="12,12,12,12" width="stretch" height="stretch" align="center,vcenter" normaltextcolor="workspace_muted"/>
     </HBox>
-    <VBox padding="30,14,30,30">
-      <HBox height="110" padding="0,0,0,20">
-        <!-- Buttons -->
-        <VBox>
-          <Button class="btn_global_blue_80x30" text="blue"/>
-          <Button class="btn_global_white_80x30" text="white"/>
-          <Button class="btn_global_red_80x30" text="red"/>
-        </VBox>
-        <!-- Checkbox -->
-        <VBox>
-          <CheckBox class="checkbox_font12" text="checkbox1" margin="0,5,0,10" selected="true"/>
-          <CheckBox class="checkbox_font12" text="checkbox2" margin="0,5,0,10"/>
-          <CheckBox class="checkbox_font12" text="checkbox3" margin="0,5,0,10"/>
-        </VBox>
-        <!-- Option -->
-        <VBox>
-          <Option class="circle_option_2" group="option_group" text="option1" margin="0,3,0,10" selected="true"/>
-          <Option class="circle_option_2" group="option_group" text="option2" margin="0,3,0,10"/>
-          <Option class="circle_option_2" group="option_group" text="option3" margin="0,3,0,10"/>
-        </VBox>
-        <!-- List -->
-        <VListBox class="list" name="list" padding="5,3,5,3">
-        </VListBox>
-        <!-- TreeView -->
-        <TreeView class="list" name="tree" padding="5,3,5,3" margin="20">
-        </TreeView>
-      </HBox>
-      <Control class="splitline_hor_level1"/>
-      <HBox height="85">
-        <VBox margin="0,0,10">
-          <Combo class="list" name="combo" height="30" margin="0,12,0,0" padding="6" bkimage="file='../public/combo/normal.png' corner='5,5,30,5'"/>
-          <RichEdit class="simple input" height="30" margin="0,3" padding="6,6,6" promptmode="true" prompttext="Single line text control" promptcolor="lightcolor"/>
-        </VBox>
-        <!-- Progress -->
-        <VBox>
-          <HBox margin="0,10" height="32">
-            <Control width="auto" height="auto" bkimage="../public/animation/ani_loading.gif" valign="center"/>
-            <Progress class="progress_blue" name="progress" value="0" margin="10"/>
-          </HBox>
-          <HBox margin="0,0,0,10" height="32">
-            <Control width="auto" height="auto" bkimage="set_speaker.png" valign="center"/>
-            <Slider class="slider_green" value="70" margin="10"/>
-          </HBox>
-        </VBox>
-		<VBox width="120">
-             <CircleProgress name="circleprogress" circular="true"  height="80" width="80" 
-             circlewidth="10" bgcolor="gray" fgcolor="green"  clockwise="true"  min="1" max="100" value="75" margin="10"
-             textpadding="10,32,10,10" normaltextcolor="darkcolor" indicator="logo_18x18.png"/>
-		</VBox>
-      </HBox>
-	
-      <Control class="splitline_hor_level1"/>
-      <!-- RichEdit -->
-      <RichEdit class="prompt" name="edit" bkcolor="bk_wnd_lightcolor" width="stretch" height="stretch" 
-                  multiline="true" vscrollbar="true" hscrollbar="true" autovscroll="true" 
-                  normaltextcolor="darkcolor" wantreturnmsg="true" rich="true"/>
-    </VBox>
+    <Flyout name="appearance" popupwidth="224" popupheight="222">
+      <VBox padding="10,8,10,8" bkcolor="studio_surface">
+        <Label textid="caption.皮肤" height="27" font="system_bold_12" textpadding="12,4,0,0" normaltextcolor="workspace_muted"/>
+        <Button class="appearance_item" name="cloud"/>
+        <Button class="appearance_item" name="graphite"/>
+        <Control height="1" margin="5,5,5,5" bkcolor="workspace_line"/>
+        <Label textid="caption.语言" height="27" font="system_bold_12" textpadding="12,4,0,0" normaltextcolor="workspace_muted"/>
+        <Button class="appearance_item" name="chinese"/>
+        <Button class="appearance_item" name="english"/>
+      </VBox>
+    </Flyout>
   </VBox>
 </Window>

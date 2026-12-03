@@ -65,9 +65,12 @@ public:
 	 * @return 无
 	 */
 	static void ReloadSkin(const std::wstring& resourcePath);
+	// Load a shared theme and a theme-specific Global resource before notifying windows.
+	static void ReloadSkin(const std::wstring& resourcePath, const std::wstring& overrides);
 	static uint64_t GetSkinVersion() { return m_skinVersion; }
 	// Posted to live duilib windows after colors, fonts and images have changed.
 	static UINT GetSkinChangedMessage();
+	static void RefreshWindows();
 
 	/**
 	 * @brief 获取绘制接口类对象

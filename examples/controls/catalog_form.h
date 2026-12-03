@@ -1,3 +1,3 @@
 #pragma once
 
-void ShowCatalogForm(HWND owner);
+ui::WindowImplBase* CreateCatalogForm();

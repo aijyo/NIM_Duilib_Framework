@@ -248,6 +248,11 @@ bool WebView2::OpenSource() {
     return true;
 }
 
+bool WebView2::PostWebMessage(const std::wstring& message) {
+    return state_ == State::Ready && browser_ && browser_->web &&
+           SUCCEEDED(browser_->web->PostWebMessageAsString(message.c_str()));
+}
+
 bool WebView2::Reload() {
     // If a request never reached the browser, retry the original source. Otherwise reload
     // the current document, including an error reached by following an in-page link.

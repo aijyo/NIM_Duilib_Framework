@@ -125,6 +125,11 @@ UINT GlobalManager::GetSkinChangedMessage()
 
 void GlobalManager::ReloadSkin(const std::wstring& resourcePath)
 {
+	ReloadSkin(resourcePath, L"");
+}
+
+void GlobalManager::ReloadSkin(const std::wstring& resourcePath, const std::wstring& overrides)
+{
 	RemoveAllFonts();
 	RemoveAllTextColors();
 	RemoveAllClasss();
@@ -133,13 +138,29 @@ void GlobalManager::ReloadSkin(const std::wstring& resourcePath)
 
 	SetResourcePath(resourcePath);
 	LoadGlobalResource();
+	if (!overrides.empty()) {
+		WindowBuilder builder;
+		Window resources;
+		builder.Create(overrides.c_str(), CreateControlCallback(), &resources);
+	}
 	++m_skinVersion;
+	RefreshWindows();
+}
 
+static Control* CALLBACK RemeasureControl(Control* control, LPVOID)
+{
+    control->SetReEstimateSize(true);
+    return nullptr;
+}
+
+void GlobalManager::RefreshWindows()
+{
 	for (auto window : m_windows) {
 		// A stack-owned Window can outlive its native HWND.
 		if (!window->GetHWND() || reinterpret_cast<Window*>(::GetWindowLongPtr(
 			window->GetHWND(), GWLP_USERDATA)) != window) continue;
 		if (auto root = window->GetRoot()) {
+			root->FindControl(RemeasureControl, nullptr, UIFIND_ALL);
 			root->Arrange();
 			root->Invalidate();
 			if (const UINT message = GetSkinChangedMessage())

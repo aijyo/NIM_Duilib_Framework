@@ -181,6 +181,8 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="main.h" />
+    <ClInclude Include="gallery_resources.h" />
+    <ClInclude Include="studio_controls.h" />
     <ClInclude Include="advanced_form.h" />
     <ClInclude Include="interactive_form.h" />
     <ClInclude Include="catalog_form.h" />
@@ -201,6 +203,9 @@
     <ClCompile Include="..\flash\lesson_window.cpp" Condition="'$(NimControlsWithFlash)'=='true'">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="gallery_resources.cpp" />
+    <ClCompile Include="studio_controls.cpp" />
+    <ClCompile Include="basic_form.cpp" />
     <ClCompile Include="advanced_form.cpp" />
     <ClCompile Include="interactive_form.cpp" />
     <ClCompile Include="catalog_form.cpp" />

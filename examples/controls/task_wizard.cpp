@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "task_wizard.h"
+#include "gallery_resources.h"
 #include "ui_components/advanced_controls.h"
 #include <cmath>
 
@@ -31,6 +32,11 @@ public:
     std::wstring GetSkinFolder() override { return L"controls"; }
     std::wstring GetSkinFile() override { return L"task_wizard.xml"; }
 
+    LRESULT HandleMessage(UINT msg, WPARAM w, LPARAM l) override {
+        if(msg==ui::GlobalManager::GetSkinChangedMessage()) ::SetWindowTextW(m_hWnd,gallery::Caption(L"新建任务").c_str());
+        return WindowImplBase::HandleMessage(msg,w,l);
+    }
+
     void InitWindow() override
     {
         auto wizard = static_cast<ui::Wizard*>(FindControl(L"task_wizard"));
@@ -40,10 +46,23 @@ public:
         hours_ = hoursField->GetEditor();
         nameField->SetValidator(TaskWizardDraft::ValidateTitle);
         hoursField->SetValidator(TaskWizardDraft::ValidateHours);
+        // Only the transition from incomplete to ready calls attention to Next. Typing more
+        // valid characters, advancing to Status, and the final Create action stay quiet.
+        auto* next = wizard->GetNextButton();
+        const auto updateReminder = [this, wizard, next](ui::EventArgs*) {
+            const bool ready = wizard->GetCurrentStep() == 0 &&
+                TaskWizardDraft::ValidateTitle(title_->GetText()).empty() &&
+                TaskWizardDraft::ValidateHours(hours_->GetText()).empty();
+            next->SetAttention(ready);
+            return true;
+        };
+        title_->AttachTextChange(updateReminder);
+        hours_->AttachTextChange(updateReminder);
         for (const auto name : {L"task_pending", L"task_active", L"task_completed", L"task_paused"})
             options_.push_back(static_cast<ui::Option*>(FindControl(name)));
         auto saveError = static_cast<ui::Label*>(FindControl(L"task_save_error"));
         wizard->AttachStepChange([this, wizard, saveError](ui::EventArgs*) {
+            wizard->GetNextButton()->SetAttention(false);
             saveError->SetVisible_(false);
             if (wizard->GetCurrentStep() == 2) {
                 auto task = Draft();
@@ -64,6 +83,7 @@ public:
             return saved;
         });
         wizard->SetCancelCallback([this]() { Close(IDCANCEL); });
+        updateReminder(nullptr);
         title_->SetFocus();
     }
 
@@ -88,7 +108,7 @@ private:
 void ShowTaskWizard(HWND owner, std::function<bool(const TaskWizardDraft&)> create)
 {
     auto window = new TaskWizardForm(std::move(create));
-    if (window->Create(owner, L"新建任务", WS_OVERLAPPEDWINDOW, 0)) {
+    if (window->Create(owner, gallery::Caption(L"新建任务").c_str(), WS_OVERLAPPEDWINDOW, 0)) {
         window->CenterWindow();
         window->ShowWindow();
     }
