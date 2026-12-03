@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="620,640" mininfo="580,632" caption="0,0,0,42" sizebox="4,4,4,4">
+  <Class name="st_title" font="system_bold_16" height="26" width="auto" normaltextcolor="#F0F3F8" valign="center"/>
+  <Class name="st_section" font="system_bold_14" height="22" normaltextcolor="#E8EEF6" valign="center"/>
+  <Class name="st_label" font="system_12" height="20" normaltextcolor="#A8B4C5" valign="center"/>
+  <Class name="st_hint" font="system_12" normaltextcolor="#93A3B8" valign="center"/>
+  <Class name="st_btn" height="30" normalcolor="#303847" hotcolor="#404C60" pushedcolor="#263042" disabledcolor="#222832" normaltextcolor="#E2E8F4" disabledtextcolor="#8392A6" borderround="5,5" align="center" valign="center" cursortype="hand" font="system_12"/>
+  <Class name="st_chip" height="24" normalcolor="#262E3B" hotcolor="#39465A" pushedcolor="#1E2530" disabledcolor="#1E232B" normaltextcolor="#BFE7DA" disabledtextcolor="#718094" borderround="4,4" align="center" valign="center" cursortype="hand" font="system_12"/>
+  <Class name="st_editor" height="30" disabledtextcolor="#A9B8C9" singleline="true" wantreturnmsg="true" bkcolor="#12171E" normaltextcolor="#EBF1FA" textcolor="#EBF1FA" caretcolor="#FFFFFF" font="system_14" padding="8,4,5,2" bordercolor="#364250" bordersize="1" borderround="4,4"/>
+  <Class name="st_path" height="30" disabledtextcolor="#A9B8C9" singleline="true" wantreturnmsg="true" bkcolor="#12171E" normaltextcolor="#D8E3F2" textcolor="#D8E3F2" caretcolor="#FFFFFF" font="system_12" padding="8,6,5,2" bordercolor="#364250" bordersize="1" borderround="4,4"/>
+  <VBox bkcolor="#11151B" bordercolor="#344050" bordersize="1">
+    <HBox height="42" padding="16,0,10,0" childmargin="8" bkcolor="#1B2028">
+      <Label class="st_title" text="连接与启动参数设置"/>
+      <Control width="stretch"/>
+      <Button class="st_btn" name="closebtn" text="×" width="30" height="28" valign="center" hotcolor="#A23F4D"/>
+    </HBox>
+    <VBox padding="16,12,16,14" childmargin="10">
+      <VBox height="132" padding="12,10,12,10" childmargin="6" bkcolor="#1B2028" borderround="8,8">
+        <Label class="st_section" text="本端监听（作为端点 A 等待连接）"/>
+        <HBox height="52" childmargin="8">
+          <VBox width="stretch">
+            <Label class="st_label" text="本端监听 IP"/>
+            <RichEdit class="st_editor" name="s_listen_addr" text="127.0.0.1"/>
+          </VBox>
+          <VBox width="96">
+            <Label class="st_label" text="监听端口"/>
+            <RichEdit class="st_editor" name="s_listen_port" number="true" text="27654"/>
+          </VBox>
+        </HBox>
+        <HBox height="26" childmargin="6">
+          <Label class="st_hint" text="快捷填入：" width="64"/>
+          <Button class="st_chip" name="s_fill_loopback" text="127.0.0.1" width="76"/>
+          <Button class="st_chip" name="s_fill_any" text="0.0.0.0（全网卡）" width="122"/>
+          <Button class="st_chip" name="s_fill_lan" text="本机局域网 IP" width="stretch"/>
+        </HBox>
+      </VBox>
+      <VBox height="126" padding="12,10,12,10" childmargin="6" bkcolor="#1B2028" borderround="8,8">
+        <Label class="st_section" text="对端地址（作为端点 B 发起连接）"/>
+        <HBox height="52" childmargin="8">
+          <VBox width="stretch">
+            <Label class="st_label" text="对端 IP 地址"/>
+            <RichEdit class="st_editor" name="s_peer_addr" text="127.0.0.1"/>
+          </VBox>
+          <VBox width="96">
+            <Label class="st_label" text="对端端口"/>
+            <RichEdit class="st_editor" name="s_peer_port" number="true" text="27654"/>
+          </VBox>
+        </HBox>
+        <Label class="st_hint" height="20" text="同机双开两端均用 127.0.0.1；局域网双机时，A 监听 0.0.0.0 或本机 IP，B 填 A 的 IP 与端口。"/>
+      </VBox>
+      <VBox height="214" padding="12,10,12,10" childmargin="8" bkcolor="#1B2028" borderround="8,8">
+        <Label class="st_section" text="媒体与资源路径"/>
+        <HBox height="52" childmargin="8">
+          <VBox width="stretch">
+            <Label class="st_label" text="采集源"/>
+            <Button class="st_btn" name="s_source" width="stretch" text="合成音视频  ↻"/>
+          </VBox>
+          <VBox width="stretch">
+            <Label class="st_label" text="音频编码"/>
+            <Button class="st_btn" name="s_codec" width="stretch" text="Opus  ↻"/>
+          </VBox>
+          <VBox width="stretch">
+            <Label class="st_label" text="回声消除"/>
+            <Button class="st_btn" name="s_aec" width="stretch" text="WebRTC AEC  ↻"/>
+          </VBox>
+        </HBox>
+        <HBox height="30" childmargin="6">
+          <Label class="st_label" text="SNAC DLL" width="84" height="30"/>
+          <RichEdit class="st_path" name="s_snac_dll" width="stretch"/>
+          <Button class="st_btn" name="s_pick_snac_dll" text="浏览" width="58"/>
+        </HBox>
+        <HBox height="30" childmargin="6">
+          <Label class="st_label" text="SNAC 模型" width="84" height="30"/>
+          <RichEdit class="st_path" name="s_snac_assets" width="stretch"/>
+          <Button class="st_btn" name="s_pick_snac_assets" text="浏览" width="58"/>
+        </HBox>
+        <HBox height="30" childmargin="6">
+          <Label class="st_label" text="算法目录" width="84" height="30"/>
+          <RichEdit class="st_path" name="s_algorithms_dir" width="stretch"/>
+          <Button class="st_btn" name="s_pick_algorithms" text="浏览" width="58"/>
+        </HBox>
+      </VBox>
+      <Label class="st_hint" name="s_status" height="20" normaltextcolor="#F2A6A6" text=""/>
+      <HBox height="32" childmargin="8">
+        <Button class="st_btn" name="s_reset" text="恢复默认" width="84"/>
+        <Control width="stretch"/>
+        <Button class="st_btn" name="s_cancel" text="取消" width="76"/>
+        <Button class="st_btn" name="s_save" text="保存设置" width="96" normalcolor="#37675F" hotcolor="#44867B" normaltextcolor="#EEFFF9"/>
+      </HBox>
+    </VBox>
+  </VBox>
+</Window>

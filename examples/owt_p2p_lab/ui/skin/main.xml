@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="1120,730" mininfo="960,540" caption="0,0,0,45" sizebox="5,5,5,5">
+  <Class name="header" font="system_bold_16" height="stretch" width="auto" normaltextcolor="#F0F3F8" valign="center"/>
+  <Class name="body" font="system_14" normaltextcolor="#E0E6F0" valign="center"/>
+  <Class name="muted" font="system_12" normaltextcolor="#B1BDCA" valign="center"/>
+  <Class name="fieldlabel" font="system_12" height="21" normaltextcolor="#A8B4C5"/>
+  <Class name="btn" height="30" normalcolor="#303847" hotcolor="#404C60" pushedcolor="#263042" disabledcolor="#222832" normaltextcolor="#E2E8F4" disabledtextcolor="#8392A6" borderround="5,5" align="center" valign="center" cursortype="hand" font="system_14"/>
+  <Class name="editor" height="30" disabledtextcolor="#A9B8C9" singleline="true" bkcolor="#12171E" normaltextcolor="#EBF1FA" textcolor="#EBF1FA" caretcolor="#FFFFFF" font="system_14" padding="8,4,5,2" bordercolor="#364250" bordersize="1" borderround="4,4"/>
+  <Class name="tab" width="68" height="25" font="system_12" align="center" valign="center" normaltextcolor="#B8C4D3" normalcolor="#282F3B" hotcolor="#414B5E" borderround="5,5" cursortype="hand"/>
+  <Class name="switch" width="82" height="24" valign="center" font="system_12" normalcolor="#313B49" hotcolor="#485568" disabledcolor="#222A34" normaltextcolor="#D8E1EF" disabledtextcolor="#8492A2" align="center" borderround="5,5" cursortype="hand"/>
+  <VBox bkcolor="#11151B">
+    <HBox height="46" padding="18,0,10,0" childmargin="9" bkcolor="#1B2028">
+      <Label text="◉" width="22" normaltextcolor="#9EECD5" font="system_bold_20" valign="center"/>
+      <Label text="OWT" width="73" normaltextcolor="#F2F5F9" font="system_bold_22" valign="center"/>
+      <Label text="P2P 媒体实验台" width="180" normaltextcolor="#D5DCE7" font="system_16" valign="center"/>
+      <Control width="stretch"/>
+      <Label name="state" text="未连接" width="135" normaltextcolor="#A7B4C5" align="right" valign="center" margin="0,0,8,0"/>
+      <Button class="btn" name="settingsbtn" text="设置" width="52" valign="center"/>
+      <Button class="btn" name="minbtn" text="−" width="32" valign="center"/>
+      <Button class="btn" name="maxbtn" text="□" width="32" valign="center"/>
+      <Button class="btn" name="restorebtn" text="▣" width="32" valign="center" visible="false"/>
+      <Button class="btn" name="closebtn" text="×" width="32" valign="center" hotcolor="#A23F4D"/>
+    </HBox>
+    <VBox padding="16,12,10,12">
+      <HBox height="68" childmargin="6" padding="12,5,12,7" bkcolor="#1B2028" borderround="8,8" margin="0,0,6,10">
+        <VBox width="stretch"><Label class="fieldlabel" text="本端监听 IP"/><RichEdit class="editor" name="listen_address" text="127.0.0.1"/></VBox>
+        <VBox width="58"><Label class="fieldlabel" text="端口"/><RichEdit class="editor" name="listen_port" number="true" text="27654"/></VBox>
+        <Control width="1" height="31" valign="bottom" bkcolor="#333C4A"/>
+        <VBox width="stretch"><Label class="fieldlabel" text="对端连接 IP"/><RichEdit class="editor" name="peer_address" text="127.0.0.1"/></VBox>
+        <VBox width="58"><Label class="fieldlabel" text="端口"/><RichEdit class="editor" name="peer_port" number="true" text="27654"/></VBox>
+        <Control width="1" height="31" valign="bottom" bkcolor="#333C4A"/>
+        <VBox width="108"><Label class="fieldlabel" text="采集源"/><Button class="btn" name="source" width="stretch" text="合成音视频"/></VBox>
+        <VBox width="98"><Label class="fieldlabel" text="音频编码"/><Button class="btn" name="codec" width="stretch" text="Opus"/></VBox>
+        <VBox width="118"><Label class="fieldlabel" text="回声消除"/><Button class="btn" name="aec" width="stretch" text="WebRTC AEC"/></VBox>
+        <Control width="1" height="31" valign="bottom" bkcolor="#3B4452"/>
+        <Button class="btn" name="listen" text="监听" width="58" valign="bottom"/>
+        <Button class="btn" name="connect" text="连接" width="58" valign="bottom" normalcolor="#37675F" hotcolor="#44867B" normaltextcolor="#EEFFF9"/>
+        <Button class="btn" name="stop" text="断开" width="54" valign="bottom"/>
+      </HBox>
+      <HBox height="stretch" margin="0,0,0,10">
+        <VBox width="stretch" margin="0,0,6,0" padding="12,8,12,10" bkcolor="#1B2028" borderround="8,8">
+          <HBox height="26" childmargin="8">
+            <Control width="4" height="15" valign="center" bkcolor="#A8A4FF" borderround="2,2"/>
+            <Label class="header" text="本地预览"/>
+            <Control width="stretch"/>
+            <Label class="muted" name="local_format" width="145" align="right" text="等待视频帧"/>
+          </HBox>
+          <VideoPreview name="local_preview" height="stretch" mouse="false"/>
+          <HBox height="25" childmargin="8">
+            <Label class="muted" text="本地音频" width="63"/>
+            <LevelMeter name="local_meter" width="stretch" height="6" valign="center"/>
+            <Label class="muted" name="local_level" width="91" align="right" text="— dBFS"/>
+          </HBox>
+        </VBox>
+        <VBox width="stretch" margin="0,0,6,0" padding="12,8,12,10" bkcolor="#1B2028" borderround="8,8">
+          <HBox height="26" childmargin="8">
+            <Control width="4" height="15" valign="center" bkcolor="#6CE0BE" borderround="2,2"/>
+            <Label class="header" text="收到的对端画面"/>
+            <Control width="stretch"/>
+            <Label class="muted" name="remote_format" width="145" align="right" text="等待视频帧"/>
+          </HBox>
+          <VideoPreview name="remote_preview" height="stretch" mouse="false"/>
+          <HBox height="25" childmargin="8">
+            <Label class="muted" text="远端音频" width="63"/>
+            <LevelMeter name="remote_meter" width="stretch" height="6" valign="center"/>
+            <Label class="muted" name="remote_level" width="91" align="right" text="— dBFS"/>
+          </HBox>
+        </VBox>
+      </HBox>
+      <HBox height="269">
+        <VBox width="stretch" margin="0,0,8,0" padding="14,8,14,8" bkcolor="#1B2028" borderround="8,8">
+          <HBox height="30" childmargin="5"><Label class="header" text="处理开关" width="stretch"/>
+            <Button class="tab" name="tab0" text="发送"/><Button class="tab" name="tab1" text="接收"/>
+            <Button class="tab" name="tab2" text="设备"/><Button class="tab" name="tab3" text="编码数据" width="76"/>
+          </HBox>
+          <Label class="muted" name="group_hint" height="24"/>
+          <Control height="1" bkcolor="#38414D" margin="0,2,0,3"/>
+          <HBox name="row0" height="32" childmargin="8" visible="true">
+            <Label class="body" name="row0_name" width="stretch"/>
+            <Label class="muted" name="row0_info" width="255" align="right"/>
+            <Button class="switch" name="row0_button" text="关闭"/>
+          </HBox>
+          <HBox name="row1" height="32" childmargin="8" visible="true">
+            <Label class="body" name="row1_name" width="stretch"/>
+            <Label class="muted" name="row1_info" width="255" align="right"/>
+            <Button class="switch" name="row1_button" text="关闭"/>
+          </HBox>
+          <HBox name="row2" height="32" childmargin="8" visible="true">
+            <Label class="body" name="row2_name" width="stretch"/>
+            <Label class="muted" name="row2_info" width="255" align="right"/>
+            <Button class="switch" name="row2_button" text="关闭"/>
+          </HBox>
+          <HBox name="row3" height="32" childmargin="8" visible="true">
+            <Label class="body" name="row3_name" width="stretch"/>
+            <Label class="muted" name="row3_info" width="255" align="right"/>
+            <Button class="switch" name="row3_button" text="关闭"/>
+          </HBox>
+          <HBox name="row4" height="32" childmargin="8" visible="false">
+            <Label class="body" name="row4_name" width="stretch"/>
+            <Label class="muted" name="row4_info" width="255" align="right"/>
+            <Button class="switch" name="row4_button" text="关闭"/>
+          </HBox>
+          <Control height="stretch"/>
+          <Label class="muted" name="effect_detail" height="26"/>
+        </VBox>
+        <VBox width="350" margin="0,0,6,0" padding="14,8,14,8" bkcolor="#1B2028" borderround="8,8">
+          <HBox height="30" childmargin="6"><Label class="header" text="会话记录" width="stretch"/>
+            <Button class="tab" name="copy_log" text="复制" width="52"/>
+          </HBox>
+          <Label class="muted" name="codec_stats" height="24" text="协商格式等待媒体确认"/>
+          <Control height="1" bkcolor="#38414D" margin="0,2,0,7"/>
+          <RichEdit class="simple" name="logs" padding="4,2,4,3" readonly="true" multiline="true" vscrollbar="true" autovscroll="true" bkcolor="#1B2028" normaltextcolor="#B7C5D6" textcolor="#B7C5D6" font="system_12"/>
+          <HBox height="31" childmargin="6">
+            <Label class="muted" text="本地资源" width="stretch"/>
+            <Button class="tab" name="snac_files" text="SNAC 路径" width="82" valign="center"/>
+            <Button class="tab" name="algorithms" text="算法目录" width="74" valign="center"/>
+          </HBox>
+        </VBox>
+      </HBox>
+    </VBox>
+  </VBox>
+</Window>
