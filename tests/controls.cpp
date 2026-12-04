@@ -193,6 +193,57 @@ void CheckGroupOpacity(InputWindow* window)
           "group opacity leaves pixels outside the requested dirty rectangle intact");
 }
 
+void CheckRichEditAlpha(InputWindow* window)
+{
+    auto* edit = new ui::RichEdit;
+    Check(static_cast<ui::Box*>(window->GetRoot())->Add(edit), "attach the text editor");
+    const ui::UiRect bounds(24, 10, 180, 42);
+    edit->SetPos(bounds);
+    edit->SetText(L"A3/4 A3/8 A3/4");
+    edit->SetFocus();
+
+    ui::RenderContext_GdiPlus canvas;
+    canvas.Resize(192, 48);
+    canvas.SetRenderTransparent(true);
+    const ui::CPoint origin(16, 5);
+    canvas.SetWindowOrg(origin);
+    const ui::UiRect dirty(32, 12, 160, 40);
+    ui::UiRect deviceDirty(dirty);
+    deviceDirty.Offset(-origin.x, -origin.y);
+    int totalHoles = 0;
+    auto paint = [&](bool selected, DWORD background) {
+        edit->SetSel(0, selected ? -1 : 0);
+        auto* pixels = reinterpret_cast<DWORD*>(canvas.GetBits());
+        std::fill_n(pixels, canvas.GetWidth() * canvas.GetHeight(), background);
+        ui::AutoClip clip(&canvas, dirty);
+        edit->AlphaPaint(&canvas, dirty);
+        ::GdiFlush();
+        int ink = 0, holes = 0;
+        for (int y = 0; y < canvas.GetHeight(); ++y) {
+            for (int x = 0; x < canvas.GetWidth(); ++x) {
+                const DWORD pixel = pixels[y * canvas.GetWidth() + x];
+                if (!::PtInRect(&deviceDirty, POINT{x, y})) {
+                    Check(pixel == background, "partial text repaint preserves surrounding pixels");
+                    continue;
+                }
+                if ((pixel & 0xffffff) != (background & 0xffffff)) ++ink;
+                if ((pixel >> 24) < (background >> 24)) ++holes;
+            }
+        }
+        Check(ink > 0, "text services painted visible text");
+        std::printf("RichEdit selected=%d background=%08lx ink=%d alpha holes=%d\n",
+                    selected, background, ink, holes);
+        totalHoles += holes;
+        const int corner = (deviceDirty.bottom - 1) * canvas.GetWidth() + deviceDirty.right - 1;
+        Check(pixels[corner] == background, "unpainted edit background retains its alpha");
+        return ink;
+    };
+    const int glyphs = paint(false, 0xfff2f6f4);
+    Check(paint(true, 0xfff2f6f4) > glyphs, "selection highlight covers more pixels than glyphs");
+    paint(true, 0x40000000);
+    Check(totalHoles == 0, "native text and selection preserve destination opacity");
+}
+
 void CheckInputWindow()
 {
     Check(SUCCEEDED(::OleInitialize(nullptr)), "initialize text services");
@@ -203,6 +254,7 @@ void CheckInputWindow()
     CheckNumericTyping(window);
     CheckScrolledSlider(window);
     CheckGroupOpacity(window);
+    CheckRichEditAlpha(window);
     CheckNestedScroll(window);
     DestroyWindow(hwnd);
     ui::GlobalManager::Shutdown();
