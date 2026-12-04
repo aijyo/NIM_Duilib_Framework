@@ -240,6 +240,10 @@ EventType StringToEnum(const std::wstring& messageType);
 
 #define  DUI_CTR_RICHEDIT                        (_T("RichEdit"))
 #define  DUI_CTR_NUMBEREDIT                      (_T("NumberEdit"))
+#define  DUI_CTR_STAFFVIEW                       (_T("StaffView"))
+#define  DUI_CTR_STAFFEDITOR                     (_T("StaffEditor"))
+#define  DUI_CTR_JIANPUVIEW                      (_T("JianpuView"))
+#define  DUI_CTR_JIANPUEDITOR                    (_T("JianpuEditor"))
 #define  DUI_CTR_COMBO                           (_T("Combo"))
 #define  DUI_CTR_SLIDER                          (_T("Slider"))
 #define  DUI_CTR_PROGRESS                        (_T("Progress"))

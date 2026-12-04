@@ -186,6 +186,8 @@
     <ClInclude Include="advanced_form.h" />
     <ClInclude Include="interactive_form.h" />
     <ClInclude Include="catalog_form.h" />
+    <ClInclude Include="music_score_form.h" />
+    <ClInclude Include="..\score_studio\studio_window.h" />
     <ClInclude Include="motion_form.h" />
     <ClInclude Include="settings_gallery.h" />
     <ClInclude Include="course_gallery.h" />
@@ -209,6 +211,10 @@
     <ClCompile Include="advanced_form.cpp" />
     <ClCompile Include="interactive_form.cpp" />
     <ClCompile Include="catalog_form.cpp" />
+    <ClCompile Include="music_score_form.cpp" />
+    <ClCompile Include="..\score_studio\studio_window.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="motion_form.cpp" />
     <ClCompile Include="settings_gallery.cpp" />
     <ClCompile Include="course_gallery.cpp" />

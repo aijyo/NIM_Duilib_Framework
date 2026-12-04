@@ -47,6 +47,7 @@
 #include "collection_editor/collection_editor.h"
 #include "file_drop_zone/file_drop_zone.h"
 #include "rich_text_block/rich_text_block.h"
+#include "ensemble_score/ensemble_score.h"
 #include "tree_grid/tree_grid.h"
 #include "log_view/log_view.h"
 

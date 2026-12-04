@@ -42,6 +42,12 @@
     <ClInclude Include="catalog_form.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="music_score_form.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="..\score_studio\studio_window.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
     <ClInclude Include="motion_form.h">
       <Filter>头文件</Filter>
     </ClInclude>
@@ -90,6 +96,12 @@
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="catalog_form.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="music_score_form.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="..\score_studio\studio_window.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
     <ClCompile Include="motion_form.cpp">

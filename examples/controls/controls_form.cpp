@@ -7,11 +7,14 @@
 #include "course_gallery.h"
 #include "interactive_form.h"
 #include "motion_form.h"
+#include "music_score_form.h"
+#include "../score_studio/studio_window.h"
 #include "presets_form.h"
 #include "settings_gallery.h"
 #include "stock_chart_form.h"
 #include "wpf_workspace.h"
 #include "task_wizard.h"
+#include <shellapi.h>
 #ifdef NIM_CONTROLS_WITH_FLASH
 #include "../flash/lesson_window.h"
 #endif
@@ -40,6 +43,8 @@ const GalleryPage kPages[] = {
     {L"Flash 课件", 0xe714, CreateFlashLessonPage},
 #endif
     {L"异形控件", 0xe91b, CreateShapeGallery},
+    {L"乐谱编辑", 0xe8d6, CreateMusicScoreForm},
+    {L"多声部总谱", 0xe8d6, score_studio::CreateScoreStudio},
 };
 
 class ShapeGallery : public ui::WindowImplBase
@@ -170,7 +175,20 @@ void ControlForm::InitWindow()
         SelectPage(navigation->GetCurSel());
         return true;
     });
-    navigation->SelectItem(0);
+    int firstPage = 0, argc = 0;
+    if (auto argv = ::CommandLineToArgvW(::GetCommandLineW(), &argc))
+    {
+        if (argc == 2) {
+            const std::wstring option = argv[1];
+            for (size_t i = 0; i < _countof(kPages); ++i) {
+                if ((option == L"--music-score" && kPages[i].create == CreateMusicScoreForm) ||
+                    (option == L"--ensemble-score" && kPages[i].create == score_studio::CreateScoreStudio))
+                    firstPage = static_cast<int>(i);
+            }
+        }
+        ::LocalFree(argv);
+    }
+    navigation->SelectItem(firstPage);
 
     auto *settings = static_cast<ui::Button *>(FindControl(L"settings"));
     auto *flyout = static_cast<ui::Flyout *>(FindControl(L"appearance"));

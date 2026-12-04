@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="1160,790" mininfo="940,600" caption="0,0,0,48" sizebox="5,5,5,5" shadowattached="false">
+  <Class name="studio_tool" width="auto" height="30" textpadding="10,0,10,0" font="system_14" normaltextcolor="#28423b" normalcolor="#eef4f0" disabledtextcolor="#93a29a" hotcolor="#d7e9df" pushedcolor="#c2dfd1" borderround="4,4" cursortype="hand"/>
+  <Class name="voice_item" width="stretch" height="39" align="left,vcenter" textpadding="12,0,8,0" font="system_bold_14" normaltextcolor="#1a4639" hotcolor="#daebe3" borderround="5,5" cursortype="hand"/>
+  <Class name="page_score" width="stretch" height="auto" meter="4/4" inkcolor="#203a32" staffcolor="#84938b" selectioncolor="#6041b890" font="system_bold_18"/>
+  <Class name="score_heading" height="24" font="system_bold_14" normaltextcolor="#467063"/>
+  <VBox bkcolor="#f6f7f3">
+    <HBox height="48" padding="18,0,10,0" childmargin="7" bkcolor="#ffffff">
+      <Label text="简线合一" font="system_bold_20" normaltextcolor="#173e34" width="stretch" height="stretch" align="left,vcenter"/>
+      <Button class="studio_tool" name="full_staff" text="五线总谱" valign="center"/>
+      <Button class="studio_tool" name="full_numbers" text="简谱总谱" valign="center"/>
+      <Button class="studio_tool" name="detail" text="分谱对照" valign="center"/>
+      <Control width="1" height="20" bkcolor="#d7e0d9" valign="center" margin="5,0,5,0"/>
+      <Button class="studio_tool" name="open" text="打开乐谱" valign="center"/>
+      <Button class="studio_tool" name="save" text="保存乐谱" valign="center"/>
+      <Control width="1" height="20" bkcolor="#d7e0d9" valign="center" margin="8,0,5,0"/>
+      <Button class="btn_wnd_min" name="minbtn" valign="center"/>
+      <Box width="21" height="21" valign="center">
+        <Button class="btn_wnd_max" name="maxbtn"/>
+        <Button class="btn_wnd_restore" name="restorebtn" visible="false"/>
+      </Box>
+      <Button class="btn_wnd_close" name="closebtn" valign="center"/>
+    </HBox>
+    <Control height="1" bkcolor="#d6e1d9"/>
+    <HBox>
+      <VBox width="184" bkcolor="#eff4f1" padding="14,20,14,16" childmargin="9">
+        <Label text="声部" font="system_bold_18" normaltextcolor="#173e34" height="28"/>
+        <VListBox name="voice_list" vscrollbar="true" childmargin="5"/>
+        <Button class="studio_tool" name="add_voice" text="＋ 添加声部" width="stretch" normalcolor="#d7e9df"/>
+        <Button class="studio_tool" name="remove_voice" text="删除当前声部" width="stretch"/>
+      </VBox>
+      <Control width="1" bkcolor="#d6e1d9"/>
+      <VBox padding="22,14,22,10" childmargin="8">
+        <HBox height="38" childmargin="5">
+          <Label name="voice_name" font="system_bold_22" normaltextcolor="#183e35" width="stretch" height="stretch" align="left,vcenter"/>
+          <Button class="studio_tool" name="cut" text="剪切" tooltiptext="剪切（Ctrl + X）" valign="center"/>
+          <Button class="studio_tool" name="copy" text="复制" tooltiptext="复制（Ctrl + C）" valign="center"/>
+          <Button class="studio_tool" name="paste" text="粘贴" tooltiptext="粘贴（Ctrl + V）" valign="center"/>
+          <Button class="studio_tool" name="undo" text="撤销" tooltiptext="撤销（Ctrl + Z）" disabledtextcolor="#93a29a" valign="center"/>
+          <Button class="studio_tool" name="redo" text="重做" tooltiptext="重做（Ctrl + Y 或 Ctrl + Shift + Z）" disabledtextcolor="#93a29a" valign="center"/>
+          <Button class="studio_tool" name="tempo_down" text="−" valign="center"/>
+          <Label name="tempo" width="66" height="stretch" font="system_bold_14" normaltextcolor="#345547" align="center,vcenter"/>
+          <Button class="studio_tool" name="tempo_up" text="＋" valign="center"/>
+          <Button class="studio_tool" name="play" text="合奏试听" width="98" height="34" margin="8,0,0,0" valign="center" normalcolor="#176a53" hotcolor="#218368" normaltextcolor="#ffffff"/>
+        </HBox>
+        <HBox height="36" childmargin="4">
+          <Button class="studio_tool" name="note" text="音符"/>
+          <Button class="studio_tool" name="triad" text="三和弦"/>
+          <Button class="studio_tool" name="rest" text="休止符"/>
+          <Button class="studio_tool" name="bar" text="小节线"/>
+          <Button class="studio_tool" name="newline" text="换行"/>
+          <Control width="1" height="22" bkcolor="#ceddd3" margin="4,3,4,0"/>
+          <Button class="studio_tool" name="shorter" text="时值减半"/>
+          <Button class="studio_tool" name="longer" text="时值加倍"/>
+          <Button class="studio_tool" name="dot" text="附点"/>
+          <Button class="studio_tool" name="octave_up" text="升八度" textpadding="7,0,7,0" tooltiptext="升八度（Shift + ↑）"/>
+          <Button class="studio_tool" name="octave_down" text="降八度" textpadding="7,0,7,0" tooltiptext="降八度（Shift + ↓）"/>
+          <Button class="studio_tool" name="delete" text="删除"/>
+        </HBox>
+        <EnsembleScore name="full_page" bkcolor="#ffffff" bordercolor="#d9e1d9" bordersize="1" borderround="6,6" padding="1,14,1,6"/>
+        <VListBox name="detail_page" visible="false" vscrollbar="true" bkcolor="#ffffff" bordercolor="#d9e1d9" bordersize="1" borderround="6,6" scrollbarfloat="false">
+          <VBox height="auto" padding="20,15,20,16" childmargin="6">
+            <Label class="score_heading" text="五线谱"/>
+            <StaffEditor class="page_score" name="staff"/>
+            <Control height="1" bkcolor="#dae2da" margin="0,8,0,8"/>
+            <Label class="score_heading" text="简谱"/>
+            <JianpuEditor class="page_score" name="numbered"/>
+          </VBox>
+        </VListBox>
+        <HBox height="32" childmargin="6">
+          <Label text="选区试听" width="74" height="stretch" align="left,vcenter" font="system_bold_14" normaltextcolor="#345547"/>
+          <Button class="studio_tool" name="play_part" text="当前声部" tooltiptext="只播放框选声部的这一段"/>
+          <Button class="studio_tool" name="play_ensemble" text="全部声部" tooltiptext="合奏总谱中相同拍点的片段"/>
+          <CheckBox class="checkbox_font12" name="loop" text="循环播放" width="88" valign="center" margin="10,0,0,0"/>
+          <CheckBox class="checkbox_font12" name="read_only" text="只读模式" width="88" valign="center" tooltiptext="锁定乐谱编辑，仍可选音、复制和试听"/>
+        </HBox>
+        <Label name="edit_hint" height="auto" width="stretch" singleline="false" font="system_12" normaltextcolor="#425e51"/>
+        <Label name="status" height="20" normaltextcolor="#176a53" font="system_12"/>
+      </VBox>
+    </HBox>
+  </VBox>
+</Window>

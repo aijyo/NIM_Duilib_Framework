@@ -255,6 +255,8 @@
     <ClInclude Include="file_drop_zone\file_drop_zone.h" />
     <ClInclude Include="rich_text_block\rich_text_block.h" />
     <ClInclude Include="tree_grid\tree_grid.h" />
+    <ClInclude Include="ensemble_score\ensemble.h" />
+    <ClInclude Include="ensemble_score\ensemble_score.h" />
     <ClInclude Include="log_view\log_view.h" />
     <ClInclude Include="tab_view\tab_view.h" />
     <ClInclude Include="input_popup.h" />
@@ -340,6 +342,9 @@
     <ClCompile Include="file_drop_zone\file_drop_zone.cpp" />
     <ClCompile Include="rich_text_block\rich_text_block.cpp" />
     <ClCompile Include="tree_grid\tree_grid.cpp" />
+    <ClCompile Include="ensemble_score\ensemble.cpp" />
+    <ClCompile Include="ensemble_score\ensemble_playback.cpp" />
+    <ClCompile Include="ensemble_score\ensemble_score.cpp" />
     <ClCompile Include="log_view\log_view.cpp" />
     <ClCompile Include="tab_view\tab_view.cpp" />
     <ClCompile Include="menu\ui_menu.cpp" />

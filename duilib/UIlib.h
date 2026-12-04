@@ -135,4 +135,5 @@
 #include "Control/RichEdit.h"
 #include "Control/VirtualListBox.h"
 #include "Control/NumberEdit.h"
+#include "Control/MusicScore.h"
 

@@ -59,6 +59,7 @@ bool CheckProvider()
 }
 
 void RunAdvancedInputTests();
+void RunMusicScoreTests();
 void RunAdvancedWorkspaceTests();
 void RunDataGridTests();
 void RunAdvancedLayoutTests();
@@ -98,6 +99,7 @@ int RunComponentChecks(const std::wstring& resourcePath)
 {
     if (FAILED(::OleInitialize(nullptr))) return 1;
     ui::GlobalManager::Startup(resourcePath, nim_comp::CreateAdvancedControl, false);
+    RunMusicScoreTests();
     RunAdvancedLayoutTests();
     RunDataGridTests();
     RunAdvancedWorkspaceTests();

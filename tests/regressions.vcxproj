@@ -36,6 +36,7 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="core.cpp" />
     <ClCompile Include="controls.cpp" />
+    <ClCompile Include="music_score.cpp" />
     <ClCompile Include="components.cpp" />
     <ClCompile Include="advanced_data_grid.cpp" />
     <ClCompile Include="advanced_workspace.cpp" />

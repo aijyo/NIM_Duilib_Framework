@@ -116,6 +116,8 @@
     <ClInclude Include="file_drop_zone\file_drop_zone.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="rich_text_block\rich_text_block.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="tree_grid\tree_grid.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="ensemble_score\ensemble.h"><Filter>advanced_controls</Filter></ClInclude>
+    <ClInclude Include="ensemble_score\ensemble_score.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="log_view\log_view.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="tab_view\tab_view.h"><Filter>advanced_controls</Filter></ClInclude>
     <ClInclude Include="input_popup.h"><Filter>advanced_controls</Filter></ClInclude>
@@ -255,6 +257,9 @@
     <ClCompile Include="file_drop_zone\file_drop_zone.cpp"><Filter>advanced_controls</Filter></ClCompile>
     <ClCompile Include="rich_text_block\rich_text_block.cpp"><Filter>advanced_controls</Filter></ClCompile>
     <ClCompile Include="tree_grid\tree_grid.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="ensemble_score\ensemble.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="ensemble_score\ensemble_playback.cpp"><Filter>advanced_controls</Filter></ClCompile>
+    <ClCompile Include="ensemble_score\ensemble_score.cpp"><Filter>advanced_controls</Filter></ClCompile>
     <ClCompile Include="log_view\log_view.cpp"><Filter>advanced_controls</Filter></ClCompile>
     <ClCompile Include="tab_view\tab_view.cpp"><Filter>advanced_controls</Filter></ClCompile>
     <ClCompile Include="menu\ui_menu.cpp">

@@ -502,17 +502,23 @@ Control* WindowBuilder::CreateControlByClass(const std::wstring& strControlClass
 		else if( strControlClass == DUI_CTR_LABELBOX )          pControl = new LabelBox;
 		break;
 	case 9:
+		if (strControlClass == DUI_CTR_STAFFVIEW) return new StaffView;
 		if( strControlClass == DUI_CTR_SCROLLBAR )				pControl = new ScrollBar; 
 		else if( strControlClass == DUI_CTR_BUTTONBOX )         pControl = new ButtonBox;
 		else if( strControlClass == DUI_CTR_OPTIONBOX )         pControl = new OptionBox;
 		break;
 	case 10:
+		if (strControlClass == DUI_CTR_JIANPUVIEW) return new JianpuView;
 		//if( pstrClass == DUI_CTR_WEBBROWSER )					pControl = new WebBrowser;
 		if (strControlClass == DUI_CTR_NUMBEREDIT)               pControl = new NumberEdit;
 		break;
 	case 11:
+		if (strControlClass == DUI_CTR_STAFFEDITOR) return new StaffEditor;
 		if( strControlClass == DUI_CTR_TILELISTBOX )			pControl = new ListBox(new TileLayout);
 		else if( strControlClass == DUI_CTR_CHECKBOXBOX )		pControl = new CheckBoxBox;
+		break;
+	case 12:
+		if (strControlClass == DUI_CTR_JIANPUEDITOR) return new JianpuEditor;
 		break;
 	case 14:
 		if (strControlClass == DUI_CTR_VIRTUALLISTBOX)			pControl = new VirtualListBox;

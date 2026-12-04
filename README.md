@@ -42,6 +42,7 @@ git clone https://github.com/netease-im/NIM_Duilib_Framework
  - [AI 构建 UI 的项目技能与知识库](.agents/skills/nim-duilib-ui/SKILL.md)
  - [框架审查与回归验证](docs/FRAMEWORK-REVIEW.md)
  - [WPF 页面与 Duilib 控件对照](docs/WPF-UI.md)
+ - [五线谱与简谱基础控件、简线合一多声部制谱 Demo](docs/music-score.md)
  - [通用控件与复杂控件的补充建议](docs/CONTROL-BACKLOG.md)
 
 ## 目录

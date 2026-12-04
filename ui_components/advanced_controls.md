@@ -14,6 +14,10 @@ Controls 的“配置工作台”将停靠与等分布局、模板列、数据�
 
 可变宽换行、富文本片段、层级表格、日志和工作区增强见 [WPF 页面与 Duilib 控件对照](../docs/WPF-UI.md)。在 Controls 的“复杂控件”中切换到“诊断”页，可以操作层级、追加日志和复制。
 
+## 多声部总谱
+
+`EnsembleScore` 将声部名称、五线谱或简谱、对齐的小节和分行编辑放在同一个控件中。用 `SetVoices` 装入各声部，`AttachValueChange` 订阅编辑结果。[接入示例](../docs/music-score.md#在其他窗口使用多声部总谱) · [公共接口](ensemble_score/ensemble_score.h)
+
 ## 课程资源库
 
 在 Controls 主窗口点击「课程资源库」，可用 5,000 门示例课程测试下面五个控件。输入编号后选中建议可定位课程，输入分类并按 Enter 可筛选目录。清空输入框可恢复全部课程。[窗口 XML](../bin/resources/themes/default/controls/course_gallery.xml) · [卡片 XML](../bin/resources/themes/default/controls/course_card.xml) · [数据绑定](../examples/controls/course_gallery.cpp)

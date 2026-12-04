@@ -62,6 +62,7 @@ ui::Control* nim_comp::CreateAdvancedControl(const std::wstring& name)
     if (name == L"CollectionEditor") return new ui::CollectionEditor;
     if (name == L"RichTextBlock") return new ui::RichTextBlock;
     if (name == L"RichTextRun") return new ui::RichTextRun;
+    if (name == L"EnsembleScore") return new ui::EnsembleScore;
     if (name == L"TreeGrid") return new ui::TreeGrid;
     if (name == L"LogView") return new ui::LogView;
     return nullptr;

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window>
+  <Class name="score_surface" height="auto" meter="4/4" font="system_bold_18" inkcolor="workspace_ink" staffcolor="workspace_muted" selectioncolor="#503d93df"/>
+  <Class name="score_tab" width="105" height="32" font="system_bold_14" normaltextcolor="workspace_muted" selectedtextcolor="studio_onaccent" selectednormalcolor="studio_primary" selectedhotcolor="studio_primary" hotcolor="workspace_tint" borderround="5,5" cursortype="hand"/>
+  <Class name="score_tool" width="auto" height="29" textpadding="11,0,11,0" normalcolor="workspace_tint" hotcolor="workspace_mint" normaltextcolor="workspace_accent" borderround="4,4" cursortype="hand"/>
+  <Class name="score_heading" height="27" font="system_bold_16" normaltextcolor="workspace_ink"/>
+  <Class name="score_label" height="21" font="system_bold_12" normaltextcolor="workspace_muted"/>
+  <VListBox bkcolor="studio_surface" vscrollbar="true">
+    <VBox height="auto" padding="24,18,24,22" childmargin="10">
+      <HBox height="38" childmargin="6">
+        <Label textid="caption.乐谱编辑" width="stretch" font="system_bold_22" normaltextcolor="workspace_ink"/>
+        <Button class="score_tool" name="open" textid="score.open" valign="center"/>
+        <Button class="score_tool" name="save" textid="score.save" valign="center"/>
+      </HBox>
+      <HBox height="32" childmargin="4">
+        <Option class="score_tab" name="use_staff" group="notation" selected="true" textid="score.staff"/>
+        <Option class="score_tab" name="use_jianpu" group="notation" textid="score.numbered"/>
+        <Control width="stretch"/>
+        <Label text="BPM" width="38" valign="center" normaltextcolor="workspace_muted"/>
+        <SpinBox name="tempo" width="85" height="29" valign="center" min="40" max="240" value="96" step="4"/>
+        <Button class="score_tool" name="play" textid="score.play" valign="center"/>
+      </HBox>
+      <VBox height="auto" bkcolor="workspace_panel" borderround="8,8" padding="16,12,16,14" childmargin="7">
+        <HBox height="29" childmargin="5">
+          <Button class="score_tool" name="note" textid="score.add"/>
+          <Button class="score_tool" name="rest" textid="score.rest"/>
+          <Button class="score_tool" name="up" textid="score.up"/>
+          <Button class="score_tool" name="down" textid="score.down"/>
+          <Button class="score_tool" name="shorter" textid="score.shorten"/>
+          <Button class="score_tool" name="longer" textid="score.lengthen"/>
+          <Button class="score_tool" name="remove" textid="score.delete"/>
+        </HBox>
+        <HBox height="29" childmargin="5">
+          <Button class="score_tool" name="bar" textid="score.bar"/>
+          <Button class="score_tool" name="dot" textid="score.dot"/>
+          <Button class="score_tool" name="sharp" textid="score.sharp"/>
+          <Button class="score_tool" name="flat" textid="score.flat"/>
+          <Button class="score_tool" name="natural" textid="score.natural"/>
+        </HBox>
+        <StaffEditor class="score_surface" name="staff" bkcolor="studio_surface" bordersize="1" bordercolor="workspace_line"
+                    score="A3/4 A3/8 A3/4 C4/8 E4/4 | G4/4. A4/8 G4/4 R/4 | E4/2 C4/2 |"/>
+        <JianpuEditor class="score_surface" name="jianpu" visible="false" bkcolor="studio_surface" bordersize="1" bordercolor="workspace_line"/>
+        <Label textid="score.hint" height="auto" width="stretch" singleline="false" font="system_12" normaltextcolor="workspace_muted"/>
+      </VBox>
+      <Label class="score_heading" textid="score.preview" margin="0,8,0,0"/>
+      <VBox height="auto" padding="16,10,16,12" childmargin="3" bordersize="1" bordercolor="workspace_line" borderround="8,8">
+        <Label class="score_label" textid="score.staff"/>
+        <StaffView class="score_surface" name="staff_preview"/>
+        <Control height="1" bkcolor="workspace_line" margin="0,5,0,6"/>
+        <Label class="score_label" textid="score.numbered"/>
+        <JianpuView class="score_surface" name="jianpu_preview"/>
+      </VBox>
+      <Label name="score_status" width="stretch" height="auto" normaltextcolor="workspace_accent"/>
+    </VBox>
+  </VListBox>
+</Window>

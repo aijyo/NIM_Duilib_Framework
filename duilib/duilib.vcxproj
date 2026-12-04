@@ -321,6 +321,8 @@
     <ClCompile Include="Control\AttentionButton.cpp" />
     <ClCompile Include="Control\CircleProgress.cpp" />
     <ClCompile Include="Control\NumberEdit.cpp" />
+    <ClCompile Include="Control\MusicScore.cpp" />
+    <ClCompile Include="Control\MusicScoreRender.cpp" />
     <ClCompile Include="Control\VirtualListBox.cpp" />
     <ClCompile Include="Core\Define.cpp" />
     <ClCompile Include="Core\Image.cpp" />
@@ -375,6 +377,7 @@
     <ClInclude Include="Box\VBox.h" />
     <ClInclude Include="Control\CircleProgress.h" />
     <ClInclude Include="Control\NumberEdit.h" />
+    <ClInclude Include="Control\MusicScore.h" />
     <ClInclude Include="Control\VirtualListBox.h" />
     <ClInclude Include="Core\Image.h" />
     <ClInclude Include="Core\Placeholder.h" />
