@@ -32,7 +32,7 @@ public:
     void SetCancelCallback(std::function<void()> cancel);
     void AttachStepChange(const EventCallback& callback) { OnEvent[kEventSelect] += callback; }
     Button* GetBackButton() const { return back_; }
-    Button* GetNextButton() const { return next_; }
+    AttentionButton* GetNextButton() const { return next_; }
     Button* GetCancelButton() const { return cancel_; }
 
     bool Add(Control* child) override { return AddAt(child, GetCount()); }
@@ -60,7 +60,8 @@ private:
     HBox* header_;
     Box* pages_;
     HBox* footer_;
-    Button *cancel_, *back_, *next_;
+    Button *cancel_, *back_;
+    AttentionButton* next_;
     WizardPage* current_ = nullptr;
     bool arrow_steps_ = false;
     bool busy_ = false;

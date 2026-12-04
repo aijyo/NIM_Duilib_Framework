@@ -519,6 +519,7 @@ Control* WindowBuilder::CreateControlByClass(const std::wstring& strControlClass
 		else if (strControlClass == DUI_CTR_CIRCLEPROGRESS)     pControl = new CircleProgress;
 		break;
 	case 15:
+		if (strControlClass == DUI_CTR_ATTENTIONBUTTON)         pControl = new AttentionButton;
 		break;
 	case 16:
 		break;

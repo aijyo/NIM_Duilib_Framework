@@ -58,13 +58,13 @@ void WizardPage::SetAttribute(const std::wstring& name, const std::wstring& valu
 }
 
 Wizard::Wizard() : header_(new HBox), pages_(new Box), footer_(new HBox),
-    cancel_(new Button), back_(new Button), next_(new Button), next_text_(L"下一步"), finish_text_(L"完成")
+    cancel_(new Button), back_(new Button), next_(new AttentionButton), next_text_(L"下一步"), finish_text_(L"完成")
 {
     header_->SetFixedHeight(40);
     header_->GetLayout()->SetChildMargin(4);
     footer_->SetFixedHeight(48);
     footer_->GetLayout()->SetChildMargin(8);
-    for (auto button : {cancel_, back_, next_}) {
+    for (auto* button : std::initializer_list<Button*>{cancel_, back_, next_}) {
         button->SetFixedWidth(86);
         button->SetFixedHeight(34);
         button->SetAttribute(L"valign", L"center");
@@ -266,7 +266,8 @@ void Wizard::SetEnabled(bool enabled)
 void Wizard::ApplyButtonClasses()
 {
     if (!button_class_.empty())
-        for (auto button : {cancel_, back_, next_}) input_detail::SetPartClass(button, this, button_class_);
+        for (auto* button : std::initializer_list<Button*>{cancel_, back_, next_})
+            input_detail::SetPartClass(button, this, button_class_);
     if (!cancel_class_.empty()) input_detail::SetPartClass(cancel_, this, cancel_class_);
     if (!back_class_.empty()) input_detail::SetPartClass(back_, this, back_class_);
     if (!next_class_.empty()) input_detail::SetPartClass(next_, this, next_class_);

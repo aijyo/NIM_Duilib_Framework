@@ -211,6 +211,7 @@ EventType StringToEnum(const std::wstring& messageType);
 #define  DUI_CTR_CONTROL                         (_T("Control"))
 #define  DUI_CTR_LABEL                           (_T("Label"))
 #define  DUI_CTR_BUTTON                          (_T("Button"))
+#define  DUI_CTR_ATTENTIONBUTTON                 (_T("AttentionButton"))
 #define  DUI_CTR_TEXT                            (_T("Text"))
 #define  DUI_CTR_OPTION                          (_T("Option"))
 #define  DUI_CTR_CHECKBOX                        (_T("CheckBox"))
